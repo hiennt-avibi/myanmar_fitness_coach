@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 import {getPlan} from './plan';
 import {recommendFor,ISOLATION,patternOf} from '@/shared/program';
 import {llmBannerPick} from './banner-llm';
@@ -18,7 +19,7 @@ const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'bac
 export async function previewQuickWorkout(userId: string, raw: unknown) {
   const input = z.object({ focus: z.enum(['all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), minutes: z.union([z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional() }).strict().parse(raw);
   const [profile, measurement, all] = await Promise.all([prisma.fitnessProfile.findUnique({where:{userId}}),
-    prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany()]);
+    prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany({ where: activeCatalog })]);
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
   const main=await getPlan(userId,input.location);
   const selectedStep=main.adaptive.todayChoice?.lighter?Math.max(0,main.step-1):main.step;

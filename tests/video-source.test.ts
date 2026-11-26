@@ -3,7 +3,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import original from '../prisma/exercise-media-original.json';
 import variants from '../src/shared/video-variants.json';
-import receipts from '../evidence/functional-review/mobile-video.json';
+import receipts from './fixtures/mobile-video.json';
 import {playbackSource} from '../src/shared/video-source';
 test('36 light clips preserve approved exercise identity and original files; no substitution for missing media',()=>{
   expect(Object.keys(variants)).toHaveLength(36);

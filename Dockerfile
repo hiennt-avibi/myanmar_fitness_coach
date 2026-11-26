@@ -15,7 +15,7 @@ RUN DATABASE_URL=file:/tmp/fitness-tests.db PERSISTENCE_MODE=test npm run db:mig
     DATABASE_URL=file:/tmp/fitness-tests.db PERSISTENCE_MODE=test npm test && npm run check:locales
 
 FROM build AS runtime
-ENV NODE_ENV=production DATABASE_URL=file:/data/fitness.db
+ENV NODE_ENV=production DATABASE_URL=file:/data/fitness.db MEDIA_STORAGE_DIR=/data/cms-media
 USER node
 EXPOSE 3000
 CMD ["python3", "infrastructure/docker/start.py"]

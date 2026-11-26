@@ -44,10 +44,14 @@ async function main(db: Prisma.TransactionClient) {
     const pair=(en:string[],my?:string[])=>en.map((text,i)=>({en:text,my:my?.[i]??null}));
     const mistakes=pair(base.commonMistakes,(mistakesMy as Record<string,{mistakes:string[]}>)[id]?.mistakes);
     const guidance=g?{perSide:g.perSide,home:pair(g.home,gm?.home),gym:pair(g.gym,gm?.gym),mistakes}:{mistakes};
+    const managed=await db.exercise.findUnique({where:{id},select:{cmsManaged:true}});
+    if(managed?.cmsManaged)continue; // CMS is authoritative; release seeds must not overwrite owner changes.
     const data={...base,...mediaFields,steps,guidance};
     await db.exercise.upsert({where:{id},create:{id,...data,normalizedName:data.name.toLowerCase(),muscles:data.primaryMuscles,source:'mingalar-curation',sourceId:data.canonicalId,sourceUrl:'',dataLicense:'Original curated text',attribution:'Mingalar Fit curated movement metadata'},update:{...data,muscles:data.primaryMuscles}});
     if(my)await db.exerciseTranslation.upsert({where:{exerciseId_locale:{exerciseId:id,locale:'my-MM'}},create:{exerciseId:id,locale:'my-MM',name:my.name,instructions:my.steps.join(' '),reviewStatus:'provisional'},update:{name:my.name,instructions:my.steps.join(' '),reviewStatus:'provisional'}});
   }
+  const clips=await db.exercise.findMany({where:{cmsManaged:false,videoUrl:{not:null}}});
+  for(const e of clips)if(e.videoUrl)await db.catalogVideo.upsert({where:{id:'legacy-'+e.id},create:{id:'legacy-'+e.id,exerciseId:e.id,title:e.name,url:e.videoUrl,posterUrl:e.thumbnailUrl,status:'published'},update:{}});
   return {seeded:catalog.length,demoVideos:new Set([...Object.keys(media as Record<string,MediaEntry>).filter(k=>(media as Record<string,MediaEntry>)[k].videoUrl),...Object.keys(wgerMedia)]).size,steps:Object.keys(stepsEn).length,provisionalMyanmar:Object.keys(translations).length};
 }
 // One commit instead of hundreds of fsyncs on the remote SQLite Volume.

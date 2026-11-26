@@ -4,11 +4,11 @@
    shade and white type, outlined pill chips, quiet icons. Loaded LAST.
    ========================================================================== */
 :root{
-  --v1:#8a6dff;--v2:#6842ff;--v3:#4f2ee0;--v-soft:#efeaff;
+  --v1:var(--ds-primary);--v2:var(--ds-primary);--v3:var(--ds-primary);--v-soft:var(--ds-primary-soft);
   --o1:var(--v1);--o2:var(--v2);--o3:var(--v3);--lime:var(--v2);--lime-2:var(--v3);--on-lime:#fff;
   --accent:var(--v2);--accent-2:var(--v2);--accent-soft:var(--v-soft);--link:var(--v3);
   --paper:#ffffff;--surface:#ffffff;--surface-2:#f6f6f9;--line:#ececf1;--ink:#16161d;--muted:#5d6273;
-  --sh-pop:0 16px 32px -18px rgb(104 66 255/.45);--sh-lime:0 10px 22px -12px rgb(104 66 255/.6);
+  --sh-pop:0 16px 32px -18px rgb(194 65 12/.45);--sh-lime:0 10px 22px -12px rgb(194 65 12/.6);
 }
 :root[data-theme=dark]{--v-soft:#221a45;--paper:#0f0f14;--surface:#17171f;--surface-2:#20202a;--line:#2a2a36;--ink:#f3f3f7;--muted:#a3a7b6;--link:#b3a1ff}
 body{background:var(--paper)}

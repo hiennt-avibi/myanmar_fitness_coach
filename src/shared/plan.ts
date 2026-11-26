@@ -86,7 +86,8 @@ function toItem(e: ProgramExercise, d: { sets: string; target: string; unit: str
 }
 function cardioItems(library: ProgramExercise[], location: 'home' | 'gym', band: BmiBand | null, lowImpact: boolean, level: Level = 'beginner', banner = false): PlanItem[] {
   const c = cardioSettings(band);
-  const moves = CARDIO_IDS.map(id => library.find(e => e.id === id)).filter((e): e is ProgramExercise => !!e && availableAt(e, location) && ['beginner','intermediate','advanced'].indexOf(e.difficulty) <= ['beginner','intermediate','advanced'].indexOf(level) && !(lowImpact && (e.tags ?? []).includes('jumping')))
+  const cardio = [...new Set([...CARDIO_IDS, ...library.filter(e => e.tags?.includes('cardio')).map(e => e.id)])];
+  const moves = cardio.map(id => library.find(e => e.id === id)).filter((e): e is ProgramExercise => !!e && availableAt(e, location) && ['beginner','intermediate','advanced'].indexOf(e.difficulty) <= ['beginner','intermediate','advanced'].indexOf(level) && !(lowImpact && (e.tags ?? []).includes('jumping')))
     .sort((a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl) || (banner ? Number(STRENGTH_CARDIO.has(a.id)) - Number(STRENGTH_CARDIO.has(b.id)) : 0)).slice(0, banner ? 20 : 6);
   if (!moves.length) return [];
   const rounds = Math.min(3, Math.max(1, Math.round(c.minutes * 60 / (moves.length * (c.work + c.rest)))));

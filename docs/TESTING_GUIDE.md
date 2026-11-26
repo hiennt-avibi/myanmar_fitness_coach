@@ -1,5 +1,19 @@
 # Release verification — 2026-11-12
 
+## CMS/UI deployed to Myanmar — 2026-11-26
+
+Release `20261126T073101Z`: PASS remote Docker build/TypeScript, 134 tests/36 files, locale contracts, web/scheduler health, migrations/integrity/foreign keys, retained user/session/plan counts, public app/CMS200. PASS real CMS login/catalogue and 2,126,159-byte upload + byte-range playback with probe-file cleanup. PASS production browser CMS390/1440 × light/dark, editor open/cancel, logout, no page errors or content mutations. See `docs/RELEASE_CMS_NOV26.md`.
+
+Deployment checks: root `python scripts/cms-release-worker.py build`, `status`, `activate`; `python scripts/verify-cms-deployment.py`; Node `scripts/verify-cms-browser.cjs <existing-playwright-core-path> <chrome.exe>`. Workers record results remotely across SSH interruptions. Media hash fixtures now reside under `tests/fixtures/` to survive source packaging; catalogue test setup creates its scratch directory in clean Docker images. Production runtime env was not synchronized or printed. Full-size150MB uploads, physical devices and paid AI inference remain NOT TESTED.
+
+## Shared video CMS and beginner UX — local, 2026-11-26
+
+PASS: 134 tests / 36 files, including eight catalogue regressions; Myanmar/English locale contracts; optimized Next build with TypeScript. Browser PASS: 19 layout cases and 11 flows with no page errors, loaded Noto Sans Myanmar/Open Sans, actual uploaded-video metadata/Range playback, shared publication and archive reflected by the app, and reduced motion. See `docs/CMS_SHARED_LIBRARY.md`, `output/playwright/cms-review/{index.html,results.json}`.
+
+Use two separate disposable databases (`output/ui-unit.db`, `output/ui-review.db`). Both have the 18 migrations and existing seed; production was not migrated or deployed. Final suite: `npm exec -- vitest run --testTimeout 30000 --hookTimeout 30000`, `npm run check:locales`; build: `npm run build`, with test auth URL `http://localhost:3000`, `PERSISTENCE_MODE=test`, opt-in `LOCAL_REVIEW_DIST=.next-ui-final`, provider variables empty and `VOICE_WARMUP=0`. Follow the local database environment commands in the UI/UX v2 section below.
+
+Browser: `node scripts/qa/cms-review.js <playwright-core-directory> <chrome.exe>` against `http://127.0.0.1:3218`. Use separate local CMS credentials (`local-review` / `Local-Cms-Review-2026`) and the existing synthetic product account, with `MEDIA_STORAGE_DIR` pointing to `output/cms-review-media`. These are disposable QA credentials only; real `.env` values are never included in receipts. Review matrix covers Workouts in MY/EN light/dark at 320/390/1440, CMS in VI light/dark at those widths, plus one mobile editor. Physical devices, fluent Burmese review, production proxy and paid LLM inference remain NOT TESTED.
+
 ## Historical catalog upgrade — Myanmar release 20261115T020601Z
 
 PASS: production build/TypeScript; `docker run --rm --network none --entrypoint python3 mingalar-fitness:20261115T020601Z scripts/verify-seed-upgrade.py` exercises both stale plank unique keys, repeat seed, stable IDs and unrelated-record retention on a disposable database. From workspace `python scripts/verify-catalog-release.py` verifies the actual current release, read-only SQLite integrity/foreign keys, both plank identities,12 new clips,10 mirror files and four public HEAD responses. All PASS. Full suites/browser playback NOT RERUN for this deploy; see `docs/CATALOG_UPGRADE_FIX.md`.
@@ -151,3 +165,25 @@ Scripts (disposable `*.w.modal.host` previews only; screenshots in `D:/workout_f
 - `scripts/qa/regression-3-screens.js`: Home water +250, Exercises library with the new clips and posters, quick 15/20/30, detail video and sticky Start, free set, Me and inbox, then a layout matrix: 3 tabs at 320/390/1440 px, light and dark, Myanmar and English. Checks no overflow and that the Myanmar font loaded.
 - `scripts/qa/regression-4-gym-cms.js`: gym single-arm move mirrored halfway through the rep set, then the CMS: wrong password, login, grant/revoke, delete gated by typed email, and sign-in refused after delete.
 Unit/integration: `tests/sides.test.ts` (one-sided clips, switch timing, intensity work time, LLM catalogue and thin check, odd-set refusal, 5 s switch log) and `tests/admin-users.test.ts`.
+
+## UI/UX v2 — local review, 2026-11-26
+
+PASS: 126 tests/35 files, locales, optimized Next build including TypeScript, git diff --check; 48 browser layout cases and 8 functional flows. See `docs/UI_UX_V2_REVIEW.md` for evidence and font/native-device limitations. Production unchanged.
+
+Use separate disposable databases for browser and unit QA to prevent profile mutations across suites. Final unit commands (PowerShell; fresh migrated/seeded `output/ui-unit.db`):
+
+```powershell
+$env:DATABASE_URL='file:../output/ui-unit.db'
+$env:PERSISTENCE_MODE='test'
+$env:BETTER_AUTH_URL='http://localhost:3000'
+$env:BETTER_AUTH_SECRET='local-unit-test-secret-only-20261126'
+npm exec -- vitest run --testTimeout 30000 --hookTimeout 30000
+npm run check:locales
+$env:LOCAL_REVIEW_DIST='.next-ui-build'
+$env:VOICE_WARMUP='0'
+$env:LLM_BASE_URL=''; $env:LLM_API_KEY=''; $env:LLM_MODEL=''
+$env:GOOGLE_CLIENT_ID=''; $env:GOOGLE_CLIENT_SECRET=''
+npm run build
+```
+
+Browser QA: `node scripts/qa/ui-v2-review.js <playwright-core-directory> <chrome.exe>` on local3218 with a separate `output/ui-review.db`, as documented in the handover. The test-only auth URL must be localhost3000 for existing Google callback expectations. Custom review dist paths are opt-in and ignored; restore generated TypeScript include paths after isolated builds.

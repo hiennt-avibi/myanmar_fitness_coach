@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { CalendarCheck, ChevronRight, Clock, Dumbbell, Flame, Lock, Play, Plus } from 'lucide-react';
+import { CalendarCheck, ChevronRight, Clock, Droplet, Dumbbell, Flame, Lock, Play, Plus, Sparkles } from 'lucide-react';
+import { useCountUp } from '@/shared/use-count-up';
+import { StatRing } from './stat-ring';
 import { useApp } from '@/shared/app-context';
 import { trainingApi } from '@/shared/client';
 import { cheers, homeToday, planLock } from '@/locales/workout-voice';
@@ -11,37 +13,14 @@ import { WaterGlass } from './water-glass';
 import type { Exercise } from '@/shared/types';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
-import { BeeAvatar } from '../gamification/mascot';
 import { WorkoutIntro } from '../plan/workout-intro';
 import { PLAN_POSTER } from '../plan/plan-poster';
 import { getLocation, type Plan } from '../plan/plan-view';
 
-// Home = AI coach, My plan, a light "today" strip (water, streak, week), then workout banners (public/images/banners).
-// "Workouts for you": combined groups (push / pull) and every single muscle group, each title naming the muscles worked.
-// Gym has machines/cables for every group. Home is body weight only: there are no pulling, arm or shoulder strength
-// moves without equipment yet (owner will film them): home offers chest + shoulders + core, legs, core and cardio.
-// The moves inside change every day and moves done in the last 7 days come later (server quick-plan).
-type Banner = { key: 'all' | 'push' | 'pull' | 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core' | 'cardio' | 'upperCore'; img: string; focus: string; minutes: number; pos: string };
-const B = '/images/banners/';
-const GYM_BANNERS: Banner[] = [
-  { key: 'all', img: B + 'fullbody.webp', focus: 'all', minutes: 20, pos: '50% 40%' },
-  { key: 'push', img: B + 'push.webp', focus: 'push', minutes: 20, pos: '55% 40%' },
-  { key: 'pull', img: B + 'pull.webp', focus: 'pull', minutes: 20, pos: '60% 40%' },
-  { key: 'chest', img: B + 'chest.webp', focus: 'chest', minutes: 15, pos: '45% 40%' },
-  { key: 'back', img: B + 'upper.webp', focus: 'back', minutes: 15, pos: '50% 30%' },
-  { key: 'shoulders', img: B + 'push.webp', focus: 'shoulders', minutes: 15, pos: '62% 30%' },
-  { key: 'arms', img: B + 'arms.webp', focus: 'arms', minutes: 15, pos: '40% 35%' },
-  { key: 'legs', img: B + 'jump.webp', focus: 'legs', minutes: 20, pos: '82% 40%' },
-  { key: 'core', img: B + 'core.webp', focus: 'core', minutes: 15, pos: '62% 50%' },
-  { key: 'cardio', img: B + 'cardio.webp', focus: 'cardio', minutes: 15, pos: '50% 35%' },
-];
-const HOME_BANNERS: Banner[] = [
-  { key: 'all', img: B + 'fullbody.webp', focus: 'all', minutes: 20, pos: '50% 40%' },
-  { key: 'upperCore', img: B + 'push.webp', focus: 'upperCore', minutes: 15, pos: '55% 40%' },
-  { key: 'legs', img: B + 'jump.webp', focus: 'legs', minutes: 15, pos: '82% 40%' },
-  { key: 'core', img: B + 'core.webp', focus: 'core', minutes: 15, pos: '62% 50%' },
-  { key: 'cardio', img: B + 'cardio.webp', focus: 'cardio', minutes: 15, pos: '50% 35%' },
-];
+// Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
+// Categories live in ./workout-catalog (shared with the Workouts tab).
+import { bannersFor, type Banner } from './workout-catalog';
+import { dsUi } from '@/locales/ds-ui';
 
 export function HomeView() {
   const { data, go } = useApp(); const { t, locale } = useLanguage(); const w = homeToday[locale === 'my-MM' ? 'my' : 'en'];
@@ -70,41 +49,47 @@ export function HomeView() {
   useEffect(() => { const n = data.stats.streak, key = `mf-streak-seen:${data.user.id}`; try { const seen = localStorage.getItem(key); localStorage.setItem(key, String(n)); if (seen !== null && n > Number(seen) && n > 0) setCheer('streak'); } catch { /* optional */ } }, [data.stats.streak]);
   const cheerText = cheers[locale === 'my-MM' ? 'my' : 'en'];
   const cheerView = cheer ? <CelebrateBurst text={cheer === 'water' ? cheerText.water : cheer === 'streak' ? cheerText.streak.replace('{n}', String(data.stats.streak)) : cheerText.week} closeLabel={cheerText.close} onClose={() => setCheer(null)}/> : null;
+  // numbers count up and rings draw in (DESIGN.md section 5); hooks stay above the early return
+  const waterShown = useCountUp(water?.totalMl ?? 0), streakShown = useCountUp(data.stats.streak), weekShown = useCountUp(plan?.completed ?? 0);
+  const [splash, setSplash] = useState(false);
   if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={h.banners[selectedWorkout.key]} image={selectedWorkout.img} back={()=>setSelectedWorkout(null)}/>;
-  return <section className="home-v2">
-    <button type="button" className="hv-coach" onClick={() => go('coach')} aria-label={u.coachAsk}>
-      <BeeAvatar mood="happy" size={52}/><span><strong>{u.coachHi.replace('{name}', who)}</strong><small>{line}</small></span><ChevronRight size={20}/>
+  const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
+  // DESIGN.md v2 / design-system/pages/today.md: greeting -> plan hero -> today's numbers -> picks rail
+  return <section className="ds-today">
+    <button type="button" className="ds-greeting" onClick={() => go('coach')} aria-label={u.coachAsk}>
+      <h1>{u.coachHi.replace('{name}', who)}</h1>
+      <span className="ds-greeting-line"><Sparkles size={16} aria-hidden="true"/><span>{line}</span><ChevronRight size={16} aria-hidden="true"/></span>
     </button>
 
-    <div className="hv-head"><h2>{u.planSection}</h2></div>
-    {plan ? <button type="button" className="hv-plan" onClick={() => go('myplan')} style={{ backgroundImage: `url(${PLAN_POSTER})` }}>
-      <span className="hv-plan-body">
-        <small>{u.programs[plan.program].title} · {u.week} {plan.week}{plan.lockedToday && next ? <em className="hv-lock"> · {planLock[locale === 'my-MM' ? 'my' : 'en'].badge}</em> : null}</small>
-        <strong>{next ? `${u.day} ${next.day} · ${title(next.split)}` : u.coachWeekDone}</strong>
-        {next && <span className="hv-meta"><Clock size={14}/>{next.minutes} {u.min}<Dumbbell size={14}/>{next.items.length} {u.exercises}</span>}
-        <span className="hv-progress" aria-label={`${plan.completed}/${plan.total}`}><i style={{ width: `${plan.total ? plan.completed / plan.total * 100 : 0}%` }}/></span>
-      </span>
-      <span className={`hv-plan-go ${plan.lockedToday && next ? 'is-locked' : ''}`}>{plan.lockedToday && next ? <Lock size={18}/> : <Play size={20}/>}</span>
-    </button> : <div className="hv-plan sk"/>}
-
-    <div className="hv-head"><h2>{w.today}</h2></div>
-    <div className="hv-today">
-      <div className={`hv-water ${waterLow ? 'low' : ''}`} data-fx>
-        <span className="fx-bubbles" aria-hidden="true"><i/><i/><i/><i/><i/><i/></span>
-        <button type="button" className="hv-water-main" onClick={() => go('water')}>
-          <span className="hv-ico"><WaterGlass pct={waterPct}/></span>
-          <span className="hv-water-text"><small>{w.water}</small><strong>{water ? `${liters(water.totalMl)} / ${liters(water.targetMl)} L` : '–'}</strong>
-            <span className="hv-water-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={waterPct}><i style={{ width: `${waterPct}%` }}/></span></span>
+    {plan ? <article className="ds-plan" style={{ backgroundImage: `url(${PLAN_POSTER})` }}>
+      <div className="ds-plan-body">
+        <small>{u.programs[plan.program].title} · {u.week} {plan.week}</small>
+        <h2>{next ? `${u.day} ${next.day} · ${title(next.split)}` : u.coachWeekDone}</h2>
+        {next && <span className="ds-meta"><Clock size={16} aria-hidden="true"/>{next.minutes} {u.min}<Dumbbell size={16} aria-hidden="true"/>{next.items.length} {u.exercises}</span>}
+        <span className="ds-plan-progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.completed} aria-label={`${plan.completed}/${plan.total}`}><i style={{ width: `${plan.total ? plan.completed / plan.total * 100 : 0}%` }}/></span>
+        <button type="button" className={`ds-btn ${locked ? 'ds-btn-secondary' : 'ds-btn-primary'}`} onClick={() => go('myplan')}>
+          {locked ? <><Lock size={18} aria-hidden="true"/>{planLock[locale === 'my-MM' ? 'my' : 'en'].badge}</> : <><Play size={18} aria-hidden="true"/>{next ? ds.openPlan : u.planSection}</>}
         </button>
-        <button type="button" className="hv-water-add" disabled={adding || !water} onClick={() => void addWater()} aria-label={`${w.water} ${w.addGlass}`}><Plus size={18}/>250</button>
       </div>
-      <button type="button" className={`hv-stat streak ${cheer === 'streak' ? 'pop' : ''}`} data-fx onClick={() => go('target')}><span className="hv-ico hv-flame"><Flame size={20}/></span><strong>{data.stats.streak}</strong><small>{w.streak}</small></button>
-      <button type="button" className="hv-stat week" data-fx onClick={() => go('myplan')}><span className="hv-ico"><CalendarCheck size={20}/></span><strong>{plan ? `${plan.completed}/${plan.total}` : '–'}</strong><small>{w.week}</small></button>
+    </article> : <div className="ds-plan sk"/>}
+
+    <h2 className="ds-section-title">{ds.today}</h2>
+    <div className="ds-stats">
+      <div className={`ds-stat water ${waterLow ? 'low' : ''} ${splash ? 'splash' : ''}`}>
+        <button type="button" className="ds-stat-main" onClick={() => go('water')}>
+          <StatRing pct={waterPct}><Droplet size={20}/></StatRing>
+          <strong>{water ? liters(waterShown) : '–'}<small> / {water ? liters(water.targetMl) : '–'} L</small></strong><small>{w.water}</small>
+        </button>
+        <button type="button" className="ds-stat-add" disabled={adding || !water} onClick={() => { setSplash(true); window.setTimeout(() => setSplash(false), 700); void addWater(); }} aria-label={`${w.water} ${w.addGlass}`}><Plus size={16}/>250</button>
+      </div>
+      <button type="button" className={`ds-stat streak ${data.stats.streak > 0 ? 'lit' : ''} ${cheer === 'streak' ? 'pop' : ''}`} onClick={() => go('journey')}><StatRing pct={Math.min(100, data.stats.streak / 7 * 100)}><Flame size={20}/></StatRing><strong>{Math.round(streakShown)}</strong><small>{w.streak}</small></button>
+      <button type="button" className="ds-stat week" onClick={() => go('myplan')}><StatRing pct={plan?.total ? plan.completed / plan.total * 100 : 0}><CalendarCheck size={20}/></StatRing><strong>{plan ? `${Math.round(weekShown)}/${plan.total}` : '–'}</strong><small>{w.week}</small></button>
     </div>
 
-    <div className="hv-head"><h2>{h.forYou}</h2></div>
-    <div className="hv-banners">{(getLocation(data.profile?.trainingLocation)==='gym'?GYM_BANNERS:HOME_BANNERS).map(b => <button key={b.key} type="button" className="hv-banner" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} onClick={() => setSelectedWorkout(b)}>
-      <span><strong>{h.banners[b.key]}</strong><small>{b.minutes} {u.min}</small></span></button>)}</div>
+    <div className="ds-section-head"><h2 className="ds-section-title">{ds.forYou}</h2><button type="button" className="ds-link" onClick={() => go('discover')}>{ds.seeAll}<ChevronRight size={16} aria-hidden="true"/></button></div>
+    <div className="ds-rail">{bannersFor(getLocation(data.profile?.trainingLocation)).slice(0, 5).map(b => <button key={b.key} type="button" className="ds-cat" onClick={() => setSelectedWorkout(b)}>
+      <i className="ds-cat-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
+      <span><strong>{h.banners[b.key]}</strong><small>{b.minutes} {u.min}</small></span><b className="ds-cat-go" aria-hidden="true"><Play size={16}/></b></button>)}</div>
     {cheerView}
     <span className="sr-only">{t.loading}</span>
   </section>;

@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 import { mirrorsSides } from '@/shared/sides';
 import { civilDay } from './streak';
 import { isAdminUser } from './admin-auth';
@@ -28,8 +29,8 @@ export async function previewRoutine(userId: string, raw: unknown) {
   // Never generate above the user's stated experience level.
   const level = ranks[Math.min(ranks.indexOf(input.difficulty), ranks.indexOf(profile.experience as typeof ranks[number]))] ?? 'beginner';
   try {
-    const all = await prisma.exercise.findMany();
-    const own = all.filter(e=>availableAt({id:e.id,equipment:e.equipment as string[]}, input.location==='gym'?'gym':'home') && hasCollectionVideo({id:e.id,equipment:e.equipment as string[],videoUrl:e.videoUrl}));
+    const all = await prisma.exercise.findMany({ where: activeCatalog });
+    const own = all.filter(e=>availableAt({...e,equipment:e.equipment as string[],tags:e.tags as string[]}, input.location==='gym'?'gym':'home') && hasCollectionVideo({...e,equipment:e.equipment as string[],tags:e.tags as string[]}));
     // Gentle, real supplied arm-circle clip for the legacy sequencer's preparation.
     // Banner workouts use the reviewed Quick plan and the unified player instead.
     const preparation = all.find(e=>e.id==='vid-arm-circles');
@@ -53,9 +54,10 @@ export async function createTraining(userId: string, mode: 'free' | 'follow', ra
   if (input && location && input.program) {
     const allowedRows=await prisma.exercise.findMany({where:{id:{in:rows.map(r=>r.exerciseId)}}});
     // Plan days may include over-level moves (the coach warns instead of blocking), so only place + video are checked.
-    if(allowedRows.some(e=>!availableAt({id:e.id,equipment:e.equipment as string[]},location)||!hasCollectionVideo({id:e.id,equipment:e.equipment as string[],videoUrl:e.videoUrl})))throw new ApiError(400,'EXERCISE_LOCATION_MISMATCH');
+    if(allowedRows.some(e=>!availableAt({...e,equipment:e.equipment as string[],tags:e.tags as string[]},location)||!hasCollectionVideo({...e,equipment:e.equipment as string[],tags:e.tags as string[]})))throw new ApiError(400,'EXERCISE_LOCATION_MISMATCH');
   }
   if (new Set(rows.map(p => p.exerciseId)).size !== rows.length) throw new ApiError(400, 'DUPLICATE_EXERCISE');
+  if (await prisma.exercise.count({ where: { AND: [activeCatalog, { id: { in: rows.map(row => row.exerciseId) } }] } }) !== rows.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
   // Plan days (non-admin): only today's open day can start, or the day already finished today can be trained again.
   if (input?.program && !(await isAdminUser(userId))) {
     const { getPlan } = await import('./plan');
@@ -141,7 +143,7 @@ export async function trainingAction(userId: string, sessionId: string, raw: unk
       const current = session.prescriptions.find(p => p.id === input.prescriptionId);
       if (input.kind === 'add') {
         const p = prescription.parse(input.prescription);
-        if (!await tx.exercise.findUnique({ where: { id: p.exerciseId } })) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+        if (!await tx.exercise.findFirst({ where: { AND: [activeCatalog, { id: p.exerciseId }] } })) throw new ApiError(400, 'UNKNOWN_EXERCISE');
         if (session.prescriptions.some(x => x.exerciseId === p.exerciseId)) throw new ApiError(400, 'DUPLICATE_EXERCISE');
         if (session.prescriptions.length >= 20) throw new ApiError(400, 'INVALID_INPUT');
         await tx.sessionExercise.create({ data: { sessionId, ...p, originalExerciseId: p.exerciseId, order: session.prescriptions.length } });
@@ -150,6 +152,7 @@ export async function trainingAction(userId: string, sessionId: string, raw: unk
         if (!current) throw new ApiError(404, 'NOT_FOUND');
         if (input.kind === 'skip') await tx.sessionExercise.update({ where: { id: current.id }, data: { skipped: true } });
         else if (input.kind === 'replace') {
+          if (!await tx.exercise.findFirst({ where: { AND: [activeCatalog, { id: input.exerciseId ?? '' }] } })) throw new ApiError(400, 'INVALID_REPLACEMENT');
           const original = await tx.exercise.findUniqueOrThrow({ where: { id: current.originalExerciseId } });
           if (!(original.alternatives as string[]).includes(input.exerciseId ?? '') || session.sets.some(s => s.exerciseId === current.exerciseId) || session.prescriptions.some(x => x.exerciseId === input.exerciseId)) throw new ApiError(400, 'INVALID_REPLACEMENT');
           await tx.sessionExercise.update({ where: { id: current.id }, data: { exerciseId: input.exerciseId } });

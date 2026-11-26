@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 // Tool-driven plan workflow adapted from fitness-coach (MIT notice in licenses/).
 // Product data and tool execution remain in this TypeScript application.
 import { prisma } from '@/shared/lib/prisma';
@@ -65,7 +66,7 @@ export async function executeTool(userId: string, name: string, args: unknown) {
     result = { profile: p && { goal: p.goal, experience: p.experience, equipment: p.equipment, daysPerWeek: p.daysPerWeek, limitations: p.limitations, screening: p.screening, weightUnit: p.weightUnit, locale: p.locale }, memories: await prisma.aiMemory.findMany({ where: { userId, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, select: { key: true, content: true }, take: 10 }) };
   } else if (name === 'get_exercise_details') {
     const { exerciseId } = z.object({ exerciseId: z.string().max(100) }).strict().parse(args);
-    const e = await prisma.exercise.findUnique({ where: { id: exerciseId }, include: { translations: { select: { locale: true, name: true, instructions: true, reviewStatus: true } } } });
+    const e = await prisma.exercise.findFirst({ where: { AND: [activeCatalog, { id: exerciseId }] }, include: { translations: { select: { locale: true, name: true, instructions: true, reviewStatus: true } } } });
     result = e ? { ...exerciseSummary(e), instructions: e.instructions, steps: e.steps, commonMistakes: e.commonMistakes, alternatives: e.alternatives, tags: e.tags, translations: e.translations, demonstrationVideoAvailable: e.mediaLicenseStatus === 'verified' && !!e.videoUrl } : { error: 'UNKNOWN_EXERCISE' };
   } else if (name === 'search_exercises') {
     const { query, muscle, equipment } = z.object({ query: z.string().max(100), muscle: z.string().max(40).optional(), equipment: z.string().max(40).optional() }).strict().parse(args);
@@ -75,7 +76,7 @@ export async function executeTool(userId: string, name: string, args: unknown) {
     result = await prisma.workoutSession.findMany({ where: { userId, status: 'completed', ...(exerciseId ? { sets: { some: { exerciseId } } } : {}) }, select: { mode: true, startedAt: true, endedAt: true, plan: { select: { name: true } }, sets: { where: exerciseId ? { exerciseId } : {}, select: { exerciseId: true, reps: true, seconds: true, weightKg: true } }, feedback: { select: { difficulty: true, soreMuscles: true, pain: true } } }, orderBy: { startedAt: 'desc' }, take: 10 });
   } else if (name === 'find_exercise_alternatives') {
     const { exerciseId, direction } = z.object({ exerciseId: z.string().max(100), direction: z.enum(['easier', 'harder', 'similar']) }).strict().parse(args);
-    const [e, p, all] = await Promise.all([prisma.exercise.findUnique({ where: { id: exerciseId } }), profile(), prisma.exercise.findMany()]);
+    const [e, p, all] = await Promise.all([prisma.exercise.findUnique({ where: { id: exerciseId } }), profile(), prisma.exercise.findMany({ where: activeCatalog })]);
     if (!e) result = { error: 'UNKNOWN_EXERCISE' };
     else {
       const owned = new Set([...strings(p?.equipment), 'body weight']), primary = strings(e.primaryMuscles);
@@ -115,7 +116,7 @@ export async function executeTool(userId: string, name: string, args: unknown) {
     result = { valid: problems.length === 0, problems, note: 'Free Workout has no total duration limit. Nothing was saved.' };
   } else if (name === 'get_weekly_plan') {
     const { location } = z.object({ location: z.enum(['home', 'gym']) }).strict().parse(args);
-    const [p, game, library] = await Promise.all([profile(), prisma.gameState.findUnique({ where: { userId } }), prisma.exercise.findMany()]);
+    const [p, game, library] = await Promise.all([profile(), prisma.gameState.findUnique({ where: { userId } }), prisma.exercise.findMany({ where: activeCatalog })]);
     const lib = library.map(e => ({ id: e.id, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment), difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: e.guidance as { home?: unknown[]; perSide?: boolean } }));
     const level = (p?.experience ?? 'beginner') as Level;
     result = await realPlan(userId, location, 'week') ?? weeklyPlan((game?.weekdays as number[] | undefined) ?? [], p?.daysPerWeek ?? 3).map(d => ({ weekday: d.weekday, split: d.split, exercises: d.split ? pickSession(d.split, lib, location, level).map(x => ({ id: x.exercise.id, name: (x.exercise as unknown as { name: string }).name, sets: x.dose.sets, target: `${x.dose.target} ${x.dose.unit}`, restSeconds: x.dose.restSeconds, perSide: x.dose.perSide })) : [] }));
@@ -139,7 +140,7 @@ export async function executeTool(userId: string, name: string, args: unknown) {
   } else if (name === 'propose_plan') {
     const payload = planSchema.parse(args);
     const ids = [...new Set(payload.days.flatMap(day => day.exercises.map(item => item.exerciseId)))];
-    if (await prisma.exercise.count({ where: { id: { in: ids } } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+    if (await prisma.exercise.count({ where: { AND: [activeCatalog, { id: { in: ids } }] } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
     const proposal = await prisma.planProposal.create({ data: { userId, payload, status: 'pending' } });
     result = { proposalId: proposal.id, status: 'pending_user_approval', savedAsActivePlan: false };
   } else throw new ApiError(400, 'UNKNOWN_TOOL');

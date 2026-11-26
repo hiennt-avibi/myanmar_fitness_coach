@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Clock, Loader2, Play, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Clock, Info, Loader2, Play, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
@@ -21,15 +21,15 @@ import { coachLoad, coachWarn, lengthPick, healthNote, freeChoice } from '@/loca
 import { BeeMessage } from '../gamification/mascot';
 import type { Level } from '@/shared/dose';
 
-export function WorkoutIntro({ focus, minutes, title, image, back }: { focus: string; minutes: number; title: string; image: string; back: () => void }) {
+export function WorkoutIntro({ focus, minutes, title, image, back, startIntensity, location: selectedLocation }: { focus: string; minutes: number; title: string; image: string; back: () => void; startIntensity?: 'light' | 'medium' | 'hard'; location?: 'home' | 'gym' }) {
   const { data, openWorkout, notify, refresh } = useApp(), { locale, t } = useLanguage(), tt = useTrainingLanguage(), u = useIntakeLanguage();
   const [day, setDay] = useState<(PlanDay & {seconds:number;picker?:'llm'|'rules';planOverlap?:boolean})|null>(null), [library, setLibrary] = useState<Exercise[]>([]);
   const LENGTHS=[15,20,30] as const;const pickLen=(m:number)=>LENGTHS.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
-  const [mins, setMins] = useState<number>(()=>pickLen(data.profile?.sessionMinutes ?? minutes)), [longer, setLonger] = useState(false);
+  const [mins, setMins] = useState<number>(()=>pickLen(minutes)), [longer, setLonger] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [selected, setSelected] = useState<string|null>(null), [warn, setWarn] = useState(false);
-  const location = getLocation(data.profile?.trainingLocation);
+  const location = selectedLocation ?? getLocation(data.profile?.trainingLocation);
   // free-workout choices: intensity, and "Change moves" (up to 5 per banner visit; the moves just shown go to the back)
-  const [intensity, setIntensity] = useState<'light'|'medium'|'hard'>('medium'), [shuffle, setShuffle] = useState(0), [exclude, setExclude] = useState<string[]>([]);
+  const [intensity, setIntensity] = useState<'light'|'medium'|'hard'>(startIntensity ?? 'medium'), [shuffle, setShuffle] = useState(0), [exclude, setExclude] = useState<string[]>([]);
   const fc = freeChoice[locale==='my-MM'?'my':'en'];
   useEffect(()=>{if(day)void prepareWorkoutAudio(day.items.slice(0,2).map(i=>i.id),locale==='my-MM'?'my':'en');},[day,locale]);
   // Plan-rule preview first; if the plan rules leave nothing, fall back to suggested video moves with a coach note.
@@ -56,14 +56,14 @@ export function WorkoutIntro({ focus, minutes, title, image, back }: { focus: st
     <div className="wi-length" role="radiogroup" aria-label={lengthPick[locale==='my-MM'?'my':'en'].label}>{LENGTHS.map(m=><button key={m} type="button" role="radio" aria-checked={mins===m} className={mins===m?'on':''} onClick={()=>setMins(m)}><strong>{m}</strong><small>{tt.ux.min}</small></button>)}</div>
     <div className="wi-length wi-intensity" role="radiogroup" aria-label={fc.level}>{(['light','medium','hard'] as const).map(k=><button key={k} type="button" role="radio" aria-checked={intensity===k} className={intensity===k?'on':''} onClick={()=>setIntensity(k)}><strong>{fc[k]}</strong></button>)}</div>
     {error ? <p className="explain-box" role="alert">{u.noMatch}</p> : !day ? <div className="sk sk-card"/> : <>
-      {longer && !warn && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={lengthPick[locale==='my-MM'?'my':'en'].longer}/></div>}
-      {(()=>{const h=data.profile?.screening??{};return h.heart||h.chestPain||h.dizziness||h.pregnancy;})() && <div className="coach-warn health" role="note"><BeeMessage state="pointing" size={56} text={healthNote[locale==='my-MM'?'my':'en']}/></div>}
-      {!warn && day.items.some(i=>{const e=library.find(x=>x.id===i.id);return !!e&&['beginner','intermediate','advanced'].indexOf(e.difficulty)>['beginner','intermediate','advanced'].indexOf(data.profile?.experience??'beginner');}) && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={coachWarn[locale==='my-MM'?'my':'en'].outside}/></div>}
-      {warn && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={coachWarn[locale==='my-MM'?'my':'en'].outside}/></div>}
+      {(()=>{
+        // DESIGN.md: at most one note per screen. Priority: health > trained in plan today > above your level > gym weight tip > longer session
+        const L=locale==='my-MM'?'my':'en', h=data.profile?.screening??{}, order=['beginner','intermediate','advanced'];
+        const above=warn||day.items.some(i=>{const e=library.find(x=>x.id===i.id);return !!e&&order.indexOf(e.difficulty)>order.indexOf(data.profile?.experience??'beginner');});
+        const note=(h.heart||h.chestPain||h.dizziness||h.pregnancy)?healthNote[L]:day.planOverlap?fc.planOverlap:above?coachWarn[L].outside:location==='gym'?coachLoad[L].pick:longer?lengthPick[L].longer:null;
+        return note?<p className="ds-note" role="note"><Info size={18} aria-hidden="true"/><span>{note}</span></p>:null;})()}
       <div className="wi-meta"><span><Clock size={20}/>{location==='gym'?'~':''}{Math.ceil(day.seconds/60)} {tt.ux.min}</span><span>{day.items.length} {tt.ux.exercises}</span><span>{tt[location]}</span><span>{[...new Set(day.items.flatMap(i=>library.find(e=>e.id===i.id)?.primaryMuscles??[]))].slice(0,3).map(m=>tt.muscleNames[m as keyof typeof tt.muscleNames]??m).join(' \u00b7 ')}</span></div>
-      {location==='gym' && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={coachLoad[locale==='my-MM'?'my':'en'].pick}/></div>}
       {!warn && !longer && day.minutes < minutes-2 && <p className="muted">{u.budgetHint}</p>}
-      {day.planOverlap && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={fc.planOverlap}/></div>}
       <div className="wi-shuffle"><Button type="button" variant="outline" disabled={shuffle>=5} onClick={()=>{setExclude(day.items.map(i=>i.id));setShuffle(s=>s+1);}}><RefreshCw size={18}/>{shuffle>=5?fc.shuffleDone:fc.shuffle}</Button>{day.picker==='llm'&&<small className="muted">{fc.ai}</small>}</div>
       <ol className="wi-exercises">{day.items.map(i=>{const e=library.find(e=>e.id===i.id);if(!e)return null;return <li key={i.id}>
         <button className="wi-row" aria-expanded={selected===i.id} onClick={()=>setSelected(selected===i.id?null:i.id)}><img src={e.thumbnailUrl??image} alt=""/><span><strong>{localExercise(e,locale).name.split('—')[0]}</strong><small>{i.sets} × {i.target} {i.unit==='seconds'?tt.ux.sec:tt.ux.reps}{i.perSide?` · ${u.left} / ${u.right}`:''}</small><small>{u.rest} {i.unit==='reps'?Math.min(120,Math.max(45,Math.round(i.rest))):setRest(i.rest)}s</small>{(i.weightKg??0)>0&&<small className="load-hint">{coachLoad[locale==='my-MM'?'my':'en'].suggested.replace('{kg}',String(i.weightKg))}</small>}</span><Play size={22}/></button>

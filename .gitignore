@@ -1,5 +1,8 @@
 node_modules/
 .next/
+.next-ui-*/
+data/cms-media/
+output/
 .env
 .env.*
 !.env.example

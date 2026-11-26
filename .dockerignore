@@ -7,6 +7,9 @@
 *.ppk
 node_modules
 .next
+.next-ui-*
+output
+data/cms-media
 .playwright-cli
 *.db
 *.db-*

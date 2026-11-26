@@ -47,7 +47,7 @@
 
 /* ---- Me: a little colour per shortcut, an arrow hits Goals, Progress bars rise ---- */
 .me-links>button{position:relative}
-.me-links>button:nth-child(1)>svg:first-child{color:#6842ff!important;background:linear-gradient(135deg,#efeaff,#fff)!important}
+.me-links>button:nth-child(1)>svg:first-child{color:var(--ds-primary)!important;background:linear-gradient(135deg,var(--ds-primary-soft),#fff)!important}
 .me-links>button:nth-child(2)>svg:first-child{color:#b7791f!important;background:linear-gradient(135deg,#fff3cc,#fff)!important}
 .me-links>button:nth-child(3)>svg:first-child{color:#2563eb!important;background:linear-gradient(135deg,#e6efff,#fff)!important}
 .me-links>button:nth-child(4)>svg:first-child{color:#16a34a!important;background:linear-gradient(135deg,#e5f7ec,#fff)!important}
@@ -72,7 +72,7 @@
 
 /* Me numbers: coloured tops on the three tiles, values count in */
 .me-stats .stat-tile{position:relative;overflow:hidden}
-.me-stats .stat-tile::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#8a6dff,#6842ff)}
+.me-stats .stat-tile::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--ds-primary),var(--ds-primary))}
 .me-stats .stat-tile:nth-child(2)::before{background:linear-gradient(90deg,#60a5fa,#2563eb)}
 .me-stats .stat-tile:nth-child(3)::before{background:linear-gradient(90deg,#4ade80,#16a34a)}
 .me-stats[data-fx-on] .stat-tile strong{animation:fx-count .7s cubic-bezier(.2,.8,.2,1) both}
@@ -115,8 +115,8 @@
 .aiplan h2{margin:4px 0 0;font-size:22px;line-height:1.35}
 .aiplan-say{margin:0;font-size:16px;line-height:1.6;color:#6b4f1d;min-height:3.2em}
 :lang(my) .aiplan h2{font-size:20px;line-height:1.6}:lang(my) .aiplan-say{font-size:15px;line-height:1.75}
-.aiplan-bar{position:relative;width:100%;height:12px;border-radius:99px;overflow:hidden;background:rgb(104 66 255/.12)}
-.aiplan-bar i{position:absolute;inset:0;transform-origin:0 50%;border-radius:inherit;background:linear-gradient(90deg,#8a6dff,#6842ff 60%,#f5b82e);will-change:transform}
+.aiplan-bar{position:relative;width:100%;height:12px;border-radius:99px;overflow:hidden;background:rgb(194 65 12/.12)}
+.aiplan-bar i{position:absolute;inset:0;transform-origin:0 50%;border-radius:inherit;background:linear-gradient(90deg,var(--ds-primary),var(--ds-primary) 60%,#f5b82e);will-change:transform}
 .aiplan-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgb(255 255 255/.6) 48%,transparent 66%);background-size:220% 100%;animation:next-shimmer 1.6s linear infinite}
 .aiplan-meta{width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--muted)}
 .aiplan-meta strong{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}

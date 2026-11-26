@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 import { prisma } from '@/shared/lib/prisma';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { gatewayConfigured } from './agent';
@@ -30,7 +31,7 @@ const intensityOf = (id: string, tags: string[] = []) => DEMANDING_IDS.has(id) |
 
 export function compactCatalog(all: Awaited<ReturnType<typeof prisma.exercise.findMany>>) {
   return all.map(e => {
-    const x = { id: e.id, equipment: e.equipment as string[], videoUrl: e.videoUrl };
+    const x = { id: e.id, equipment: e.equipment as string[], videoUrl: e.videoUrl, tags: e.tags as string[], cmsManaged: e.cmsManaged };
     const place = [availableAt(x, 'home') ? 'home' : null, availableAt(x, 'gym') ? 'gym' : null].filter(Boolean);
     return { id: e.id, name: e.name.split('—')[0].trim(), muscles: e.primaryMuscles, secondary: e.secondaryMuscles, equipment: e.equipment, place, tracking: e.tracking, level: e.difficulty, tags: e.tags, perSide: !!(e.guidance as { perSide?: boolean } | null)?.perSide, oneSidedVideo: mirrorsSides(e.id), intensity: intensityOf(e.id, e.tags as string[]), video: hasCollectionVideo(x) };
   });
@@ -40,7 +41,7 @@ async function buildInput(userId: string, week: number, location: 'home' | 'gym'
   const [p, weight, all, sessions] = await Promise.all([
     prisma.fitnessProfile.findUniqueOrThrow({ where: { userId } }),
     prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }),
-    prisma.exercise.findMany(),
+    prisma.exercise.findMany({ where: activeCatalog }),
     prisma.workoutSession.findMany({ where: { userId, status: 'completed', programDay: { not: null }, endedAt: { gte: new Date(Date.now() - 10 * 86400000) } }, include: { feedback: true }, orderBy: { endedAt: 'asc' } }),
   ]);
   const previous = await prisma.aiMemory.findUnique({ where: { userId_key: { userId, key: planKey(p.program, location, week - 1) } } });

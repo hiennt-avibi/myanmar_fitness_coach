@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { civilDay, weekday } from './streak';
@@ -7,7 +8,7 @@ import type { Level } from '@/shared/dose';
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 async function library() {
-  return (await prisma.exercise.findMany()).map(e => ({ id: e.id, canonicalId: e.canonicalId, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment), difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: e.guidance as { home?: unknown[]; perSide?: boolean } }));
+  return (await prisma.exercise.findMany({ where: activeCatalog })).map(e => ({ id: e.id, canonicalId: e.canonicalId, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment), difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: e.guidance as { home?: unknown[]; perSide?: boolean } }));
 }
 
 // "Personal trainer for today": planned split for today's weekday, overridden by real recovery signals

@@ -3,6 +3,8 @@ import { analyticsCsv, analyticsInsights } from '@/server/analytics';
 import { cmsConfigured, cmsLogin, cmsLogout, grantAdmin, hasCms, listGrants, requireCms, requireSameOrigin, revokeAdmin } from '@/server/admin-auth';
 import { persistDatabase } from '@/server/durability';
 import { deleteUser, listUsers } from '@/server/admin-users';
+import { archiveCatalogVideo, catalogContents, createCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
+import { uploadMedia } from '@/server/catalog-media';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store' };
 const fail = (error: unknown) => error instanceof ApiError ? Response.json({ error: error.code }, { status: error.status, headers: noStore })
@@ -15,6 +17,7 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     const key = (await context.params).path.join('/'); const q = new URL(request.url).searchParams;
     if (key === 'session') return Response.json({ configured: cmsConfigured(), signedIn: hasCms(request) }, { headers: noStore });
     requireCms(request);
+    if (key === 'catalog') return Response.json(await catalogContents(), { headers: noStore });
     if (key === 'analytics') return Response.json(await analyticsInsights(q.get('days')), { headers: noStore });
     if (key === 'analytics.csv') return new Response(await analyticsCsv(q.get('days')), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mingalar-fit-usage.csv"', ...noStore } });
     if (key === 'users') return Response.json(await listUsers(q.get('q')), { headers: noStore });
@@ -26,7 +29,8 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
   try {
     requireSameOrigin(request);
     const key = (await context.params).path.join('/');
-    const raw = await request.text(); if (raw.length > 4096) throw new ApiError(413, 'REQUEST_TOO_LARGE');
+    if (key === 'media/upload') { requireCms(request); return Response.json(await uploadMedia(request), { headers: noStore }); }
+    const raw = await request.text(); if (raw.length > 16384) throw new ApiError(413, 'REQUEST_TOO_LARGE');
     let body: unknown = {}; try { body = raw ? JSON.parse(raw) : {}; } catch { throw new ApiError(400, 'INVALID_INPUT'); }
     if (key === 'login') {
       const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
@@ -34,6 +38,10 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
     }
     if (key === 'logout') return Response.json({ ok: true }, { headers: { ...noStore, 'Set-Cookie': cmsLogout() } });
     requireCms(request);
+    if (key === 'catalog/save') { const r = await saveCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'catalog/archive') { const r = await archiveCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'catalog/exercise') { const r = await createCatalogExercise(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'trainers/save') { const r = await saveTrainer(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'admins/grant') { const r = await grantAdmin(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'users/delete') { const r = await deleteUser(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'admins/revoke') { const r = await revokeAdmin(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }

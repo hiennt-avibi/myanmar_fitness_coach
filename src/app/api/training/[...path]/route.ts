@@ -88,7 +88,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&key==='today')result=await todaySession(user.id,place,new Date(),new URL(request.url).searchParams.get('anyway')==='1');
   else if(!write&&path[0]==='recommend'&&path.length===2)result=await exerciseRecommendations(user.id,path[1].slice(0,100),place);
   else if(!write&&key==='voice')result={configured:ttsConfigured(),locales:[...(ttsConfigured('my')?['my-MM']:[]),...(ttsConfigured('en')?['en']:[])]};
-  else if(!write&&key==='exercises')result=await prisma.exercise.findMany({include:{translations:true,favorites:{where:{userId:user.id},select:{exerciseId:true}}},orderBy:{name:'asc'},take:100});
+  else if(!write&&key==='exercises')result=await prisma.exercise.findMany({where:activeCatalog,include:{translations:true,favorites:{where:{userId:user.id},select:{exerciseId:true}}},orderBy:{name:'asc'},take:1000});
   else if(!write&&path[0]==='sessions'&&path.length===2)result={...await getSession(user.id,path[1]),serverNow:new Date().toISOString()};
   else if(!write&&key==='recommendation')result=await recommendTrainingFocus(user.id,{location:new URL(request.url).searchParams.get('location')??'home'});
   else if(write&&path[0]==='sessions'&&path[2]==='feedback'&&path.length===3)result=await saveFeedback(user.id,path[1],body);
@@ -112,3 +112,4 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
  }catch(error){if(error instanceof ApiError)return Response.json({error:error.code,details:error.details},{status:error.status});if(error instanceof z.ZodError)return Response.json({error:'INVALID_INPUT'},{status:400});return Response.json({error:'REQUEST_FAILED'},{status:503});}
 }
 export const GET=handler;export const POST=handler;
+import { activeCatalog } from '@/server/catalog';

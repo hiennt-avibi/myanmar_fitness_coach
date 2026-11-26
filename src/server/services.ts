@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
 import { grantWorkoutCredit, syncDays,gameSummary } from './gamification';
@@ -10,8 +11,8 @@ export const sessionInclude = { prescriptions:{orderBy:{order:'asc' as const},in
 
 export async function exerciseList(search = '') {
   return prisma.exercise.findMany({
-    where: search ? { OR: [{ name: { contains: search } }, { normalizedName: { contains: search.toLowerCase() } }, { translations: { some: { name: { contains: search } } } }] } : {},
-    include: { translations: true }, orderBy: { name: 'asc' }, take: 100,
+    where: { AND: [activeCatalog, search ? { OR: [{ name: { contains: search } }, { normalizedName: { contains: search.toLowerCase() } }, { translations: { some: { name: { contains: search } } } }] } : {}] },
+    include: { translations: true, catalogVideos: { where: { status: 'published' }, include: { trainer: true } } }, orderBy: { name: 'asc' }, take: 1000,
   });
 }
 export async function plansForUser(userId: string) {
@@ -31,7 +32,7 @@ export async function saveProfile(userId: string, raw: unknown) {
 
 async function createPlanInTransaction(tx: Prisma.TransactionClient, userId: string, data: PlanInput, proposalId?: string) {
   const ids = [...new Set(data.days.flatMap(day => day.exercises.map(item => item.exerciseId)))];
-  if (await tx.exercise.count({ where: { id: { in: ids } } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+  if (await tx.exercise.count({ where: { AND: [activeCatalog, { id: { in: ids } }] } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
   return tx.workoutPlan.create({ data: {
     userId, name: data.name.normalize('NFC'), goal: data.goal.normalize('NFC'), weeks: data.weeks,
     source: proposalId ? 'ai' : 'manual', proposalId,
@@ -64,8 +65,11 @@ export async function startSession(userId: string, dayId: string) {
     if (!day) throw new ApiError(404, 'NOT_FOUND');
     const active = await tx.workoutSession.findFirst({ where: { userId, status: {in:['active','paused']} }, include: sessionInclude });
     if (active) return active;
+    const prescriptions = await tx.planExercise.findMany({ where: { dayId } });
+    const ids = [...new Set(prescriptions.map(row => row.exerciseId))];
+    if (await tx.exercise.count({ where: { AND: [activeCatalog, { id: { in: ids } }] } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
     const state=await syncDays(tx,userId);
-    return tx.workoutSession.create({ data: { userId, planId: day.planId, dayId,creditTimezone:state.timezone,creditTargetSets:0,prescriptions:{create:(await tx.planExercise.findMany({where:{dayId}})).map(({exerciseId,order,sets,reps,restSeconds,targetKg})=>({exerciseId,originalExerciseId:exerciseId,order,sets,reps,restSeconds,targetKg}))} }, include: sessionInclude });
+    return tx.workoutSession.create({ data: { userId, planId: day.planId, dayId,creditTimezone:state.timezone,creditTargetSets:0,prescriptions:{create:prescriptions.map(({exerciseId,order,sets,reps,restSeconds,targetKg})=>({exerciseId,originalExerciseId:exerciseId,order,sets,reps,restSeconds,targetKg}))} }, include: sessionInclude });
   });
 }
 export async function getSession(userId: string, id: string) {

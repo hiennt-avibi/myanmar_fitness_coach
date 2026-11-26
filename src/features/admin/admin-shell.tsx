@@ -5,6 +5,7 @@ import { Modal } from '@/shared/ui';
 import { ThemeToggle } from '@/shared/theme';
 import { LanguageProvider } from '@/shared/language';
 import { AdminView } from './admin-view';
+import { CatalogView } from './catalog-view';
 
 // /admin CMS: own username + password (server env), then usage charts and admin-account grants.
 const T = {
@@ -20,14 +21,15 @@ const T = {
 const post = (path: string, body: unknown) => fetch(`/api/admin/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export function AdminShell() {
+  const [tab, setTab] = useState<'catalog' | 'analytics' | 'accounts'>('catalog');
   const [state, setState] = useState<'loading' | 'login' | 'in'>('loading'), [configured, setConfigured] = useState(true);
   const check = () => fetch('/api/admin/session', { cache: 'no-store' }).then(r => r.json()).then(s => { setConfigured(!!s.configured); setState(s.signedIn ? 'in' : 'login'); }).catch(() => setState('login'));
   useEffect(() => { void check(); }, []);
   return <LanguageProvider><div className="admin-shell">
-    <header className="admin-header"><strong>Mingalar Fit</strong><span className="admin-badge">Admin</span><span className="admin-spacer"/>
+    <header className="admin-header"><div className="ds-admin-brand"><strong>Mingalar Fit</strong><span className="admin-badge">Admin</span></div><div className="ds-admin-actions">
       {state === 'in' && <button type="button" className="text-button" onClick={async () => { await post('logout', {}); setState('login'); }}><LogOut size={16}/> {T.logout}</button>}
-      <a className="text-button" href="/">Open app</a><ThemeToggle/></header>
-    <main className="admin-main">{state === 'loading' ? <div className="sk sk-card"/> : state === 'login' ? <Login configured={configured} done={() => setState('in')}/> : <><AdminGrants/><AdminUsers/><AdminView/></>}</main>
+      <a className="text-button" href="/">Mở ứng dụng</a><ThemeToggle/></div></header>
+    <main className="admin-main">{state === 'loading' ? <div className="sk sk-card"/> : state === 'login' ? <Login configured={configured} done={() => setState('in')}/> : <><nav className="ds-cms-tabs" aria-label="Quản trị">{([{ id: 'catalog', label: 'Kho video' }, { id: 'analytics', label: 'Thống kê' }, { id: 'accounts', label: 'Tài khoản' }] as const).map(item => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>{tab === 'catalog' ? <CatalogView/> : tab === 'analytics' ? <AdminView/> : <><AdminGrants/><AdminUsers/></>}</>}</main>
   </div></LanguageProvider>;
 }
 

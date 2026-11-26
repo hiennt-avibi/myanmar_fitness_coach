@@ -155,6 +155,8 @@ model Exercise {
   tracking String @default("reps")
   thumbnailUrl String?
   videoUrl String?
+  cmsManaged Boolean @default(false)
+  catalogVideos CatalogVideo[]
   mediaType String @default("none")
   mediaSource String @default("")
   mediaLicenseStatus String @default("unavailable")
@@ -169,6 +171,32 @@ model Exercise {
   sessionExercises SessionExercise[]
   favorites FavoriteExercise[]
   @@unique([source, sourceId])
+}
+
+model Trainer {
+  id String @id @default(cuid())
+  name String
+  bio String @default("")
+  active Boolean @default(true)
+  videos CatalogVideo[]
+  createdAt DateTime @default(now())
+}
+
+model CatalogVideo {
+  id String @id @default(cuid())
+  exerciseId String
+  trainerId String?
+  title String
+  url String
+  posterUrl String?
+  status String @default("draft")
+  rightsConfirmed Boolean @default(false)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  trainer Trainer? @relation(fields: [trainerId], references: [id], onDelete: Restrict)
+  @@index([exerciseId, status])
+  @@index([trainerId, status])
 }
 
 model ExerciseTranslation {

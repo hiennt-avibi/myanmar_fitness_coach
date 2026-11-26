@@ -1,3 +1,4 @@
+import { activeCatalog } from './catalog';
 import { eligibleExercises } from '@/shared/workout-policy';
 import { z } from 'zod';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
@@ -22,8 +23,8 @@ import { bodyPreferencesSchema, focusMuscles, readBodyPreferences } from '@/shar
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 async function library() {
-  return (await prisma.exercise.findMany()).map(e => ({ id: e.id, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment),
-    difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: (e.guidance ?? {}) as { home?: unknown[]; perSide?: boolean }, thumbnailUrl: e.thumbnailUrl, videoUrl: e.videoUrl }));
+  return (await prisma.exercise.findMany({ where: activeCatalog })).map(e => ({ id: e.id, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment),
+    difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: (e.guidance ?? {}) as { home?: unknown[]; perSide?: boolean }, thumbnailUrl: e.thumbnailUrl, videoUrl: e.videoUrl, cmsManaged: e.cmsManaged }));
 }
 
 // The user's programme, one week at a time: when every day of the week is done, its completion % and feedback
@@ -88,7 +89,7 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   // LLM-designed week (src/server/ai-plan.ts) replaces the rule-based items when it exists for this week + place.
   const ai = await readAiPlan(userId, program, location, week);
   if (ai) days.forEach((d, i) => { const a = ai.days[i]; if (!a) return;
-    const items = itemsFromBlocks(a.blocks), chosen = adaptive.todayChoice?.minutes ?? profile.sessionMinutes;
+    const items = itemsFromBlocks(a.blocks).filter(item => byId.has(item.id)), chosen = adaptive.todayChoice?.minutes ?? profile.sessionMinutes;
     // safety net: the player sets rests by fatigue (10-45 s), so an LLM day planned with long rests can play far
     // shorter than the chosen length; add rounds (round-robin, capped) until it is close to that length, and when the
     // rounds are maxed add this day's own rule-plan moves (same place, same safety filters) one at a time

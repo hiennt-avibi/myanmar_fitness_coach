@@ -3,10 +3,10 @@
    Palette roles: violet = brand/primary · honey = AI coach + streak (mascot colour) · red = Start only ·
    mint = done/success only · sky = water only. */
 :root{
-  --lx-violet:#6842ff;--lx-violet-2:#8a6dff;--lx-violet-3:#4f2ee0;--lx-violet-soft:#efeaff;
+  --lx-violet:var(--ds-primary);--lx-violet-2:var(--ds-primary);--lx-violet-3:var(--ds-primary);--lx-violet-soft:var(--ds-primary-soft);
   --lx-honey:#f5b82e;--lx-honey-2:#ffd36b;--lx-honey-deep:#b7791f;--lx-honey-ink:#4a3008;--lx-honey-soft:#fff6dd;
   --lx-mint:#16a34a;--lx-mint-soft:#e8f8ee;--lx-sky:#2563eb;
-  --lx-pearl-1:#ffffff;--lx-pearl-2:#f7f6fb;--lx-hair:rgb(104 66 255/.09);
+  --lx-pearl-1:#ffffff;--lx-pearl-2:#f7f6fb;--lx-hair:rgb(194 65 12/.09);
   --lx-lift-1:0 1px 2px rgb(30 20 70/.05),0 8px 24px -14px rgb(30 20 70/.18);
   --lx-lift-2:0 2px 4px rgb(30 20 70/.05),0 18px 40px -18px rgb(60 30 160/.30);
   --lx-gloss:inset 0 1px 0 rgb(255 255 255/.9);
@@ -14,11 +14,11 @@
 
 /* ---- pearl-white ground: white with two very soft light pools (violet top-left, honey top-right) ---- */
 html:not([data-theme=dark]) body{background:
-  radial-gradient(900px 520px at -10% -12%,rgb(138 109 255/.10),transparent 60%),
+  radial-gradient(900px 520px at -10% -12%,rgb(194 65 12/.10),transparent 60%),
   radial-gradient(760px 460px at 112% -6%,rgb(245 184 46/.10),transparent 58%),
   linear-gradient(180deg,var(--lx-pearl-1) 0%,var(--lx-pearl-2) 100%) fixed!important}
 [data-theme=dark] body{background:
-  radial-gradient(900px 520px at -10% -12%,rgb(138 109 255/.16),transparent 60%),
+  radial-gradient(900px 520px at -10% -12%,rgb(194 65 12/.16),transparent 60%),
   radial-gradient(760px 460px at 112% -6%,rgb(245 184 46/.07),transparent 58%),
   linear-gradient(180deg,#0f0d1a 0%,#0b0a12 100%) fixed!important}
 
@@ -61,21 +61,21 @@ html:not([data-theme=dark]) :is(.panel,.link-list,.ex-set-list button,.wi-exerci
 
 /* ---- one button system ---- */
 main .button.primary,.admin-main .button.primary,dialog .button.primary{background:linear-gradient(180deg,var(--lx-violet-2) 0%,var(--lx-violet) 55%,var(--lx-violet-3) 100%)!important;color:#fff!important;border:0!important;
-  box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 10px 22px -10px rgb(104 66 255/.65)!important}
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 10px 22px -10px rgb(194 65 12/.65)!important}
 main .button.primary:active:not(:disabled),dialog .button.primary:active:not(:disabled){box-shadow:inset 0 2px 6px rgb(30 10 90/.35)!important}
-main .button.secondary,dialog .button.secondary{background:linear-gradient(180deg,#ffffff,#f6f4ff)!important;color:var(--lx-violet-3)!important;border:1px solid rgb(104 66 255/.22)!important;box-shadow:var(--lx-gloss),0 4px 12px -8px rgb(60 30 160/.35)!important}
+main .button.secondary,dialog .button.secondary{background:linear-gradient(180deg,#ffffff,#f6f4ff)!important;color:var(--lx-violet-3)!important;border:1px solid rgb(194 65 12/.22)!important;box-shadow:var(--lx-gloss),0 4px 12px -8px rgb(60 30 160/.35)!important}
 main .button.secondary:active:not(:disabled){box-shadow:inset 0 2px 5px rgb(60 30 160/.18)!important}
 [data-theme=dark] main .button.secondary{background:linear-gradient(180deg,#1d1930,#171427)!important;color:#d9ceff!important;border-color:rgb(185 168 255/.22)!important;box-shadow:none!important}
 .icon-button,.audio-btn{transition:transform 160ms,box-shadow 200ms,background-color 200ms}
 html:not([data-theme=dark]) .topbar .icon-button,html:not([data-theme=dark]) .topbar .avatar{background:rgb(255 255 255/.75);box-shadow:var(--lx-gloss),0 2px 8px -4px rgb(40 20 120/.25)}
 .icon-button:active,.topbar .avatar:active{transform:scale(.92)}
 .text-button{text-underline-offset:3px}
-:is(button,a,summary):focus-visible{outline:3px solid rgb(104 66 255/.55)!important;outline-offset:2px}
+:is(button,a,summary):focus-visible{outline:3px solid rgb(194 65 12/.55)!important;outline-offset:2px}
 
 /* ---- first impression: slow light drifting behind sign-in and welcome, one shimmer across the title ---- */
 .auth-hero,.welcome-hero{position:relative;isolation:isolate}
 .auth-hero::after,.welcome-hero::after{content:'';position:absolute;inset:-20%;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:.55;
-  background:radial-gradient(40% 35% at 20% 25%,rgb(138 109 255/.55),transparent 70%),radial-gradient(35% 30% at 85% 15%,rgb(255 211 107/.45),transparent 70%);
+  background:radial-gradient(40% 35% at 20% 25%,rgb(194 65 12/.55),transparent 70%),radial-gradient(35% 30% at 85% 15%,rgb(255 211 107/.45),transparent 70%);
   animation:luxe-drift 14s ease-in-out infinite alternate}
 @keyframes luxe-drift{from{transform:translate3d(-4%,-2%,0) scale(1)}to{transform:translate3d(4%,3%,0) scale(1.08)}}
 .auth-hero>*,.welcome-hero>*{position:relative;z-index:1}

@@ -2,7 +2,8 @@
 import { availableAt, hasCollectionVideo, isHomeExercise } from '@/shared/exercise-place';
 import { BeeTip } from '../gamification/bee-tip';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, House, Loader2, Play, PlayCircle, Search } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, House, Loader2, Play, PlayCircle, Search, Info } from 'lucide-react';
+import { dsUi } from '@/locales/ds-ui';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useApp } from '@/shared/app-context';
 import { errorText, useLanguage } from '@/shared/language';
@@ -103,9 +104,11 @@ function ExerciseDetail({ exercise, library }: { exercise: Exercise; library: Ex
         {<button type="button" className="button secondary ex-try" disabled={busy !== null || !preview} onClick={() => { music.prime(); void start([exercise], 'one'); }}>{busy === 'one' ? <Loader2 className="spin" size={20}/> : <Play size={20}/>}{v.tryThis}</button>}
       </aside>
     </div>
-      {(()=>{const h=data.profile?.screening??{};return h.heart||h.chestPain||h.dizziness||h.pregnancy;})() && <div className="coach-warn health" role="note"><BeeMessage state="pointing" size={56} text={healthNote[locale==='my-MM'?'my':'en']}/></div>}
-    {(previewError||harder)&&<div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={coachWarn[locale==='my-MM'?'my':'en'][harder?'harder':'outside']}/></div>}
-    {place==='gym'&&<div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={coachLoad[locale==='my-MM'?'my':'en'].pick+((preview?.items.find(x=>x.id===exercise.id)?.weightKg??0)>0?' '+coachLoad[locale==='my-MM'?'my':'en'].suggested.replace('{kg}',String(preview!.items.find(x=>x.id===exercise.id)!.weightKg))+'.':'')}/></div>}
+    {(()=>{
+      const h=data.profile?.screening??{},l=locale==='my-MM'?'my':'en';
+      const notes=[...(h.heart||h.chestPain||h.dizziness||h.pregnancy?[healthNote[l]]:[]),...(previewError||harder?[coachWarn[l][harder?'harder':'outside']]:[]),...(place==='gym'?[coachLoad[l].pick+((preview?.items.find(x=>x.id===exercise.id)?.weightKg??0)>0?' '+coachLoad[l].suggested.replace('{kg}',String(preview!.items.find(x=>x.id===exercise.id)!.weightKg))+'.':'')]:[])];
+      return notes.length?<aside className="ds-note" role="note"><Info size={18} aria-hidden="true"/><div><p>{notes[0]}</p>{notes.length>1&&<details className="ds-guidance"><summary>{dsUi[l].guidance}</summary>{notes.slice(1).map(note=><p key={note}>{note}</p>)}</details>}</div></aside>:null;
+    })()}
     {set.length > 1 && <section className="panel ex-set" aria-label={v.setTitle}>
       <div className="ex-set-head"><h2>{v.setTitle}</h2><small>{fill(v.setHint, { n: set.length, min: minutes })}</small></div>
       <ol className="ex-set-list">{set.map(e => <li key={e.id}><button type="button" className={e.id === exercise.id ? 'current' : ''} onClick={() => { if (e.id !== exercise.id) openExercise(e.id); }}>
