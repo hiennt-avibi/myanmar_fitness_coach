@@ -1,9 +1,14 @@
+import { eligibleExercises } from '@/shared/workout-policy';
 import { z } from 'zod';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
-import { startingStep } from '@/shared/training-profile';
+import { startingStep, sessionBudget } from '@/shared/training-profile';
+import { fillToMinutes, itemsFromBlocks, minutesFor, trimToMinutes, type PlanItem } from '@/shared/plan';
+import { readAiPlan } from './ai-plan-store';
+import { pickSession, type Split } from '@/shared/program';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { civilDay } from './streak';
+import { isAdminUser } from './admin-auth';
 import { buildWeek, bmiBand, bmiOf, muscleBalance, placeOf, programSplits, stageOf, startStep, PROGRAMS, type ProgramKey } from '@/shared/plan';
 import { doneBalance } from './balance';
 import { adaptiveWeek } from './adaptation';
@@ -32,13 +37,13 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
   const location = requestedLocation ?? (profile.trainingLocation === 'gym' ? 'gym' : 'home');
   const health = profile.screening as Record<string,boolean>;
-  if ((health.heart || health.chestPain || health.dizziness || health.pregnancy) && !profile.healthClearance) throw new ApiError(400,'HEALTH_REVIEW_REQUIRED');
+  // health answers do not block the plan (owner decision); low-impact selection + a coach safety note apply instead
   const program = (PROGRAMS as readonly string[]).includes(profile.program) ? profile.program as ProgramKey : 'personal';
   const screened = Object.values((profile.screening ?? {}) as Record<string, boolean>).some(Boolean);
   const level: Level = screened ? 'beginner' : profile.experience as Level;
   let week = profile.planWeek;
   const age = profile.birthYear ? new Date().getUTCFullYear() - profile.birthYear : null;
-  const factors = { goal: profile.goal, weightGoal: profile.weightGoal, age, activityLevel: profile.activityLevel, screened };
+  const factors = { goal: profile.goal, weightGoal: profile.weightGoal, age, activityLevel: profile.activityLevel, screened, fatigue:false };
   const initialStep = profile.planStep < 0 ? startingStep(level, factors) : profile.planStep;
   const adaptive = await adaptiveWeek(userId, { program, week, step: initialStep, planned: programSplits(program, profile.daysPerWeek, location).length, screened });
   const n = adaptive.base.planned, step = adaptive.decision.step;
@@ -56,18 +61,43 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   const limits = (profile.limitations ?? '').toLowerCase();
   const check = await prisma.readinessCheck.findUnique({ where: { userId_day: { userId, day: civilDay(new Date(), profile.timezone) } } });
   const readiness = check ? readinessScore(check) : null, tired = readiness !== null && readiness <= 2.4;
+  factors.fatigue=tired;
   const bodyPreferences = readBodyPreferences(profile.bodyPreferences);
   const owned = strings(profile.equipment);
   // The home programme must never require equipment the account did not select.
   const protectedTags: Record<string, string[]> = { knees: ['knee-loaded', 'jumping'], back: ['back-loaded'], shoulders: ['overhead'], wrists: ['wrist-loaded'] };
   const avoided = new Set(bodyPreferences.protectedAreas.flatMap(a => protectedTags[a] ?? []));
-  const eligible = lib.filter(e => availableAt(e, location) && hasCollectionVideo(e) && (location === 'gym' || e.equipment.every(q => q === 'body weight' || owned.includes(q))) && !e.tags.some(t => avoided.has(t)));
-  const days = buildWeek({ program, daysPerWeek: n, library: eligible, location, step: adaptive.todayChoice?.lighter ? Math.max(0, step - 1) : step, bmi, week, sessionMinutes: adaptive.todayChoice?.minutes ?? profile.sessionMinutes, lowImpact: screened || (age ?? 0) >= 65 || /knee|ဒူး/.test(limits), priorityMuscles: focusMuscles(bodyPreferences), factors });
+  const eligible = eligibleExercises(lib,profile,location);
+  const recentSets=await prisma.workoutSet.findMany({where:{session:{userId,status:'completed',endedAt:{gte:new Date(Date.now()-7*86400000)}},completed:true},select:{exerciseId:true},orderBy:{loggedAt:'desc'},take:400});
+  const days = buildWeek({ program, daysPerWeek: n, library: eligible, location, step: adaptive.todayChoice?.lighter ? Math.max(0, step - 1) : step, bmi, week, sessionMinutes: adaptive.todayChoice?.minutes ?? profile.sessionMinutes, lowImpact: screened || (age ?? 0) >= 65 || /knee|ဒူး/.test(limits), priorityMuscles: focusMuscles(bodyPreferences), factors, recentExerciseIds:recentSets.map(s=>s.exerciseId) });
   const byId = new Map(eligible.map(e => [e.id, e]));
   // user swaps ("replace X with Y") per programme + place; skipped when the target is missing, wrong place or already in that day
   const swaps = await readSwaps(userId, program, location);
   for (const d of days) d.items = d.items.map(i => { const to = swaps[i.id], e = to ? byId.get(to) : null;
     return e && availableAt(e, location) && !d.items.some(x => x.id === to) ? { ...i, id: e.id, swappedFrom: i.id } : i; });
+  // Gym day still under 75% of the chosen length: add sets (capped at 5 per lift), then eligible library moves of the
+  // same focus (compound first, same safety filters) at 3 x 10 with a 90 s rest, one at a time.
+  const topUpGym = (items: PlanItem[], split: string, chosen: number) => {
+    let next = minutesFor(items) < chosen * 0.75 ? fillToMinutes(items, chosen, step) : items;
+    const focus = (['push', 'pull', 'legs', 'core', 'full', 'upper', 'lower'] as const).find(f => f === split) as Split | undefined;
+    if (focus) for (const x of pickSession(focus, eligible, 'gym', level, 10)) {
+      if (minutesFor(next) >= chosen * 0.75) break; if (next.some(i => i.id === x.exercise.id) || x.dose.unit !== 'reps') continue;
+      next = fillToMinutes([...next, { id: x.exercise.id, sets: 3, target: 10, unit: 'reps', rest: 90, perSide: false }], chosen, step); }
+    return next;
+  };
+  // LLM-designed week (src/server/ai-plan.ts) replaces the rule-based items when it exists for this week + place.
+  const ai = await readAiPlan(userId, program, location, week);
+  if (ai) days.forEach((d, i) => { const a = ai.days[i]; if (!a) return;
+    const items = itemsFromBlocks(a.blocks), chosen = adaptive.todayChoice?.minutes ?? profile.sessionMinutes;
+    // safety net: the player sets rests by fatigue (10-45 s), so an LLM day planned with long rests can play far
+    // shorter than the chosen length; add rounds (round-robin, capped) until it is close to that length, and when the
+    // rounds are maxed add this day's own rule-plan moves (same place, same safety filters) one at a time
+    if (items.length) {
+      let next = minutesFor(items) < chosen * 0.75 ? fillToMinutes(items, chosen, step) : items;
+      for (const extra of d.items) { if (minutesFor(next) >= chosen * 0.75) break; if (next.some(x => x.id === extra.id)) continue;
+        next = fillToMinutes([...next, { ...extra, sets: Math.min(extra.sets, 3) }], chosen, step); }
+      if (location === 'gym') next = topUpGym(next, a.focus, chosen);
+      d.items = next; d.minutes = minutesFor(d.items); if (['full', 'upper', 'lower', 'legs', 'core', 'cardio', 'push', 'pull'].includes(a.focus)) d.split = a.focus as typeof d.split; } });
   if (location === 'gym') {
     const suggestions = await progressionFor(userId, [...new Set(days.flatMap(d => d.items.map(i => i.id)))]);
     for (const day of days) for (const item of day.items) {
@@ -80,7 +110,26 @@ export async function getPlan(userId: string, rawLocation: unknown) {
       }
     }
   }
+  // Progression can change reps after generation; keep the time label and selected ceiling truthful.
+  if (location === 'gym') for (const day of days) {
+    const budget=sessionBudget(adaptive.todayChoice?.minutes??profile.sessionMinutes, adaptive.todayChoice?.lighter?Math.max(0,step-1):step, factors);
+    day.items=trimToMinutes(day.items,budget);
+    // progression can also LOWER reps (e.g. an AI 10-rep day becomes 6 reps), making the day far shorter than chosen:
+    // add sets again (capped at 5 per lift) so the day stays close to the chosen length
+    if(minutesFor(day.items)<budget*0.75)day.items=topUpGym(day.items,day.split,budget);
+    day.minutes=minutesFor(day.items);
+  }
   const current = days.find(d => !byDay.has(d.day))?.day ?? null;
+  // Plan days open by calendar: day k opens (k - first) days after the first plan day was done. A missed day stays open,
+  // so after skipping, both the missed day and today's day are available (catch-up). Free workouts are never locked.
+  const todayCivil = civilDay(new Date(), profile.timezone);
+  const admin = await isAdminUser(userId); // admins: nothing locked
+  const first = sessions.find(x => x.endedAt);
+  const anchor = first ? { day: first.programDay!, date: civilDay(first.endedAt!, profile.timezone) } : null;
+  const opensOn = (day: number) => anchor ? addDay(anchor.date, Math.max(0, day - anchor.day)) : (day === current ? todayCivil : null);
+  const isOpen = (day: number) => !byDay.has(day) && (admin || (() => { const o = opensOn(day); return !!o && o <= todayCivil; })());
+  const lockedToday = current !== null && !isOpen(current);
+  const missed = admin ? 0 : Math.max(0, days.filter(d => isOpen(d.day)).length - 1);
   const balance = { plan: muscleBalance(days.flatMap(d => d.items.map(i => ({ id: i.id, sets: i.sets }))), lib).issues, done: (await doneBalance(userId)).issues };
   const kg = weight?.weightKg ?? 65;
   const pastWeeks = Array.from({ length: week - 1 }, (_, i) => i + 1).map(w => {
@@ -91,8 +140,8 @@ export async function getPlan(userId: string, rawLocation: unknown) {
     program, location, level, bmi, band: bmiBand(bmi), heightCm: profile.heightCm, weightKg: weight?.weightKg ?? null, daysPerWeek: n,
     week, step, stage: stageOf(step), deload: week % 4 === 0 && step > 0, lastChange, pastWeeks, sessionMinutes: profile.sessionMinutes,
     nickname: profile.nickname, bodyPreferences, adaptive: { decision: adaptive.decision, data: adaptive.data, review: adaptive.review, todayChoice: adaptive.todayChoice }, balance, lastAdapt, readiness, tired, current, completed: days.filter(d => byDay.has(d.day)).length, total: days.length,
-    trainingWeekdays: (game?.weekdays as number[] | undefined) ?? [],
-    days: days.map(d => ({ ...d, kcal: workoutKcal(d.minutes, kg), done: byDay.has(d.day), pct: byDay.get(d.day)?.pct ?? null, doneOn: byDay.get(d.day)?.endedAt ?? null,
+    trainingWeekdays: (game?.weekdays as number[] | undefined) ?? [], lockedToday, admin, missed, source: ai ? 'ai' as const : 'rules' as const, aiRationale: ai?.rationale ?? null, aiRationaleMy: ai?.rationaleMy ?? null,
+    days: days.map(d => ({ ...d, open: isOpen(d.day), opensOn: opensOn(d.day), kcal: workoutKcal(d.minutes, kg), done: byDay.has(d.day), pct: byDay.get(d.day)?.pct ?? null, doneOn: byDay.get(d.day)?.endedAt ?? null,
       thumb: d.items.map(i => byId.get(i.id)?.thumbnailUrl).find(Boolean) ?? null })),
   };
 }

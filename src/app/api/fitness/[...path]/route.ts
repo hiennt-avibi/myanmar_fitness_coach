@@ -44,7 +44,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
     else if (request.method === 'POST' && route === 'sessions') result = await startSession(user.id, z.object({ dayId: z.string().min(1) }).strict().parse(body).dayId);
     else if (!write && path[0] === 'sessions' && path.length === 2) result = await getSession(user.id, path[1]);
     else if (request.method === 'POST' && path[0] === 'sessions' && path[2] === 'sets' && path.length === 3) result = await logSet(user.id, path[1], body);
-    else if (request.method === 'POST' && path[0] === 'sessions' && path[2] === 'finish' && path.length === 3) result = await finishSession(user.id, path[1], z.object({ note: z.string().max(1000).default('') }).strict().parse(body).note);
+    else if (request.method === 'POST' && path[0] === 'sessions' && path[2] === 'finish' && path.length === 3) { result = await finishSession(user.id, path[1], z.object({ note: z.string().max(1000).default('') }).strict().parse(body).note); void import('@/server/ai-plan').then(m => m.afterWorkout(user.id)); }
     else if (request.method === 'POST' && route === 'measurements') {
       const input = z.object({ weight: z.number().positive().max(700), unit: z.enum(['kg', 'lb']), waistCm: z.number().min(40).max(200).nullable().optional() }).strict().parse(body);
       const weightKg = toKg(input.weight, input.unit);

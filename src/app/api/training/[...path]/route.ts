@@ -1,12 +1,15 @@
+import {readPlayback,savePlayback} from '@/server/playback';
 import {z} from 'zod';
 import {allowedAppOrigin} from '@/server/origins';
 import {saveIntake} from '@/server/intake';
+import {markJobSeen,startPlanJob} from '@/server/ai-plan';
+import {readJob} from '@/server/ai-plan-store';
 import {previewQuickWorkout} from '@/server/quick-workout';
 import {requiredUser} from '@/server/auth';
 import {prisma} from '@/shared/lib/prisma';
 import {createTraining,previewRoutine,trainingAction} from '@/server/training';
 import {recommendTrainingFocus,saveFeedback} from '@/server/recommendation';
-import {cueSpeech,exerciseSpeech,langParam,messageSpeech,reportSpeech,sessionSpeech,summarySpeech,ttsConfigured,voiceStatus} from '@/server/tts';
+import {cueSpeech,exerciseSpeech,langParam,messageSpeech,reportSpeech,sessionSpeech,summarySpeech,ttsConfigured,voiceStatus,prepareWorkoutVoices} from '@/server/tts';
 import {dailyMotivation,parseFood,parseMealPhoto,parseSets,weeklyNarrative,weeklyReport} from '@/server/coach-extras';
 import {coachInsights,deleteLog,energySummary,logActivity,logFood,saveBody} from '@/server/energy';
 import {exerciseRecommendations,saveReadiness,todaySession} from '@/server/pt';
@@ -25,9 +28,16 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   let body:unknown;
   if(write){const raw=await request.text();if(raw.length>(key==='energy/photo'?1_500_000:65536))throw new ApiError(413,'REQUEST_TOO_LARGE');try{body=JSON.parse(raw);}catch{throw new ApiError(400,'INVALID_INPUT');}}
   let result:unknown;
+  if(write&&key==='tts/prepare'){
+   result=await prepareWorkoutVoices(user.id,body);
+   await persistDatabase();
+   return Response.json(result,{headers:{'Cache-Control':'no-store'}});
+  }
   if(!write&&((path[0]==='tts'&&(path[1]==='cue'||path[1]==='summary'||path[1]==='report'))&&path.length<=3)){
    const q=Object.fromEntries(new URL(request.url).searchParams);
-   const {audio,cached}=path[1]==='cue'?await cueSpeech(user.id,q):path[1]==='report'?await reportSpeech(user.id,decodeURIComponent(path[2]??'').slice(0,40)):await summarySpeech(user.id,(path[2]??'').slice(0,40),langParam(q.lang));
+   const {audio,cached}=path[1]==='cue'?await cueSpeech(user.id,q).catch(e=>{if(e instanceof ApiError&&e.code==='VOICE_NOT_CACHED')return null;throw e;}).then(r=>r??{audio:null,cached:true}):path[1]==='report'?await reportSpeech(user.id,decodeURIComponent(path[2]??'').slice(0,40)):await summarySpeech(user.id,(path[2]??'').slice(0,40),langParam(q.lang));
+   // cachedOnly miss: nothing to play yet; 204 keeps the console/network clean and the client uses the device voice
+   if(!audio)return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}});
    if(!cached)await persistDatabase();
    return new Response(new Uint8Array(audio),{headers:{'Content-Type':'audio/mpeg','Cache-Control':'private, max-age=86400','Content-Length':String(audio.length)}});
   }
@@ -82,7 +92,10 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&path[0]==='sessions'&&path.length===2)result={...await getSession(user.id,path[1]),serverNow:new Date().toISOString()};
   else if(!write&&key==='recommendation')result=await recommendTrainingFocus(user.id,{location:new URL(request.url).searchParams.get('location')??'home'});
   else if(write&&path[0]==='sessions'&&path[2]==='feedback'&&path.length===3)result=await saveFeedback(user.id,path[1],body);
-  else if(write&&key==='intake')result=await saveIntake(user.id,body);
+  else if(path[0]==='sessions'&&path[2]==='playback'&&path.length===3)result=write?await savePlayback(user.id,path[1],body):await readPlayback(user.id,path[1]);
+  else if(write&&key==='intake'){const saved=await saveIntake(user.id,body);await startPlanJob(user.id,saved.planWeek,saved.trainingLocation==='gym'?'gym':'home','first');result=saved;}
+  else if(!write&&key==='plan/ai-job')result=await readJob(user.id);
+  else if(write&&key==='plan/ai-job/seen')result=await markJobSeen(user.id);
   else if(write&&key==='quick-plan')result=await previewQuickWorkout(user.id,body);
   else if(write&&key==='free')result=await createTraining(user.id,'free',body);
   else if(write&&key==='preview')result=await previewRoutine(user.id,body);

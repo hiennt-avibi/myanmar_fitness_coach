@@ -5,7 +5,7 @@ import { doseFor, type Level } from './dose';
 import { availableAt } from './exercise-place';
 export { availableAt } from './exercise-place';
 
-export type ProgramExercise = { id: string; videoUrl?: string | null; primaryMuscles?: string[]; secondaryMuscles?: string[]; equipment: string[]; difficulty: string; tags?: string[]; tracking?: string; guidance?: { home?: unknown[]; perSide?: boolean } };
+export type ProgramExercise = { selectionRank?: number; id: string; videoUrl?: string | null; primaryMuscles?: string[]; secondaryMuscles?: string[]; equipment: string[]; difficulty: string; tags?: string[]; tracking?: string; guidance?: { home?: unknown[]; perSide?: boolean } };
 export const MUSCLE_GROUPS = {
   chest: ['chest'],
   back: ['upper-back', 'lower-back', 'trapezius'],
@@ -22,8 +22,13 @@ export const SPLITS = {
   legs: ['quadriceps', 'hamstring', 'gluteal', 'calves', 'adductor', 'abductors'],
   core: ['abs', 'obliques', 'lower-back'],
 } as const;
-export type Split = keyof typeof SPLITS | 'full' | 'upper' | 'lower';
-const SPLIT_MUSCLES: Record<Split, readonly string[]> = { ...SPLITS, full: [...SPLITS.push, ...SPLITS.pull, ...SPLITS.legs, ...SPLITS.core], upper: [...SPLITS.push, ...SPLITS.pull], lower: [...SPLITS.legs, ...SPLITS.core] };
+// Focused sessions for the home "Workouts for you" banners (not used by the weekly programme).
+export type Split = keyof typeof SPLITS | 'full' | 'upper' | 'lower' | 'chest_focus' | 'back_focus' | 'arms' | 'upper_core' | 'shoulders';
+const SPLIT_MUSCLES: Record<Split, readonly string[]> = { ...SPLITS, full: [...SPLITS.push, ...SPLITS.pull, ...SPLITS.legs, ...SPLITS.core], upper: [...SPLITS.push, ...SPLITS.pull], lower: [...SPLITS.legs, ...SPLITS.core],
+  chest_focus: ['chest'], back_focus: ['upper-back', 'lower-back', 'trapezius', 'back-deltoids'], arms: ['biceps', 'triceps', 'forearm'], shoulders: ['front-deltoids', 'back-deltoids'],
+  upper_core: ['chest', 'front-deltoids', 'back-deltoids', 'triceps', 'abs', 'obliques', 'lower-back'] };
+// One-muscle sessions repeat a pattern on purpose (bench + incline + machine press); mixed sessions vary patterns.
+const FOCUSED = new Set<Split>(['chest_focus', 'back_focus', 'arms', 'shoulders']);
 const rank: Record<string, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 const isPrep = (e: ProgramExercise) => (e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown');
 export function exercisesFor(muscles: readonly string[], library: ProgramExercise[], location?: 'home' | 'gym') {
@@ -31,17 +36,28 @@ export function exercisesFor(muscles: readonly string[], library: ProgramExercis
     .sort((a, b) => (rank[a.difficulty] ?? 1) - (rank[b.difficulty] ?? 1) || (b.secondaryMuscles?.length ?? 0) - (a.secondaryMuscles?.length ?? 0) || a.id.localeCompare(b.id));
 }
 // Pick up to `max` exercises that cover as many different target muscles as possible (compound first), at or below the user level.
-export function pickSession(split: Split, library: ProgramExercise[], location: 'home' | 'gym', level: Level, max = 5, priorityMuscles: readonly string[] = []) {
+export function pickSession(split: Split, library: ProgramExercise[], location: 'home' | 'gym', level: Level, max = 5, priorityMuscles: readonly string[] = [], strict = false) {
   const targets = SPLIT_MUSCLES[split];
-  const pool = exercisesFor(targets, library, location).filter(e => (rank[e.difficulty] ?? 1) <= rank[level])
+  // strict ("Workouts for you" banners named by muscle): a move counts only when its MAIN muscle (first primary) is a
+  // target, so a lateral raise (front + rear delts) is not a back move. The weekly plan keeps the wider match.
+  const pool = exercisesFor(targets, library, location).filter(e => (rank[e.difficulty] ?? 1) <= rank[level] && (!strict || targets.includes((e.primaryMuscles ?? [])[0] ?? '')))
     .sort((a, b) => (b.primaryMuscles?.length ?? 0) + (b.secondaryMuscles?.length ?? 0) * 0.5 - ((a.primaryMuscles?.length ?? 0) + (a.secondaryMuscles?.length ?? 0) * 0.5)
-      || Number(location === 'gym') * (Number(b.equipment.some(q => q !== 'body weight')) - Number(a.equipment.some(q => q !== 'body weight'))) || a.id.localeCompare(b.id));
-  const chosen: ProgramExercise[] = [], covered = new Set<string>();
+      || Number(location === 'gym') * (Number(b.equipment.some(q => q !== 'body weight')) - Number(a.equipment.some(q => q !== 'body weight'))) || (a.selectionRank??0)-(b.selectionRank??0) || a.id.localeCompare(b.id));
+  const chosen: ProgramExercise[] = [], covered = new Set<string>(), patterns = new Set<string>();
+  // ACSM 2009: multi-joint before single-joint. A known movement pattern (e.g. two leg-curl machines) is used once
+  // while another pattern is still available; unknown patterns ('other') are never treated as duplicates.
+  const pat = (e: ProgramExercise) => patternOf(e as ProgramExercise & { canonicalId?: string | null });
+  const fresh = (e: ProgramExercise) => FOCUSED.has(split) || (b => b === 'other' || !patterns.has(b))(pat(e));
+  const multi = (e: ProgramExercise) => Number(pat(e) !== 'other' && !ISOLATION.has(pat(e)));
+  const newMuscles = (e: ProgramExercise) => (e.primaryMuscles ?? []).filter(m => targets.includes(m) && !covered.has(m)).length;
   while (chosen.length < max) {
-    const next = pool.filter(e => !chosen.includes(e)).sort((a, b) => (b.primaryMuscles ?? []).filter(m => targets.includes(m) && !covered.has(m)).length - (a.primaryMuscles ?? []).filter(m => targets.includes(m) && !covered.has(m)).length
-      || (b.primaryMuscles ?? []).filter(m => priorityMuscles.includes(m)).length - (a.primaryMuscles ?? []).filter(m => priorityMuscles.includes(m)).length)[0];
-    if (!next) break;
-    chosen.push(next); (next.primaryMuscles ?? []).forEach(m => covered.add(m));
+    const next = pool.filter(e => !chosen.includes(e)).sort((a, b) => Number(fresh(b)) - Number(fresh(a))
+      || Number(newMuscles(b) > 0 || !!multi(b)) - Number(newMuscles(a) > 0 || !!multi(a))
+      || (b.primaryMuscles ?? []).filter(m => priorityMuscles.includes(m)).length - (a.primaryMuscles ?? []).filter(m => priorityMuscles.includes(m)).length
+      || multi(b) - multi(a) || newMuscles(b) - newMuscles(a) || (a.selectionRank??0)-(b.selectionRank??0))[0];
+    // gym: stop rather than add a second machine of the same pattern (fill adds sets instead); home circuits keep variety
+    if (!next || (location === 'gym' && !fresh(next) && chosen.length >= 3)) break;
+    chosen.push(next); (next.primaryMuscles ?? []).forEach(m => covered.add(m)); patterns.add(pat(next));
   }
   return chosen.map(e => ({ exercise: e, dose: doseFor({ tracking: e.tracking, equipment: e.equipment, tags: e.tags }, level, !!e.guidance?.perSide) }));
 }
@@ -75,7 +91,7 @@ export const PATTERN: Record<string, string> = {
   'barbell-reverse-lunge': 'lunge', 'cable-face-pull': 'rear-delt', 'bench-hop': 'plyo', 'standing-calf-raise': 'calf', 'dead-bug': 'core-anti-ext',
   'dumbbell-bench-press': 'push-h', 'dumbbell-bent-over-row': 'pull-h', 'dumbbell-biceps-curl': 'biceps', 'forward-lunge': 'lunge', 'glute-bridge': 'hinge',
   'push-up': 'push-h', 'walking-lunge': 'lunge', 'bodyweight-squat': 'squat', 'barbell-back-squat': 'squat', 'forearm-plank': 'core-anti-ext',
-  'side-plank': 'core-anti-lat', 'bird-dog': 'core-anti-rot', 'wall-push-up': 'push-h', 'knee-push-up': 'push-h', 'dumbbell-shoulder-press': 'push-v',
+  'high-plank':'core-anti-ext', 'side-plank': 'core-anti-lat', 'bird-dog': 'core-anti-rot', 'wall-push-up': 'push-h', 'knee-push-up': 'push-h', 'dumbbell-shoulder-press': 'push-v',
   'dumbbell-lateral-raise': 'shoulder-iso', 'band-row': 'pull-h', 'bodyweight-hip-hinge': 'hinge', 'low-step-up': 'lunge', 'seated-knee-lift': 'core-flex',
   'wall-sit': 'squat', 'heel-raise-balance': 'calf', 'lat-pulldown': 'pull-v', 'seated-cable-row': 'pull-h', 'triceps-pushdown': 'triceps',
   'pec-deck': 'chest-iso', 'machine-chest-press': 'push-h', 'leg-press': 'squat', 'leg-extension': 'quad-iso', 'seated-leg-curl': 'ham-iso',
@@ -89,7 +105,7 @@ export const PATTERN: Record<string, string> = {
   'incline-dumbbell-press': 'push-h', 'dumbbell-triceps-kickback': 'triceps', 'overhead-dumbbell-triceps-extension': 'triceps', 'barbell-hip-thrust': 'hinge',
   'pull-up': 'pull-v', 'bent-over-rear-delt-raise': 'rear-delt', 'barbell-biceps-curl': 'biceps',
 };
-const ISOLATION = new Set(['biceps', 'triceps', 'chest-iso', 'shoulder-iso', 'quad-iso', 'ham-iso', 'calf', 'rear-delt']);
+export const ISOLATION = new Set(['biceps', 'triceps', 'chest-iso', 'shoulder-iso', 'quad-iso', 'ham-iso', 'calf', 'rear-delt']);
 // pattern -> complementary patterns + reason. Basis: ACSM 2009 progression position stand (multi-joint before single-joint,
 // balanced agonist/antagonist training), WHO 2020 (all major muscle groups), core training literature (anti-extension/-lateral/-rotation).
 const COMPLEMENT: Record<string, [string, string][]> = {

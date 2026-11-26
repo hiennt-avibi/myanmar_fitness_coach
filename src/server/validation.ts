@@ -34,12 +34,14 @@ export type PlanInput = z.infer<typeof planSchema>;
 
 export const setSchema = z.object({
   exerciseId: z.string().min(1).max(100), setIndex: z.number().int().min(0).max(7),
-  reps: z.number().int().min(1).max(600), weight: z.number().min(0).max(900),
-  unit: z.enum(['kg', 'lb']), restSeconds: z.number().int().min(10).max(600).default(60),
+  reps: z.number().int().min(0).max(600), weight: z.number().min(0).max(900),
+  unit: z.enum(['kg', 'lb']), restSeconds: z.number().int().min(5).max(600).default(60),
   rir: z.number().int().min(0).max(5).nullable().optional(),
   kind: z.enum(['normal', 'warmup', 'drop', 'failure']).default('normal'),
   seconds: z.number().int().min(0).max(3600).optional(),
-}).strict().refine(value => toKg(value.weight, value.unit) <= 400, 'Weight exceeds POC input range');
+}).strict().refine(value => toKg(value.weight, value.unit) <= 400, 'Weight exceeds POC input range')
+  // timed sets record seconds (reps 0); rep sets need at least one rep
+  .refine(value => value.reps > 0 || (value.seconds ?? 0) > 0, 'A set needs reps or seconds');
 export function toKg(value: number, unit: string) { return unit === 'lb' ? value * 0.45359237 : value; }
 export function fromKg(value: number, unit: string) { return unit === 'lb' ? value / 0.45359237 : value; }
 

@@ -21,6 +21,24 @@ test('sessions cover the paired muscles with real exercises at or below the user
   const pull = pickSession('pull', lib, 'gym', 'intermediate').map(x => x.exercise.id);
   expect(new Set(pull).size).toBe(pull.length);
 });
+test('"Workouts for you" muscle groups: gym chest / back / arms and home chest-shoulders-core use the right muscles', () => {
+  const vid = lib.filter(e => e.videoUrl || true);
+  const ids = (split: Parameters<typeof pickSession>[0], place: 'home' | 'gym') => pickSession(split, vid, place, 'advanced', 5).map(x => x.exercise);
+  expect(ids('chest_focus', 'gym').every(e => (e.primaryMuscles ?? []).includes('chest'))).toBe(true);
+  expect(ids('chest_focus', 'gym').length).toBeGreaterThanOrEqual(3);
+  expect(ids('back_focus', 'gym').every(e => (e.primaryMuscles ?? []).some(m => ['upper-back', 'lower-back', 'trapezius', 'back-deltoids'].includes(m)))).toBe(true);
+  expect(ids('arms', 'gym').every(e => (e.primaryMuscles ?? []).some(m => ['biceps', 'triceps', 'forearm'].includes(m)))).toBe(true);
+  expect(ids('arms', 'gym').length).toBeGreaterThanOrEqual(3);
+  expect(ids('upper_core', 'home').length).toBeGreaterThanOrEqual(3);
+});
+test('gym sessions put multi-joint moves first and never stack two machines of one pattern', () => {
+  const upper = pickSession('upper', lib, 'gym', 'beginner', 3).map(x => patternOf(x.exercise as never));
+  expect(upper.slice(0, 2).every(p => ['push-h', 'push-v', 'pull-h', 'pull-v'].includes(p))).toBe(true);
+  for (const split of ['lower', 'legs', 'full'] as const) {
+    const ps = pickSession(split, lib, 'gym', 'beginner', 6).map(x => patternOf(x.exercise as never)).filter(p => p !== 'other');
+    expect(new Set(ps).size).toBe(ps.length);
+  }
+});
 test('weekly plan follows training days; rest days stay rest', () => {
   expect(weeklySplits(3)).toEqual(['push', 'pull', 'legs']);
   const plan = weeklyPlan([0, 2, 4], 3);

@@ -47,7 +47,7 @@ elif args.action == 'configure':
     values = json.loads(result.stdout)
     allowed = {'LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET',
                'TTS_BASE_URL', 'TTS_API_KEY', 'TTS_VOICE', 'TTS_MODEL', 'TTS_EN_BASE_URL', 'TTS_EN_API_KEY',
-               'TTS_EN_VOICE', 'TTS_EN_MODEL', 'ADMIN_EMAILS', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'}
+               'TTS_EN_VOICE', 'TTS_EN_MODEL', 'ADMIN_EMAILS', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'}
     selected = {key: value for key, value in values.items() if key in allowed}
     python_remote('''
 import json,os,pathlib,secrets,subprocess,sys

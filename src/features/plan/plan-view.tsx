@@ -16,9 +16,12 @@ import { AdaptiveControls } from './adaptive-controls';
 import type { assessTraining } from '@/shared/adaptation';
 import { RatingPrompt } from '../gamification/rating-prompt';
 import { BeeMessage, Mascot } from '../gamification/mascot';
+import { NextVideo } from './next-video';
+import { PLAN_POSTER } from './plan-poster';
+import { playbackSource, prefersLightVideo } from '@/shared/video-source';
 
-export type PlanDayView = PlanDay & { kcal: number; done: boolean; pct: number | null; doneOn: string | null; thumb: string | null };
-export type Plan = { adaptive?: { decision: ReturnType<typeof assessTraining> }; program: ProgramKey; location: 'home' | 'gym'; bmi: number | null; band: string | null; week: number; step: number; stage: StepStage; deload: boolean;
+export type PlanDayView = PlanDay & { open?: boolean; opensOn?: string | null; kcal: number; done: boolean; pct: number | null; doneOn: string | null; thumb: string | null };
+export type Plan = { lockedToday?: boolean; admin?: boolean; missed?: number; source?: 'ai' | 'rules'; aiRationale?: string | null; aiRationaleMy?: string | null; adaptive?: { decision: ReturnType<typeof assessTraining> }; program: ProgramKey; location: 'home' | 'gym'; bmi: number | null; band: string | null; week: number; step: number; stage: StepStage; deload: boolean;
   lastChange: { week: number; avg: number; change: 'up' | 'same' | 'down' } | null; lastAdapt: { change: 'up' | 'same' | 'down'; reason: string; pct: number | null } | null; tired: boolean; pastWeeks: { week: number; done: number; avg: number }[]; sessionMinutes: number; nickname: string;
   current: number | null; completed: number; total: number; days: PlanDayView[]; balance?: { plan: BalanceIssue[]; done: BalanceIssue[] } };
 type Scores = { today: string; days: { day: string; score: number | null; workout: number | null; water: number | null; food: number | null; rest: boolean }[] };
@@ -72,6 +75,7 @@ export function PlanView() {
   const issueText = (i: BalanceIssue) => fill(tt.insights[i.code as keyof typeof tt.insights] ?? i.code, i.values ?? {});
   const warnings = [...(plan.balance?.done ?? []).map(issueText), ...(plan.balance?.plan ?? []).filter(i => !plan.balance?.done.some(d => d.code === i.code)).map(i => `${u.coachPlanWarn} ${issueText(i)}`)].slice(0, 2);
   return <section className="plan-view">
+    {(open??plan.days.find(d=>d.day===plan.current))?.items.slice(0,2).map(i=><NextVideo key={i.id} src={playbackSource(ex(i.id)?.videoUrl,prefersLightVideo())}/>)}
     <header className="plan-head">
       <div><span className="date-line">{dateLine(locale, t.weekdaysShort)}</span><h1>{who}</h1></div>
       <div className="plan-chips"><button type="button" className="chip-stat" onClick={() => go('achievements')} aria-label={u.streak}><Flame size={16}/>{data.stats.streak}</button></div>
@@ -96,7 +100,7 @@ export function PlanView() {
     <section className="home-section" id="my-plan" aria-labelledby="h-plan">
       <div className="section-head"><div><h2 id="h-plan">{u.planSection}</h2></div><button type="button" className="see-all" onClick={() => setPrograms(true)}>{u.changePlan}</button></div>
       {today ? <article className="today-hero" onClick={() => setOpen(today)}>
-        <div className="today-hero-media" style={today.thumb ? { backgroundImage: `url(${today.thumb})` } : undefined}>{!today.thumb && <Dumbbell className="hero-placeholder" size={52} aria-hidden="true"/>}<span className="today-badge">{u.today}</span></div>
+        <div className="today-hero-media" style={{ backgroundImage: `url(${PLAN_POSTER})` }}><span className="today-badge">{u.today}</span></div>
         <div className="today-hero-body">
           <small>{u.day} {today.day}</small><h2>{dayTitle(today)}</h2>
           {!today.items.length && <p>{tt.adaptive.noMatch}</p>}
@@ -142,7 +146,7 @@ export function PlanView() {
       {history && <ul>{plan.pastWeeks.map(w => <li key={w.week}><span>{u.week} {w.week}</span><i style={{ background: pctColor(w.avg) }}/><strong>{w.avg}%</strong></li>)}</ul>}</section>}
 
     {quick && <Modal title={u.quickPick} close={() => setQuick(false)}>
-      <div className="quick-row">{[7, 15, 20].map(m => <button key={m} type="button" className="quick-card" onClick={() => { setQuick(false); openTrain({ mode: 'follow', focus: 'all', minutes: m }); }}><Timer size={22}/><strong>{m} {u.min}</strong><small>{u.quickHint}</small></button>)}</div>
+      <div className="quick-row">{[15, 20, 30].map(m => <button key={m} type="button" className="quick-card" onClick={() => { setQuick(false); openTrain({ mode: 'follow', focus: 'all', minutes: m }); }}><Timer size={22}/><strong>{m} {u.min}</strong><small>{u.quickHint}</small></button>)}</div>
     </Modal>}
     {open && <Modal title={`${u.day} ${open.day} · ${dayTitle(open)}`} close={() => { setOpen(null); setSwapFor(null); }}>
       <p className="day-meta"><Clock size={15}/>{open.minutes} {u.min} · <Flame size={15}/>{open.kcal} kcal{open.done ? ` · ${open.pct ?? 100}%` : ''}</p>

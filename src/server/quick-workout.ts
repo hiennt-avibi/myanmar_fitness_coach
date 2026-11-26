@@ -1,26 +1,86 @@
+import {getPlan} from './plan';
+import {recommendFor,ISOLATION,patternOf} from '@/shared/program';
+import {llmBannerPick} from './banner-llm';
+import {progressionFor} from './progression';
+import {trimToMinutes,minutesFor} from '@/shared/plan';
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
-import { buildWeek, bmiOf, secondsFor, type DaySplit } from '@/shared/plan';
+import { suggestedItem, suggestWorkout } from '@/shared/suggest';
+import type { Exercise } from '@/shared/types';
+import { buildWeek, bmiOf, secondsFor, MAX_STEP, type DaySplit } from '@/shared/plan';
 import { readBodyPreferences, focusMuscles } from '@/shared/body-preferences';
 import { startingStep } from '@/shared/training-profile';
 import type { Level } from '@/shared/dose';
 
+const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
 export async function previewQuickWorkout(userId: string, raw: unknown) {
-  const input = z.object({ focus: z.enum(['all','upper','legs','core','cardio']), minutes: z.number().int().min(5).max(45), location: z.enum(['home','gym']) }).strict().parse(raw);
+  const input = z.object({ focus: z.enum(['all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), minutes: z.union([z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional() }).strict().parse(raw);
   const [profile, measurement, all] = await Promise.all([prisma.fitnessProfile.findUnique({where:{userId}}),
     prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany()]);
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
+  const main=await getPlan(userId,input.location);
+  const selectedStep=main.adaptive.todayChoice?.lighter?Math.max(0,main.step-1):main.step;
   const body = readBodyPreferences(profile.bodyPreferences), screening = profile.screening as Record<string,boolean>;
-  if ((screening.heart || screening.chestPain || screening.dizziness || screening.pregnancy) && !profile.healthClearance) throw new ApiError(400,'HEALTH_REVIEW_REQUIRED');
-  const factors = {age: profile.birthYear ? new Date().getUTCFullYear()-profile.birthYear : null, goal:profile.goal, weightGoal:profile.weightGoal, activityLevel:profile.activityLevel, screened:Object.values(screening).some(Boolean)};
-  const protectedTags: Record<string,string[]> = {knees:['jumping','knee-loaded'],back:['back-loaded'],shoulders:['overhead'],wrists:['wrist-loaded']};
-  const avoided = new Set(body.protectedAreas.flatMap(a=>protectedTags[a]));
+  const factors = {age: profile.birthYear ? new Date().getUTCFullYear()-profile.birthYear : null, goal:profile.goal, weightGoal:profile.weightGoal, activityLevel:profile.activityLevel, screened:Object.values(screening).some(Boolean),fatigue:main.tired};
   const lowImpact = factors.screened || (factors.age ?? 0)>=65;
-  const library = all.map(e=>({...e,equipment:e.equipment as string[],primaryMuscles:e.primaryMuscles as string[],secondaryMuscles:e.secondaryMuscles as string[],tags:e.tags as string[],guidance:e.guidance as {perSide?:boolean;home?:unknown[]}}))
-    .filter(e=>availableAt(e,input.location)&&hasCollectionVideo(e)&&!e.tags.some(t=>avoided.has(t)||(lowImpact&&t==='jumping')));
-  const day = buildWeek({program:'personal',daysPerWeek:1,library,location:input.location,step:Math.max(0,profile.planStep < 0 ? startingStep(profile.experience as Level,factors):profile.planStep),bmi:bmiOf(measurement?.weightKg,profile.heightCm),week:profile.planWeek,sessionMinutes:input.minutes,lowImpact,priorityMuscles:focusMuscles(body),factors,splitOverride:input.focus==='all'?'full':input.focus as DaySplit})[0];
-  if (!day?.items.length) throw new ApiError(422,'NO_EXERCISE_MATCH');
-  return {...day,seconds:secondsFor(day.items),requestedMinutes:input.minutes,location:input.location};
+  let library = all.map(e=>({...e,equipment:e.equipment as string[],primaryMuscles:e.primaryMuscles as string[],secondaryMuscles:e.secondaryMuscles as string[],tags:e.tags as string[],guidance:e.guidance as {perSide?:boolean;home?:unknown[]}}))
+;
+  // Free workouts (banners, quick, exercise detail) are open to everyone: no level or profile filter on the server.
+  // Only the personal plan keeps its rules; the client shows an AI-coach note for moves above the user's level.
+  // No restriction on free workouts: prefer moves for the chosen place with video; if that leaves nothing, use any move.
+  const everything=library;
+  const inPlace=library.filter(e=>availableAt(e,input.location)&&hasCollectionVideo(e));
+  library=inPlace;
+  if(input.exerciseId){
+    const base=library.find(e=>e.id===input.exerciseId)??everything.find(e=>e.id===input.exerciseId);
+    if(!base)throw new ApiError(404,'NOT_FOUND');
+    if(!library.some(e=>e.id===base.id))library=[base,...library];
+    const rec=recommendFor(base,library,input.location,profile.experience as Level);
+    const ids=new Set([base.id,...(input.single?[]:[...rec.sameMuscle,...rec.complementary].map(x=>x.id))]);
+    library=library.filter(e=>ids.has(e.id)).map(e=>e.id===input.exerciseId?{...e,tags:e.tags.filter(t=>t!=='warmup'&&t!=='cooldown')}:e); // Explicit Try includes preparation moves; automatic strength selection still excludes them.
+  }
+  // "Workouts for you" changes every day (Asia/Yangon day number); moves done in the last 48 h are left out first.
+  const seed=Math.floor((Date.now()+6.5*3600000)/86400000);
+  const recent=await prisma.workoutSet.findMany({where:{session:{userId,status:'completed',endedAt:{gte:new Date(Date.now()-2*86400000)}},completed:true},select:{exerciseId:true},orderBy:{loggedAt:'desc'},take:400});
+  // banners: body-weight moves with video are passed too, so a thin gym group (beginner chest/back) can add push-ups
+  const bodyweight=input.exerciseId?[]:everything.filter(e=>availableAt(e,'home')&&hasCollectionVideo(e)&&!library.includes(e));
+  // free-workout choices: lighter/harder moves the step one down/up (never harder for health-screened or 65+ users);
+  // "Change moves" (shuffle) treats the moves just shown as done so different ones come first
+  const step=Math.max(0,Math.min(MAX_STEP,selectedStep+(input.intensity==='light'?-1:input.intensity==='hard'&&!lowImpact?1:0)));
+  const daySeed=seed+(input.shuffle??0)*13;
+  // moves of today's open plan day are left out, so the free workout adds something different from the plan
+  const yangon=(d:Date|string)=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Yangon'}), today=yangon(new Date());
+  const planToday=input.exerciseId?[]:main.days.filter(d=>(d.day===main.current&&d.open)||(d.done&&d.doneOn&&yangon(d.doneOn)===today));
+  const avoid=[...recent.map(x=>x.exerciseId),...planToday.flatMap(d=>d.items.map(i=>i.id)),...(input.exclude??[])];
+  const split=SPLIT_OF[input.focus]??input.focus as DaySplit, full=[...library,...bodyweight];
+  const build=(pick?:string[],onPool?:Parameters<typeof buildWeek>[0]['onPool'])=>buildWeek({program:'personal',daysPerWeek:1,library:full,location:input.location,step,bmi:bmiOf(measurement?.weightKg,profile.heightCm),week:profile.planWeek,sessionMinutes:input.minutes,lowImpact,priorityMuscles:focusMuscles(body),factors,splitOverride:split,seed:daySeed,recentExerciseIds:avoid,pick,onPool})[0];
+  let pool:{id:string;fresh:boolean}[]=[],want=0,keep:string[]=[];
+  let day=build(undefined,(p,w,k)=>{pool=p;want=w;keep=k;}), picker:'llm'|'rules'='rules';
+  if(!input.exerciseId&&day){
+    const byId=new Map(full.map(e=>[e.id,e]));
+    const key=[userId,input.focus,input.location,input.minutes,step,daySeed,[...new Set(avoid)].sort().join(',')].join('|');
+    const pick=await llmBannerPick({userId,key,day:seed,focus:input.focus,location:input.location,want,keep,pool:pool.map(p=>({...p,muscle:byId.get(p.id)?.primaryMuscles[0]??'',compound:!ISOLATION.has(patternOf(byId.get(p.id)??{id:p.id}))}))});
+    if(pick){const d=build(pick);if(d?.items.length){day=d;picker='llm';}}
+  }
+  // the plan already trained these muscles today: the intro says these are extra, different moves
+  const planMuscles=new Set(planToday.filter(d=>d.done).flatMap(d=>d.items.flatMap(i=>library.find(e=>e.id===i.id)?.primaryMuscles.slice(0,1)??[])));
+  const planOverlap=!!day?.items.some(i=>full.find(e=>e.id===i.id)?.primaryMuscles.some(m=>planMuscles.has(m)));
+  if(input.exerciseId && day){const base=library.find(e=>e.id===input.exerciseId)!;const anchor=buildWeek({program:'personal',daysPerWeek:1,library:[base],location:input.location,step:selectedStep,bmi:null,week:profile.planWeek,sessionMinutes:input.minutes,factors})[0]?.items[0]??suggestedItem(base as unknown as Exercise,profile.experience as Level);day.items=trimToMinutes([anchor,...day.items.filter(i=>i.id!==input.exerciseId)],input.minutes);day.minutes=minutesFor(day.items);}
+  if(input.location==='gym'&&day?.items.length){const loads=await progressionFor(userId,day.items.map(i=>i.id));day.items=day.items.map(i=>({...i,weightKg:(main.adaptive.decision.change!=='same'&&loads[i.id]?.suggestion?.note==='ADD_LOAD')?Math.max(0,...(loads[i.id]?.suggestion?.previous??[]).map(s=>s.weightKg)):loads[i.id]?.suggestion?.weightKg??0}));day.items=trimToMinutes(day.items,input.minutes);day.minutes=minutesFor(day.items);}
+  // Light / Hard: one set less or more per move, shorter or longer work, more or less rest (the length can change);
+  // never harder for health-screened or 65+ users
+  if(day?.items.length&&!input.exerciseId&&(input.intensity==='light'||(input.intensity==='hard'&&!lowImpact))){const light=input.intensity==='light';
+    day.items=day.items.map(i=>({...i,sets:light?Math.max(2,i.sets-1):Math.min(5,i.sets+1),target:i.unit==='seconds'?(light?Math.max(15,Math.round(i.target*0.8/5)*5):Math.min(60,Math.round(i.target*1.2/5)*5)):(light?Math.max(6,i.target-2):i.target+2),rest:light?i.rest+10:Math.max(15,i.rest-5)}));day.minutes=minutesFor(day.items);}
+  if (!day?.items.length) {
+    // the plan builder found nothing (e.g. gym core/cardio): build the session from suggestions, any place if needed
+    const level=profile.experience as Level, focus=input.focus, minutes=input.minutes;
+    const anchor=input.exerciseId?everything.find(e=>e.id===input.exerciseId) as unknown as Exercise|undefined:undefined;
+    let s=suggestWorkout(inPlace as unknown as Exercise[],{focus,minutes,location:input.location,level,anchor});
+    if(!s.items.length)s=suggestWorkout(everything as unknown as Exercise[],{focus,minutes,location:input.location,level,anchor,anyPlace:true});
+    if(!s.items.length)throw new ApiError(422,'NO_EXERCISE_MATCH');
+    return {...s,requestedMinutes:minutes,location:input.location};
+  }
+  return {...day,seconds:secondsFor(day.items),requestedMinutes:input.minutes,location:input.location,picker,planOverlap};
 }

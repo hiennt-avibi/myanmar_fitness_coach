@@ -13,7 +13,7 @@ async page => {
   if(preparationMs<8500||preparationMs>16000)throw new Error('Preparation is not ten real seconds: '+preparationMs);
   await page.locator('.phase-rest').waitFor({timeout:10000});
   const restStarted=Date.now();
-  if(!await page.locator('.player-media video.opposite-side').count())throw new Error('Right-side preview not mirrored');
+  if(!await page.locator('.player-media video[data-side="2"]').count())throw new Error('Right-side preview not mirrored');
   if(!(await page.locator('.minimal-caption h2').innerText()).includes('Right side'))throw new Error('Missing side label');
   await page.waitForFunction(()=>{const v=document.querySelector('.player-media video');return v&&v.readyState>=2&&!v.paused;});
   await page.screenshot({path:'D:/workout_fitness/evidence/intake-release/rest-next-video.png'});

@@ -1,0 +1,24 @@
+{
+  "result": "PASS",
+  "integrity": "ok",
+  "backupIntegrity": "ok",
+  "counts": {
+    "user": 0,
+    "session": 0,
+    "account": 0,
+    "FitnessProfile": 0,
+    "WorkoutSession": 0,
+    "WorkoutSet": 0,
+    "BodyMeasurement": 0,
+    "AiConversation": 0,
+    "AiMessage": 0,
+    "AdminGrant": 0
+  },
+  "exercisesKept": 73,
+  "translationsKept": 73,
+  "databaseOpenedReadOnly": true,
+  "homeStatus": 200,
+  "release": "20261113T144320Z",
+  "backup": "/data/backups/pre-wipe-20261113T144841Z.db",
+  "modalChanged": false
+}

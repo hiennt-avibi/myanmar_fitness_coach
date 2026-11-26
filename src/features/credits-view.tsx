@@ -19,5 +19,6 @@ export function CreditsView() {
     <div className="panel"><h2>Video</h2><ul lang="en">{media.map(m => <li key={m}>{m}</li>)}</ul></div>
     <div className="panel"><h2>Images</h2><ul lang="en">{images.map(m => <li key={m}>{m}</li>)}</ul></div>
     <div className="panel"><h2>Data</h2><ul lang="en">{data.map(m => <li key={m}>{m}</li>)}<li>Muscle map polygons: react-body-highlighter, MIT © 2020 GV79.</li><li>Fonts: Noto Sans Myanmar, SIL Open Font License 1.1.</li></ul></div>
+    <div className="panel"><h2>Music</h2><ul lang="en"><li>Pump, Exhilarate, Pulse, Funk Game Loop, There It Is, Smooth Move: Kevin MacLeod (incompetech.com), licensed CC BY 3.0 (creativecommons.org/licenses/by/3.0).</li></ul></div>
   </section>;
 }

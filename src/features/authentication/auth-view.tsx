@@ -36,7 +36,7 @@ export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
     const values = new FormData(event.currentTarget);
     try {
       const response = await fetch(`/api/auth/${register ? 'sign-up/email' : 'sign-in/email'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: values.get('email'), password: values.get('password'), ...(register ? { name: values.get('name') } : {}) }) });
-      if (!response.ok) { setError(t.error); return; }
+      if (!response.ok) { const code = String((await response.json().catch(() => null))?.code ?? ''); setError(!register && response.status === 401 ? t.badLogin : register && /EXIST/.test(code) ? t.emailTaken : t.error); return; }
       await signedIn();
     } catch { setError(t.error); }
     finally { setBusy(false); }

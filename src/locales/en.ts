@@ -1,5 +1,5 @@
 const en = {
-  useEmail: 'Use email instead', googleLogin: 'Continue with Google', googleUnavailable: 'Google sign-in is not connected yet.', googleError: 'Google sign-in did not complete. Please try again.', googleNotLinkedTitle: 'This email already has an account', googleStep1: 'Sign in below with your password', googleStep2: 'Then tap “Connect Google” in your profile — next time Google works in one tap', googleNotLinked: 'This email already has an account with a password. Sign in with your password, then use “Connect Google” in Profile to sign in with Google next time.', orEmail: 'or continue with email',
+  useEmail: 'Use email instead', googleLogin: 'Continue with Google', googleUnavailable: 'Google sign-in is not connected yet.', googleError: 'Google sign-in did not complete. Please try again.', badLogin: 'Email or password is not correct.', emailTaken: 'This email already has an account. Sign in instead.', googleNotLinkedTitle: 'This email already has an account', googleStep1: 'Sign in below with your password', googleStep2: 'Then tap “Connect Google” in your profile — next time Google works in one tap', googleNotLinked: 'This email already has an account with a password. Sign in with your password, then use “Connect Google” in Profile to sign in with Google next time.', orEmail: 'or continue with email',
   brand: 'Mingalar Fit', subtitle: 'MYANMAR FITNESS COACH',
   home: 'Overview', exercises: 'Exercises', plans: 'My plans', progress: 'Progress', coach: 'AI Coach', profile: 'My profile',
   hello: 'Welcome back', heroTitle: 'A little stronger, every day.', heroBody: 'Build a routine that fits your life. Your next step starts here.',
@@ -38,7 +38,7 @@ const en = {
   GATEWAY_INVALID_RESPONSE: 'AI Coach could not complete this reply. Please try again.', PLEASE_WAIT: 'Please wait a moment before sending again.',
   GOAL_BMI_TOO_LOW: 'That goal weight is below a healthy range (BMI under 18.5). Please choose a higher goal.', COMPLETE_PROFILE_FIRST: 'Save your fitness preferences first.', STORAGE_UNAVAILABLE: 'Your data could not be confirmed saved. Please try again.',
   REQUEST_FAILED: 'The request could not be completed. Please try again.', UNKNOWN_EXERCISE: 'Choose an exercise from the library.',
-  INVALID_SET: 'This set does not match the workout.', REQUEST_TOO_LARGE: 'Please shorten your entry.',
+  INVALID_SET: 'This set does not match the workout.', EXERCISE_LOCATION_MISMATCH: 'One of these moves is not available for this place (Home/Gym). Switch place or pick another workout.', PLAN_DAY_LOCKED: 'This plan day opens tomorrow. Free workouts are open anytime.', PLAN_DAY_NOT_OPEN: 'Finish the earlier plan days first. Free workouts are open anytime.', REQUEST_TOO_LARGE: 'Please shorten your entry.',
   PROPOSAL_NOT_PENDING: 'This plan proposal is no longer awaiting approval.', TOO_MANY_TOOL_CALLS: 'Please try a smaller request.',
   welcomeTag: 'ONE STEP. EVERY DAY.', yourPlans: 'Plans you can follow', viewAll: 'View all', noData: 'Nothing recorded yet',
   movement: 'MOVEMENT LIBRARY', planLibrary: 'YOUR ROUTINES', progressTitle: 'See how far you’ve come.',

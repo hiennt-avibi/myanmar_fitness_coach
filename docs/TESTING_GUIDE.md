@@ -1,5 +1,21 @@
 # Release verification — 2026-11-12
 
+## Historical catalog upgrade — Myanmar release 20261115T020601Z
+
+PASS: production build/TypeScript; `docker run --rm --network none --entrypoint python3 mingalar-fitness:20261115T020601Z scripts/verify-seed-upgrade.py` exercises both stale plank unique keys, repeat seed, stable IDs and unrelated-record retention on a disposable database. From workspace `python scripts/verify-catalog-release.py` verifies the actual current release, read-only SQLite integrity/foreign keys, both plank identities,12 new clips,10 mirror files and four public HEAD responses. All PASS. Full suites/browser playback NOT RERUN for this deploy; see `docs/CATALOG_UPGRADE_FIX.md`.
+
+## Countdown language — Myanmar release 20261113T150758Z
+
+PASS: production Next build/TypeScript;5 tests/3 files using `docker run --rm --network none --entrypoint sh mingalar-fitness:20261113T150758Z -c 'npm exec -- vitest run tests/voice-preparation.test.ts tests/tts-numbers.test.ts tests/voice-language.test.ts'` on Myanmar. Regressions reject Vietnamese/default-only device voices, preserve locale selection, verify explicit word payloads, invalidate old countdown disk files, and reuse cached audio without another provider request.
+
+From the workspace, `python scripts/verify-server-countdown.py` generated/reused ten fixed1–5 EN/MY clips with the actual server TTS configuration and confirmed byte-identical cached replay (all PASS). It uses no user records or LLM inference. Web/scheduler healthy; public homepage200. Physical-device playback/listening, fluent Burmese review and full suite NOT TESTED in this release. See `docs/COUNTDOWN_VOICE_FIX.md`.
+
+## Gym mechanics — local only, 2026-11-13
+
+PASS:84 tests/23 files, locales/build/TypeScript. Existing remote helper with `FITNESS_BUILD_STATE=gym-review-build-sandbox.json`, profile `lointc`, builder `2025.06`, `PYTHONUTF8=1`; standard migrate/seed/test/locales/build commands. Source upload was scoped to code/config/tests/Prisma and the leg-press fixture video/poster; this is not full media-catalog QA.
+
+Existing Playwright CLI: `-s=gymreview open '<disposable-preview-url>' --browser=msedge`, then `-s=gymreview --raw run-code --filename myanmar-fitness-coach/scripts/qa/gym-mechanics-review.js`. PASS: work countdown/pause/hold-at-zero, manual confirmation, rest countdown, load carryover and actual RIR/reps/load persistence with75% completion. No deployment performed. See `docs/GYM_MECHANICS_REVIEW.md`, `evidence/gym-review/`.
+
 ## Intake save / live language switching — 2026-11-13
 
 PASS: 82 tests/22 files, locale contracts and production build/TypeScript in the isolated released-source snapshot (unrelated working player/audio changes excluded). Workspace helper accepts `FITNESS_SOURCE_DIR`; this run used `evidence/intake-save-source`, `FITNESS_BUILD_STATE=intake-save-build-sandbox.json`, `MODAL_PROFILE=lointc`, `MODAL_IMAGE_BUILDER_VERSION=2025.06`, `PYTHONUTF8=1`. Standard remote commands: `npm ci --no-audit --no-fund && npx prisma generate && npm run db:migrate && npm run db:seed && npm test && npm run check:locales && npm run build`, then helper `serve`.
@@ -83,3 +99,55 @@ PASS: complete 21-step signup/intake, review edit and reload; adjust today's min
 Live deployment smoke uses workspace `scripts/product-http-smoke.py <url>`: synthetic signup, Unicode, plan/set persistence, owner isolation, idempotency, unauthorized access and no paid LLM request. `scripts/product-volume-check.py` checks committed SQLite integrity and the synthetic records from a separate read-only container. It never creates another writer. See release notes for actual live outcomes.
 
 NOT TESTED: physical iOS/Android devices, native fullscreen support on each OS, fluent Myanmar translation/voice approval, paid LLM/TTS responses, clinical effectiveness. Device speech availability depends on installed voices. A browser clip decode is not a trainer technique approval.
+
+
+## Functional workout release (2026-11-13)
+
+Use the existing product-remote.py helper with FITNESS_BUILD_STATE=functional-build-sandbox.json and FITNESS_SOURCE_DIR pointing to the frozen release. Keep test and browser databases separate. Verified remote command:
+
+```sh
+export DATABASE_URL=file:/tmp/functional-clock-verification.db && npm run db:migrate && npm run db:seed && npm test && npm run check:locales && npm run build
+```
+
+PASS91 tests/26 files, locales, TypeScript and production build. Generate mobile variants on remote CPU only with `python scripts/prepare-mobile-video.py`; FFmpeg is needed for regeneration, not runtime. `python scripts/audit-workout-media.py` checks registered source assets/provenance/codecs.
+
+Using the installed Playwright CLI and a disposable *.w.modal.host preview, run --raw run-code --filename for scripts/qa/{functional-onboarding,functional-gym-intake,functional-player,functional-entries,gym-mechanics-review,functional-slow-media}.js. These scripts guard against production test accounts. Slow-media uses actual CDP throttling and always restores network conditions. See evidence/functional-review/*.json and FUNCTIONAL_RELEASE.md for results/limits. Existing analytics tests aggregate the test DB, so do not run them against the browser-preview DB.
+
+After stop-before-deploy on existing Modal profile lointc / main, run scripts/verify-functional-volume.py with FITNESS_SOURCE_DIR set to the exact deployed snapshot. It mounts the Volume read-only and checks source-matching seed, backup integrity and user/session/set/profile/measurement ID preservation without printing personal IDs.
+
+## Short recovery and original video follow-up (2026-11-13)
+
+PASS: targeted lightweight Node assertions, invoked from the product directory with `node --require tsx/cjs -` and JavaScript supplied on stdin. Checked `blockRest` for base10/15/20/40/90/180/600 and set indices0/1/5: transitions and paired sides10s, set/round recovery15–20s. `secondsFor` returns130s for two20s movements repeated twice (10s preparation +80s work +10/20/10s rest), and60s for one paired20s Bird Dog round. With a mocked2G/Save-Data/downlink0.1 navigator, `prefersLightVideo()` stays false unless explicit `mingalar-lowdata=on`; original URLs remain selected by default.
+
+Existing rest expectations in intake/functional tests were updated to the requested policy. Full Vitest, locales and browser QA were not rerun under the owner's preceding skip-tests instruction. Production compilation and Docker's existing startup health wait remain deployment requirements. Preload coverage is source-inspected (first two selected-plan/intro clips plus the player's next clip); browser completion/cache-hit behavior on physical devices is NOT TESTED for this follow-up. Original quality is bounded by supplied footage, and preload is a browser hint rather than a promise of instant playback on every connection.
+
+## Configured voices follow-up (2026-11-13)
+
+Verified remotely against runtime image `mingalar-fitness:20261113T105909Z`:
+
+```sh
+docker run --rm --network none --entrypoint sh mingalar-fitness:20261113T105909Z -c 'npm exec -- vitest run tests/voice-preparation.test.ts tests/tts-numbers.test.ts'
+```
+
+PASS2 tests/2 files, mocked provider and no external network. Both production compilations also passed. From workspace root, verified `python scripts/audit-live-model-config.py` (read-only actual Next process environment, keys never printed), then owner-authorized `python scripts/verify-live-voices.py --generate-fixed-cues` (two public fixed cues per target, cached replay and LLM metadata only). Actual MY/EN audio/cache PASS on both; LLM metadata200/model listed, inference NOT TESTED. The latter command can synthesize missing fixed cues through the configured provider; it requires the explicit flag and does not create user records. Latest browser preparation/UI/native audio playback and fluent spoken quality NOT TESTED. Evidence: product `evidence/voice-model-release/`, release note VOICE_MODEL_RELEASE.md.
+
+
+## CMS proxy Origin regression (2026-11-13)
+
+Verified remote command: `docker run --rm --network none --entrypoint sh mingalar-fitness:20261113T121137Z -c 'npm exec -- vitest run tests/admin-origin.test.ts tests/origins.test.ts'`. PASS4 tests/2 files; required production build/TypeScript also passed. From workspace root, `python scripts/inspect-admin-login.py` compares local/runtime admin fields privately and logs in to the public CMS, checks the signed-in cookie, then logs out. Before fix:403 FORBIDDEN; after:200 and signedIn true. No credential/cookie values printed; no user records created. Browser UI/physical devices NOT TESTED. See ADMIN_LOGIN_FIX.md and evidence/admin-login-fix/.
+
+
+## Myanmar user reset verification (2026-11-13)
+
+Immediately after the authorized reset/restart, verified from workspace root: `python scripts/verify-server-user-reset.py 20261113T144320Z`. PASS: separate read-only database and backup integrity, zero users/auth sessions/accounts/profiles/workouts/sets/measurements/AI messages/admin grants, retained73 exercises/translations and public home200. This zero-row check is specific to a fresh reset; later real registrations should not be deleted to satisfy it. The prior writable maintenance container ran only after both Fitness services stopped, with a verified backup before transactional deletion. Evidence in product evidence/server-reset-20261113T144320Z/. No synthetic production users or unrelated services touched.
+
+## Full regression (2026-11-14)
+Preview with the fake streaming LLM (no paid calls) and a throwaway CMS login, on the sandbox:
+`node scripts/qa/fake-llm.js 8787 12` in the background, then start with `BETTER_AUTH_URL=<preview> LLM_BASE_URL=http://127.0.0.1:8787 LLM_API_KEY=fake-test LLM_MODEL=fake-plan ADMIN_USERNAME=qa-cms ADMIN_PASSWORD=qa-cms-pass-2026 npm run start`.
+Stop old servers in a separate `exec` from the start command; a kill loop that matches `next start` also matches its own shell.
+Scripts (disposable `*.w.modal.host` previews only; screenshots in `D:/workout_fitness/output/playwright/regression/`):
+- `scripts/qa/regression-1-onboarding.js` (Playwright CLI `run-code`): sign-up, welcome, 18-step intake, AI plan overlay (progress never goes back, card centred), AI plan with varied moves, Day 1 open and Day 2 locked.
+- `scripts/qa/regression-2-player.js` (plain node, about 8 min: `node scripts/qa/regression-2-player.js <url> <playwright-core dir> <chrome.exe> <outDir>`): plays the whole Day 1, covering a one-sided move (left, 5 s "Switch sides" mirrored, right mirrored), summary and feedback, Day 1 done, and Day 2 start refused with `PLAN_DAY_LOCKED`.
+- `scripts/qa/regression-3-screens.js`: Home water +250, Exercises library with the new clips and posters, quick 15/20/30, detail video and sticky Start, free set, Me and inbox, then a layout matrix: 3 tabs at 320/390/1440 px, light and dark, Myanmar and English. Checks no overflow and that the Myanmar font loaded.
+- `scripts/qa/regression-4-gym-cms.js`: gym single-arm move mirrored halfway through the rep set, then the CMS: wrong password, login, grant/revoke, delete gated by typed email, and sign-in refused after delete.
+Unit/integration: `tests/sides.test.ts` (one-sided clips, switch timing, intensity work time, LLM catalogue and thin check, odd-set refusal, 5 s switch log) and `tests/admin-users.test.ts`.

@@ -61,7 +61,7 @@ export async function updateGameSettings(userId:string,raw:unknown,now=new Date(
     return tx.gameState.update({where:{userId},data:{weekdays:input.weekdays,scheduleChosen:true,weeklyGoal:input.weeklyGoal,protectionEnabled:input.protectionEnabled,recoveryUntil:input.recoveryDays?addDay(civilDay(now,state.timezone),input.recoveryDays-1):null,...(input.timezone!==state.timezone?{pendingTimezone:input.timezone,timezoneEffectiveAt:new Date(now.getTime()+86400000)}:{pendingTimezone:null,timezoneEffectiveAt:null})}});
   });
 }
-type CreditSession={mode:string;creditTargetSets:number;playerPlan:unknown;playerIndex:number;sets:{exerciseId:string;setIndex:number;completed:boolean;reps:number}[];prescriptions:{exerciseId:string;sets:number;skipped:boolean}[];phaseLogs:{kind:string;status:string}[];day:{exercises:{exerciseId:string;sets:number}[]}};
+type CreditSession={mode:string;creditTargetSets:number;playerPlan:unknown;playerIndex:number;sets:{exerciseId:string;setIndex:number;completed:boolean;reps:number;seconds?:number}[];prescriptions:{exerciseId:string;sets:number;skipped:boolean}[];phaseLogs:{kind:string;status:string}[];day:{exercises:{exerciseId:string;sets:number}[]}};
 // Follow Along: routine finished and >=80% of exercise phases actually completed (timed or with logged reps).
 // Free/plan workouts: >=80% of the prescribed sets actually logged with reps; skipped exercises still count in the target.
 export function workCompleted(session:CreditSession){
@@ -73,7 +73,7 @@ export function workCompleted(session:CreditSession){
   }
   const items=session.prescriptions.length?session.prescriptions:session.day.exercises.map(p=>({...p,skipped:false}));
   const target=session.creditTargetSets||items.reduce((n,p)=>n+p.sets,0);
-  const logged=items.filter(p=>!p.skipped).reduce((n,p)=>n+Array.from({length:p.sets},(_,i)=>session.sets.some(s=>s.exerciseId===p.exerciseId&&s.setIndex===i&&s.completed&&s.reps>0)).filter(Boolean).length,0);
+  const logged=items.filter(p=>!p.skipped).reduce((n,p)=>n+Array.from({length:p.sets},(_,i)=>session.sets.some(s=>s.exerciseId===p.exerciseId&&s.setIndex===i&&s.completed&&(s.reps>0||(s.seconds??0)>0))).filter(Boolean).length,0);
   return target>0&&logged>=Math.ceil(target*0.8);
 }
 export async function grantWorkoutCredit(tx:Tx,userId:string,sessionId:string,now=new Date()) {

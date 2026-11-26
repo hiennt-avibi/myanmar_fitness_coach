@@ -464,8 +464,8 @@
   },
   {
     "id": "curated-plank",
-    "canonicalId": "forearm-plank",
-    "name": "Forearm plank",
+    "canonicalId": "high-plank",
+    "name": "High plank",
     "primaryMuscles": [
       "abs"
     ],
@@ -478,10 +478,11 @@
     ],
     "difficulty": "beginner",
     "tags": [
-      "floor"
+      "floor",
+      "wrist-loaded"
     ],
     "tracking": "timed",
-    "instructions": "Rest on your forearms and toes. Keep a comfortable straight line from shoulders to hips and breathe normally.",
+    "instructions": "Place your hands under your shoulders and rest on your toes. Keep a comfortable straight line from shoulders to heels and breathe normally.",
     "commonMistakes": [
       "Rushing the movement or holding your breath.",
       "Using a range or load that causes pain."
@@ -1782,7 +1783,7 @@
     "difficulty": "beginner",
     "tags": [],
     "tracking": "reps",
-    "instructions": "Stand facing a low pulley. Curl the handle up with elbows at your sides, lower slowly.",
+    "instructions": "Stand facing a low pulley. Curl the handle up with one arm, elbow at your side, and lower slowly. Finish the reps, then switch arms.",
     "commonMistakes": [
       "Swinging the body to lift the weight.",
       "Elbows drifting forward."
@@ -2285,7 +2286,7 @@
       "warmup"
     ],
     "tracking": "timed",
-    "instructions": "Stand in a light boxing stance, hands up by your face. Throw relaxed straight punches, turning from your hips. Stay light on your feet and keep breathing.",
+    "instructions": "Stand in a light boxing stance with one foot forward and your hands up by your face. Throw relaxed straight punches, turning from your hips; stay light on your feet and keep breathing. Work one stance, then switch so the other foot is forward.",
     "commonMistakes": [
       "Rushing the movement or holding your breath.",
       "Using a range or load that causes pain."
@@ -2316,7 +2317,7 @@
       "warmup"
     ],
     "tracking": "timed",
-    "instructions": "Stand tall with hands lightly behind your head. Lift one knee and turn the opposite elbow to meet it. Alternate sides at a steady pace; no jumping needed.",
+    "instructions": "Stand tall with your hands lightly behind your head. Lift one knee and turn the opposite elbow down to meet it, then lower. Work one side, then switch sides; no jumping needed.",
     "commonMistakes": [
       "Rushing the movement or holding your breath.",
       "Using a range or load that causes pain."
@@ -2348,6 +2349,545 @@
     ],
     "tracking": "timed",
     "instructions": "Stand with feet wide and toes turned out. Lower your hips straight down, knees moving over your toes. Squeeze your glutes to stand back up.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-front-kicks",
+    "canonicalId": "front-kicks",
+    "name": "Alternating front kicks",
+    "primaryMuscles": [
+      "quadriceps",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "calves"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your hands up at chest height. Kick one leg forward to about hip height, then lower it with control. Kick with the other leg; keep your standing knee soft and your back straight.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-heel-digs",
+    "canonicalId": "heel-digs",
+    "name": "Heel digs",
+    "primaryMuscles": [
+      "calves",
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "hamstring"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your arms bent at your sides. Step one foot forward and tap the heel on the floor with the toes up, then bring it back. Keep a light, steady rhythm. Work one side, then switch sides.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-side-steps",
+    "canonicalId": "side-steps",
+    "name": "Side steps",
+    "primaryMuscles": [
+      "gluteal",
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "adductor"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your arms relaxed and bent. Step one foot out to the side and bring the other foot in to meet it. Step back the other way; stay light on your feet and keep breathing.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-side-crunch",
+    "canonicalId": "side-crunch",
+    "name": "Standing side crunch",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [],
+    "tracking": "timed",
+    "instructions": "Stand tall with your hands lightly behind your head. Lift one knee out to the side and bend your body sideways to bring the elbow towards it. Return to standing and repeat on the other side at a steady pace.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-v-step",
+    "canonicalId": "v-step",
+    "name": "V-step",
+    "primaryMuscles": [
+      "quadriceps",
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "gluteal"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your feet together and arms bent. Step one foot forward and out to the side, then the other, making a wide V. Step back to the start one foot at a time; keep a steady rhythm.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-cross-jacks",
+    "canonicalId": "cross-jacks",
+    "name": "Cross jacks",
+    "primaryMuscles": [
+      "abs",
+      "front-deltoids"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your arms out to the sides. Step your feet out wide as your arms open, then cross one foot in front of the other as your arms cross in front of your chest. Switch which foot and arm cross in front each time; keep a steady rhythm.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-fast-feet",
+    "canonicalId": "fast-feet",
+    "name": "Fast feet",
+    "primaryMuscles": [
+      "quadriceps",
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "gluteal"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "jumping"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand with your feet hip-width apart, knees soft and arms bent. Run on the spot with quick, small steps on the balls of your feet. Keep your chest up and breathe; slow down if you get dizzy.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-forearm-plank",
+    "canonicalId": "forearm-plank",
+    "name": "Forearm plank",
+    "primaryMuscles": [
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "obliques",
+      "gluteal",
+      "lower-back"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "floor"
+    ],
+    "tracking": "timed",
+    "instructions": "Rest on your forearms with your elbows under your shoulders. Step your feet back and lift your hips into a straight line from shoulders to heels. Squeeze your belly and glutes, keep breathing, and lower your knees if your back sags.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-half-squat-arm-swing",
+    "canonicalId": "half-squat-arm-swing",
+    "name": "Half squat with arm swing",
+    "primaryMuscles": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondaryMuscles": [
+      "front-deltoids",
+      "calves"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "knee-loaded",
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand with your feet about shoulder-width apart. Sit back into a half squat as your arms swing forward to chest height. Stand up as your arms swing back down; keep your heels on the floor.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-jogging-in-place",
+    "canonicalId": "jogging-in-place",
+    "name": "Jogging in place",
+    "primaryMuscles": [
+      "quadriceps",
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "hamstring",
+      "gluteal"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "jumping",
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your arms bent at your sides. Jog on the spot, landing softly on the balls of your feet. Swing your arms naturally and keep a pace you can talk at.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-knee-lift-kick",
+    "canonicalId": "knee-lift-kick",
+    "name": "Knee lift and kick",
+    "primaryMuscles": [
+      "quadriceps",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "gluteal",
+      "calves"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your hands up in front of your chest. Lift one knee to hip height, then extend the lower leg into a gentle front kick. Lower the foot and repeat with the other leg; alternate sides.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-knee-lift-arm-pull",
+    "canonicalId": "knee-lift-arm-pull",
+    "name": "Knee lift with arm pull",
+    "primaryMuscles": [
+      "abs",
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "upper-back",
+      "biceps"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall and reach your arms forward at chest height. Lift one knee as you pull both elbows back to your sides. Lower the foot as your arms reach forward again, then lift the other knee.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-lateral-shuffle",
+    "canonicalId": "lateral-shuffle",
+    "name": "Lateral shuffle",
+    "primaryMuscles": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "secondaryMuscles": [
+      "adductor",
+      "calves"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "knee-loaded"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand with your feet wide, knees bent and chest up. Shuffle a few quick steps to one side without crossing your feet. Shuffle back the other way; stay low and light on your feet.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-power-march",
+    "canonicalId": "power-march",
+    "name": "Power march",
+    "primaryMuscles": [
+      "quadriceps",
+      "calves"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "gluteal"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your arms bent. March on the spot, lifting each knee high and pumping the opposite arm. Keep a brisk, steady rhythm and breathe.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-standing-bicycle-crunch",
+    "canonicalId": "standing-bicycle-crunch",
+    "name": "Standing bicycle crunch",
+    "primaryMuscles": [
+      "obliques",
+      "abs"
+    ],
+    "secondaryMuscles": [
+      "quadriceps"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [],
+    "tracking": "timed",
+    "instructions": "Stand tall with your hands lightly behind your head. Lift one knee and turn your chest to bring the opposite elbow towards it. Return to standing and repeat to the other side; alternate sides.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-toe-touches",
+    "canonicalId": "toe-touches",
+    "name": "Standing toe touches",
+    "primaryMuscles": [
+      "hamstring",
+      "lower-back"
+    ],
+    "secondaryMuscles": [
+      "abs",
+      "front-deltoids"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup",
+      "back-loaded"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand with your feet hip-width apart and reach your arms overhead. Hinge forward and reach your hands towards your toes, knees soft. Roll back up slowly and reach overhead again; only go as low as is comfortable.",
+    "commonMistakes": [
+      "Rushing the movement or holding your breath.",
+      "Using a range or load that causes pain."
+    ],
+    "alternatives": [],
+    "thumbnailUrl": null,
+    "videoUrl": null,
+    "mediaType": "none",
+    "mediaSource": "",
+    "mediaLicenseStatus": "unavailable"
+  },
+  {
+    "id": "vid-step-jacks",
+    "canonicalId": "step-jacks",
+    "name": "Step jacks",
+    "primaryMuscles": [
+      "calves",
+      "front-deltoids"
+    ],
+    "secondaryMuscles": [
+      "quadriceps",
+      "gluteal"
+    ],
+    "equipment": [
+      "body weight"
+    ],
+    "difficulty": "beginner",
+    "tags": [
+      "warmup"
+    ],
+    "tracking": "timed",
+    "instructions": "Stand tall with your feet together and arms by your sides. Step one foot out to the side as both arms sweep overhead. Step back in as your arms come down, then step out with the other foot.",
     "commonMistakes": [
       "Rushing the movement or holding your breath.",
       "Using a range or load that causes pain."

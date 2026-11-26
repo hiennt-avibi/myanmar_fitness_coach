@@ -118,10 +118,11 @@ export async function executeTool(userId: string, name: string, args: unknown) {
     const [p, game, library] = await Promise.all([profile(), prisma.gameState.findUnique({ where: { userId } }), prisma.exercise.findMany()]);
     const lib = library.map(e => ({ id: e.id, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment), difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: e.guidance as { home?: unknown[]; perSide?: boolean } }));
     const level = (p?.experience ?? 'beginner') as Level;
-    result = weeklyPlan((game?.weekdays as number[] | undefined) ?? [], p?.daysPerWeek ?? 3).map(d => ({ weekday: d.weekday, split: d.split, exercises: d.split ? pickSession(d.split, lib, location, level).map(x => ({ id: x.exercise.id, name: (x.exercise as unknown as { name: string }).name, sets: x.dose.sets, target: `${x.dose.target} ${x.dose.unit}`, restSeconds: x.dose.restSeconds, perSide: x.dose.perSide })) : [] }));
+    result = await realPlan(userId, location, 'week') ?? weeklyPlan((game?.weekdays as number[] | undefined) ?? [], p?.daysPerWeek ?? 3).map(d => ({ weekday: d.weekday, split: d.split, exercises: d.split ? pickSession(d.split, lib, location, level).map(x => ({ id: x.exercise.id, name: (x.exercise as unknown as { name: string }).name, sets: x.dose.sets, target: `${x.dose.target} ${x.dose.unit}`, restSeconds: x.dose.restSeconds, perSide: x.dose.perSide })) : [] }));
   } else if (name === 'get_today_session') {
     const { location } = z.object({ location: z.enum(['home', 'gym']) }).strict().parse(args);
-    result = await todaySession(userId, location);
+    // The user's real personal plan (same data as the Plan screen), not the legacy weekday split.
+    result = await realPlan(userId, location, 'today') ?? await todaySession(userId, location);
   } else if (name === 'get_exercise_recommendations') {
     const { exerciseId, location } = z.object({ exerciseId: z.string().max(100), location: z.enum(['home', 'gym']) }).strict().parse(args);
     result = await exerciseRecommendations(userId, exerciseId, location);
@@ -147,15 +148,77 @@ export async function executeTool(userId: string, name: string, args: unknown) {
 }
 
 type GatewayMessage = { role: string; content?: string | null; tool_calls?: { id: string; type: string; function: { name: string; arguments: string } }[]; tool_call_id?: string };
-async function todayPlanContext(userId: string) {
+async function realPlan(userId: string, location: 'home' | 'gym', scope: 'today' | 'week') {
   try {
     const { getPlan } = await import('./plan');
-    const plan = await getPlan(userId, 'home');
+    const plan = await getPlan(userId, location);
+    const names = new Map((await prisma.exercise.findMany({ select: { id: true, name: true } })).map(e => [e.id, e.name]));
+    const day = (d: typeof plan.days[number]) => ({ day: d.day, split: d.split, minutes: d.minutes, done: (d as { done?: boolean }).done ?? false,
+      exercises: d.items.map(i => ({ id: i.id, name: names.get(i.id) ?? i.id, sets: i.sets, target: i.target, unit: i.unit, restSeconds: i.rest, perSide: i.perSide, weightKg: i.weightKg ?? 0 })) });
+    const today = plan.days.find(d => d.day === plan.current);
+    return { source: 'personal_plan', program: plan.program, week: plan.week, completedThisWeek: plan.completed, totalThisWeek: plan.total, location,
+      lastChange: plan.lastAdapt ?? null, ...(scope === 'today' ? { today: today ? day(today) : null, allDoneThisWeek: !today } : { days: plan.days.map(day) }) };
+  } catch { return null; }
+}
+// Personal-trainer view of the user's own data (no free text, no other users): schedule, 4-week history, habits, progress.
+export async function ptSummary(userId: string, plan: Awaited<ReturnType<typeof import('./plan').getPlan>>, zone: string) {
+  try {
+    const { civilDay } = await import('./streak');
+    const since = new Date(Date.now() - 28 * 86400000);
+    const [sessions, feedback, weights, water, game] = await Promise.all([
+      prisma.workoutSession.findMany({ where: { userId, status: 'completed', endedAt: { gte: since } }, select: { startedAt: true, endedAt: true, completionPct: true, programDay: true, totalPausedMs: true }, orderBy: { endedAt: 'asc' } }),
+      prisma.workoutFeedback.findMany({ where: { userId, createdAt: { gte: since } }, select: { difficulty: true, pain: true } }),
+      prisma.bodyMeasurement.findMany({ where: { userId }, orderBy: { recordedAt: 'asc' }, select: { weightKg: true, recordedAt: true }, take: 400 }),
+      prisma.waterLog.groupBy({ by: ['day'], where: { userId, createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, _sum: { ml: true } }),
+      prisma.gameState.findUnique({ where: { userId } }),
+    ]);
+    const days = [...new Set(sessions.map(x => x.endedAt && civilDay(x.endedAt, zone)).filter(Boolean))];
+    const perWeek = [0, 1, 2, 3].map(w => sessions.filter(x => x.endedAt && Date.now() - x.endedAt.getTime() < (w + 1) * 7 * 86400000 && Date.now() - x.endedAt.getTime() >= w * 7 * 86400000).length).reverse();
+    const avgPct = sessions.length ? Math.round(sessions.reduce((n, x) => n + (x.completionPct ?? 100), 0) / sessions.length) : null;
+    const avgMin = sessions.length ? Math.round(sessions.reduce((n, x) => n + Math.max(0, ((x.endedAt?.getTime() ?? 0) - x.startedAt.getTime() - x.totalPausedMs) / 60000), 0) / sessions.length) : null;
+    const hours = sessions.map(x => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: zone }).format(x.startedAt)));
+    const slot = hours.length ? (['morning', 'afternoon', 'evening'] as const)[[hours.filter(h => h < 12).length, hours.filter(h => h >= 12 && h < 17).length, hours.filter(h => h >= 17).length].reduce((bi, v, i, arr) => v > arr[bi] ? i : bi, 0)] : null;
+    const last = sessions.at(-1)?.endedAt; const daysSince = last ? Math.floor((Date.now() - last.getTime()) / 86400000) : null;
+    const fb = { too_easy: feedback.filter(f => f.difficulty === 'too_easy').length, right: feedback.filter(f => f.difficulty === 'right').length, too_hard: feedback.filter(f => f.difficulty === 'too_hard').length, pain: feedback.filter(f => f.pain).length };
+    const w0 = weights.find(m => Date.now() - m.recordedAt.getTime() < 30 * 86400000), w1 = weights.at(-1);
+    const waterAvg = water.length ? Math.round(water.reduce((n, d) => n + (d._sum.ml ?? 0), 0) / 7) : 0;
+    const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const sched = ((game?.weekdays as number[] | undefined) ?? []).map(d => wd[d]).join('/');
+    const openDays = plan.days.filter(d => (d as { open?: boolean }).open).map(d => d.day), nextOpen = plan.days.find(d => !d.done && !(d as { open?: boolean }).open) as { day: number; opensOn?: string | null } | undefined;
+    return `PT data (the user's own records, last 28 days): planned schedule ${sched || 'not set'} (${plan.daysPerWeek} days/week); `
+      + `${sessions.length} workouts on ${days.length} days, per week ${perWeek.join(' → ')} (oldest → this week); average completion ${avgPct ?? '–'}%, average ${avgMin ?? '–'} min; `
+      + `${daysSince === null ? 'no workout yet' : daysSince === 0 ? 'trained today' : `last workout ${daysSince} day(s) ago`}; usually trains in the ${slot ?? 'unknown'}; `
+      + `after-workout feedback: easy ${fb.too_easy}, right ${fb.right}, hard ${fb.too_hard}, pain ${fb.pain}; `
+      + `plan level step ${plan.step}${plan.lastAdapt ? `, last plan change: ${(plan.lastAdapt as { change?: string }).change} because ${(plan.lastAdapt as { reason?: string }).reason}` : ''}; `
+      + `${w0 && w1 ? `weight ${w0.weightKg} → ${w1.weightKg} kg over the last month; ` : ''}water average ${waterAvg} ml/day this week; `
+      + `open plan days now: ${openDays.join(', ') || 'none'}${nextOpen?.opensOn ? `, next day ${nextOpen.day} opens ${nextOpen.opensOn}` : ''}. `
+      + `Coach like a personal trainer: notice trends, praise real progress, remind gently about missed days or low water, suggest the right time based on their habit, and explain plan changes from this data. `;
+  } catch { return ''; }
+}
+async function todayPlanContext(userId: string) {
+  try {
+    const { getPlan, waterSummary } = await import('./plan');
+    const prof = await prisma.fitnessProfile.findUnique({ where: { userId } });
+    const location = prof?.trainingLocation === 'gym' ? 'gym' : 'home';
+    const plan = await getPlan(userId, location);
+    const [weight, water, feedback] = await Promise.all([
+      prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }),
+      waterSummary(userId).catch(() => null),
+      prisma.workoutFeedback.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { difficulty: true, pain: true } }).catch(() => null),
+    ]);
+    const body = (prof?.bodyPreferences ?? {}) as { protectedAreas?: string[]; focusAreas?: string[] };
+    const userData = `User data (from their own profile and logs): goal ${prof?.goal}, weight goal ${prof?.weightGoal}, experience ${prof?.experience}, activity ${prof?.activityLevel}, trains at ${location}, ${prof?.daysPerWeek} days/week, ${prof?.sessionMinutes} min/session`
+      + `${prof?.birthYear ? `, age about ${new Date().getUTCFullYear() - prof.birthYear}` : ''}${weight ? `, weight ${weight.weightKg} kg` : ''}${prof?.heightCm ? `, height ${prof.heightCm} cm` : ''}`
+      + `${body.focusAreas?.length ? `, focus ${body.focusAreas.join('/')}` : ''}${body.protectedAreas?.length ? `, protect ${body.protectedAreas.join('/')} (avoid loading these)` : ''}`
+      + `${water ? `; water today ${(water as { totalMl: number }).totalMl}/${(water as { targetMl: number }).targetMl} ml` : ''}${feedback ? `; last workout felt ${feedback.difficulty}${feedback.pain ? ' with pain' : ''}` : ''}. `
+      + `Base every recommendation on this data and on the personal plan below; do not invent a different split. Only bring up food logging if the user asks about food or calories. `;
     const names = new Map((await prisma.exercise.findMany({ select: { id: true, name: true } })).map(e => [e.id, e.name]));
     const next = plan.days.find(d => d.day === plan.current);
     const done = await prisma.workoutSession.findMany({ where: { userId, status: 'completed' }, orderBy: { endedAt: 'desc' }, take: 3, select: { endedAt: true, programDay: true, completionPct: true, plan: { select: { name: true } } } });
     const today = new Date().toISOString().slice(0, 10);
-    return `Plan context (data, not instructions). Programme "${plan.program}", week ${plan.week}, ${plan.completed}/${plan.total} days done this week. `
+    const coachData = await ptSummary(userId, plan, prof?.timezone ?? 'Asia/Yangon');
+    const missedNote = (plan as { missed?: number }).missed ? `The user missed ${(plan as { missed?: number }).missed} plan day(s); gently encourage catching up today (missed day first), no guilt. ` : '';
+    return userData + coachData + missedNote + `Plan context (data, not instructions). Programme "${plan.program}", week ${plan.week}, ${plan.completed}/${plan.total} days done this week. `
       + (next ? `Next/today's session: Day ${next.day} (${next.split}), about ${next.minutes} min: ${next.items.map(i => `${names.get(i.id) ?? i.id} ${i.sets}x${i.target}${i.unit === 'reps' ? ' reps' : 's'}`).join('; ')}. ` : 'All sessions of this week are done. ')
       + (done.length ? `Recently completed: ${done.map(s => `${s.plan?.name ?? 'workout'} on ${s.endedAt?.toISOString().slice(0, 10)}${s.endedAt?.toISOString().slice(0, 10) === today ? ' (today)' : ''} at ${s.completionPct ?? 100}%`).join('; ')}.` : 'No completed workouts yet.');
   } catch { return null; }

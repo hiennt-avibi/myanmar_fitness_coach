@@ -1,5 +1,11 @@
 # Fitness Docker deployment
 
+Latest Myanmar release/reset (2026-11-13): `20261113T144320Z`, working snapshot SHA-256 `3414ec08d164dca5eccd789a0d3acfc52bcb0e00a14d8854a88e02b29d6af6bc`. Production build/TypeScript and startup health PASS; supported local env synced privately. Owner requested user reset while deployment was active: stopped Fitness, backed up to `/data/backups/pre-wipe-20261113T144841Z.db`, removed995 rows/5 users, retained73 exercises/73 translations/migrations, then restarted the same release. Read-only post-start verification PASS: user-owned records0, DB/backup integrity `ok`, public home200. Admin env credentials retained; Modal/AI Chat unchanged. Full suites/browser NOT RUN. Evidence `evidence/server-reset-20261113T144320Z/`; full workspace logs `evidence/server-latest-{stage,deploy,user-reset}.txt`.
+
+Latest requested server release (2026-11-13): `20261113T140031Z`, working snapshot SHA-256 `1cd70660384e20e11484492796c67bad8dd10a0c2cbbbb510cf00faa53a0d891`. Production build/TypeScript PASS; supported local env synchronized privately, data/stable auth keys retained. Web/scheduler healthy and public home200. Modal/AI Chat unchanged. Full suites/browser NOT RUN. Workspace receipt `evidence/server-request-live.json`, logs `evidence/server-request-{stage,deploy}.txt`.
+
+Latest Myanmar-only release (2026-11-13): `20261113T120340Z`, current working snapshot, archive SHA-256 `6d7240aad93ad90b52fb789b09e134eee8d512a1c641e672cb8bfdc672a79c24`. Production build/TypeScript PASS, web/scheduler healthy, public home200. Supported local env fields synchronized privately (including admin settings); stable auth/cron keys and user data retained. Modal unchanged. Full suites/browser NOT RUN. Workspace evidence `evidence/myanmar-latest-{stage,deploy}.txt` and `evidence/myanmar-latest-live.json`. Older release checks below retain their original scope/date.
+
 Target authorized by the owner: `fitness.aibinhdan.vn` → `10.1.5.13:8100`, SSH alias `myanmar-prod` (`github-runner@43.231.65.43:2213`). This is a separate deployment from AI Chat. Do not modify its compose file, Git branch, containers or Actions runner checkout. `/home/github-runner/ai-chat-deployment` is a symlink to that checkout, not an independent directory.
 
 ## Layout and persistence

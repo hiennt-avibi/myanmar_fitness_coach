@@ -577,3 +577,9 @@ model WaterLog {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, day])
 }
+
+// Product accounts granted admin from the /admin CMS (in addition to ADMIN_EMAILS). Admins get every feature unlocked.
+model AdminGrant {
+  email     String   @id
+  grantedAt DateTime @default(now())
+}

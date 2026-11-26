@@ -11,7 +11,7 @@ gateway_values = {}
 if modal.is_local():
     from dotenv import dotenv_values
     local_values = dotenv_values(ROOT / '.env', interpolate=False, encoding='utf-8-sig')
-    gateway_values = {key: local_values.get(key) or '' for key in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TTS_BASE_URL', 'TTS_API_KEY', 'TTS_MODEL', 'TTS_VOICE', 'TTS_EN_BASE_URL', 'TTS_EN_API_KEY', 'TTS_EN_MODEL', 'TTS_EN_VOICE', 'ADMIN_EMAILS')}
+    gateway_values = {key: local_values.get(key) or '' for key in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TTS_BASE_URL', 'TTS_API_KEY', 'TTS_MODEL', 'TTS_VOICE', 'TTS_EN_BASE_URL', 'TTS_EN_API_KEY', 'TTS_EN_MODEL', 'TTS_EN_VOICE', 'ADMIN_EMAILS', 'ADMIN_USERNAME', 'ADMIN_PASSWORD')}
     llm_values = [gateway_values[key] for key in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL')]
     if any(llm_values) and not all(value.strip() for value in llm_values):
         raise ValueError('Fill all three LLM_* variables in myanmar-fitness-coach/.env, or leave all three blank.')
@@ -65,6 +65,13 @@ def web():
                         raise RuntimeError('Intake backup integrity check failed')
                 volume.commit()
         # Capture the existing database before this release's additive migrations.
+        functional_backup = Path('/data/backups/pre-functional-v1.db')
+        if connection.execute("SELECT count(*) FROM sqlite_master WHERE name='WorkoutSession'").fetchone()[0] and not functional_backup.exists():
+            functional_backup.parent.mkdir(exist_ok=True)
+            with sqlite3.connect(functional_backup) as backup:
+                connection.backup(backup)
+                if backup.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                    raise RuntimeError('Functional release backup integrity check failed')
         adaptive_backup = Path('/data/backups/pre-adaptive-v2.db')
         if connection.execute("SELECT count(*) FROM sqlite_master WHERE name='WorkoutSession'").fetchone()[0] and not adaptive_backup.exists():
             adaptive_backup.parent.mkdir(exist_ok=True)

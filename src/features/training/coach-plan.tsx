@@ -52,7 +52,7 @@ function TodayPT({ library, location }: { library: Exercise[]; location: 'home' 
   </section>;
 }
 
-const SPLIT_FOCUS: Record<Split, string> = { push: 'push', pull: 'pull', legs: 'legs', core: 'core', full: 'all', upper: 'upper', lower: 'legs' };
+const SPLIT_FOCUS: Record<Split, string> = { push: 'push', pull: 'pull', legs: 'legs', core: 'core', full: 'all', upper: 'upper', lower: 'legs', chest_focus: 'chest', back_focus: 'back', arms: 'arms', upper_core: 'upperCore', shoulders: 'shoulders' };
 
 // A coach-style week: which muscles on which day, the exercises for home or gym, a starting dose, and eating guidance.
 export function CoachPlan({ library, location }: { library: Exercise[]; location: 'home' | 'gym' }) {

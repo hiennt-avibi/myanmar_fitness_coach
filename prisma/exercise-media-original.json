@@ -1,135 +1,254 @@
 {
- "vid-arm-circles": {
-  "videoUrl": "/media/video/vid-arm-circles.mp4",
-  "thumbnailUrl": "/media/poster/vid-arm-circles.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-bicycle-crunch": {
-  "videoUrl": "/media/video/vid-bicycle-crunch.mp4",
-  "thumbnailUrl": "/media/poster/vid-bicycle-crunch.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "curated-bird-dog": {
-  "videoUrl": "/media/video/curated-bird-dog-owner.mp4",
-  "thumbnailUrl": "/media/poster/curated-bird-dog-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "curated-squat": {
-  "videoUrl": "/media/video/curated-squat-owner.mp4",
-  "thumbnailUrl": "/media/poster/curated-squat-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-butt-kicks": {
-  "videoUrl": "/media/video/vid-butt-kicks.mp4",
-  "thumbnailUrl": "/media/poster/vid-butt-kicks.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "dataset-0276": {
-  "videoUrl": "/media/video/dataset-0276-owner.mp4",
-  "thumbnailUrl": "/media/poster/dataset-0276-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-high-knees": {
-  "videoUrl": "/media/video/vid-high-knees.mp4",
-  "thumbnailUrl": "/media/poster/vid-high-knees.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-jumping-jacks": {
-  "videoUrl": "/media/video/vid-jumping-jacks.mp4",
-  "thumbnailUrl": "/media/poster/vid-jumping-jacks.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "curated-plank": {
-  "videoUrl": "/media/video/curated-plank-owner.mp4",
-  "thumbnailUrl": "/media/poster/curated-plank-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "dataset-3013": {
-  "videoUrl": "/media/video/dataset-3013-owner.mp4",
-  "thumbnailUrl": "/media/poster/dataset-3013-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "curated-knee-push": {
-  "videoUrl": "/media/video/curated-knee-push-owner.mp4",
-  "thumbnailUrl": "/media/poster/curated-knee-push-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-mountain-climbers": {
-  "videoUrl": "/media/video/vid-mountain-climbers.mp4",
-  "thumbnailUrl": "/media/poster/vid-mountain-climbers.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "dataset-0662": {
-  "videoUrl": "/media/video/dataset-0662-owner.mp4",
-  "thumbnailUrl": "/media/poster/dataset-0662-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-reverse-lunge": {
-  "videoUrl": "/media/video/vid-reverse-lunge.mp4",
-  "thumbnailUrl": "/media/poster/vid-reverse-lunge.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-reverse-crunch": {
-  "videoUrl": "/media/video/vid-reverse-crunch.mp4",
-  "thumbnailUrl": "/media/poster/vid-reverse-crunch.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-shadow-boxing": {
-  "videoUrl": "/media/video/vid-shadow-boxing.mp4",
-  "thumbnailUrl": "/media/poster/vid-shadow-boxing.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "dataset-1373": {
-  "videoUrl": "/media/video/dataset-1373-owner.mp4",
-  "thumbnailUrl": "/media/poster/dataset-1373-owner.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-knee-to-elbow": {
-  "videoUrl": "/media/video/vid-knee-to-elbow.mp4",
-  "thumbnailUrl": "/media/poster/vid-knee-to-elbow.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- },
- "vid-sumo-squat": {
-  "videoUrl": "/media/video/vid-sumo-squat.mp4",
-  "thumbnailUrl": "/media/poster/vid-sumo-squat.webp",
-  "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
-  "license": "Owner-supplied, used with permission",
-  "page": ""
- }
+  "vid-arm-circles": {
+    "videoUrl": "/media/video/vid-arm-circles.mp4",
+    "thumbnailUrl": "/media/poster/vid-arm-circles.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-bicycle-crunch": {
+    "videoUrl": "/media/video/vid-bicycle-crunch.mp4",
+    "thumbnailUrl": "/media/poster/vid-bicycle-crunch.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "curated-bird-dog": {
+    "videoUrl": "/media/video/curated-bird-dog-owner.mp4",
+    "thumbnailUrl": "/media/poster/curated-bird-dog-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "curated-squat": {
+    "videoUrl": "/media/video/curated-squat-owner.mp4",
+    "thumbnailUrl": "/media/poster/curated-squat-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-butt-kicks": {
+    "videoUrl": "/media/video/vid-butt-kicks.mp4",
+    "thumbnailUrl": "/media/poster/vid-butt-kicks.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "dataset-0276": {
+    "videoUrl": "/media/video/dataset-0276-owner.mp4",
+    "thumbnailUrl": "/media/poster/dataset-0276-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-high-knees": {
+    "videoUrl": "/media/video/vid-high-knees.mp4",
+    "thumbnailUrl": "/media/poster/vid-high-knees.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-jumping-jacks": {
+    "videoUrl": "/media/video/vid-jumping-jacks.mp4",
+    "thumbnailUrl": "/media/poster/vid-jumping-jacks.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "curated-plank": {
+    "videoUrl": "/media/video/curated-plank-owner.mp4",
+    "thumbnailUrl": "/media/poster/curated-plank-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "dataset-3013": {
+    "videoUrl": "/media/video/dataset-3013-owner.mp4",
+    "thumbnailUrl": "/media/poster/dataset-3013-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "curated-knee-push": {
+    "videoUrl": "/media/video/curated-knee-push-owner.mp4",
+    "thumbnailUrl": "/media/poster/curated-knee-push-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-mountain-climbers": {
+    "videoUrl": "/media/video/vid-mountain-climbers.mp4",
+    "thumbnailUrl": "/media/poster/vid-mountain-climbers.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "dataset-0662": {
+    "videoUrl": "/media/video/dataset-0662-owner.mp4",
+    "thumbnailUrl": "/media/poster/dataset-0662-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-reverse-lunge": {
+    "videoUrl": "/media/video/vid-reverse-lunge.mp4",
+    "thumbnailUrl": "/media/poster/vid-reverse-lunge.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-reverse-crunch": {
+    "videoUrl": "/media/video/vid-reverse-crunch.mp4",
+    "thumbnailUrl": "/media/poster/vid-reverse-crunch.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-shadow-boxing": {
+    "videoUrl": "/media/video/vid-shadow-boxing.mp4",
+    "thumbnailUrl": "/media/poster/vid-shadow-boxing.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "dataset-1373": {
+    "videoUrl": "/media/video/dataset-1373-owner.mp4",
+    "thumbnailUrl": "/media/poster/dataset-1373-owner.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-knee-to-elbow": {
+    "videoUrl": "/media/video/vid-knee-to-elbow.mp4",
+    "thumbnailUrl": "/media/poster/vid-knee-to-elbow.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-14, replaces the 2026-11-13 clip).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-sumo-squat": {
+    "videoUrl": "/media/video/vid-sumo-squat.mp4",
+    "thumbnailUrl": "/media/poster/vid-sumo-squat.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-13).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-front-kicks": {
+    "videoUrl": "/media/video/vid-front-kicks.mp4",
+    "thumbnailUrl": "/media/poster/vid-front-kicks.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-14).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-heel-digs": {
+    "videoUrl": "/media/video/vid-heel-digs.mp4",
+    "thumbnailUrl": "/media/poster/vid-heel-digs.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-14).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-side-steps": {
+    "videoUrl": "/media/video/vid-side-steps.mp4",
+    "thumbnailUrl": "/media/poster/vid-side-steps.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-14).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-side-crunch": {
+    "videoUrl": "/media/video/vid-side-crunch.mp4",
+    "thumbnailUrl": "/media/poster/vid-side-crunch.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-14).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-v-step": {
+    "videoUrl": "/media/video/vid-v-step.mp4",
+    "thumbnailUrl": "/media/poster/vid-v-step.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-14).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-cross-jacks": {
+    "videoUrl": "/media/video/vid-cross-jacks.mp4",
+    "thumbnailUrl": "/media/poster/vid-cross-jacks.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-fast-feet": {
+    "videoUrl": "/media/video/vid-fast-feet.mp4",
+    "thumbnailUrl": "/media/poster/vid-fast-feet.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-forearm-plank": {
+    "videoUrl": "/media/video/vid-forearm-plank.mp4",
+    "thumbnailUrl": "/media/poster/vid-forearm-plank.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-half-squat-arm-swing": {
+    "videoUrl": "/media/video/vid-half-squat-arm-swing.mp4",
+    "thumbnailUrl": "/media/poster/vid-half-squat-arm-swing.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-jogging-in-place": {
+    "videoUrl": "/media/video/vid-jogging-in-place.mp4",
+    "thumbnailUrl": "/media/poster/vid-jogging-in-place.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-knee-lift-kick": {
+    "videoUrl": "/media/video/vid-knee-lift-kick.mp4",
+    "thumbnailUrl": "/media/poster/vid-knee-lift-kick.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-knee-lift-arm-pull": {
+    "videoUrl": "/media/video/vid-knee-lift-arm-pull.mp4",
+    "thumbnailUrl": "/media/poster/vid-knee-lift-arm-pull.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-lateral-shuffle": {
+    "videoUrl": "/media/video/vid-lateral-shuffle.mp4",
+    "thumbnailUrl": "/media/poster/vid-lateral-shuffle.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-power-march": {
+    "videoUrl": "/media/video/vid-power-march.mp4",
+    "thumbnailUrl": "/media/poster/vid-power-march.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-standing-bicycle-crunch": {
+    "videoUrl": "/media/video/vid-standing-bicycle-crunch.mp4",
+    "thumbnailUrl": "/media/poster/vid-standing-bicycle-crunch.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-toe-touches": {
+    "videoUrl": "/media/video/vid-toe-touches.mp4",
+    "thumbnailUrl": "/media/poster/vid-toe-touches.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  },
+  "vid-step-jacks": {
+    "videoUrl": "/media/video/vid-step-jacks.mp4",
+    "thumbnailUrl": "/media/poster/vid-step-jacks.webp",
+    "mediaSource": "Mingalar Fit original exercise footage supplied by the product owner (2026-11-15).",
+    "license": "Owner-supplied, used with permission",
+    "page": ""
+  }
 }

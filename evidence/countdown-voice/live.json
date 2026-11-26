@@ -1,0 +1,76 @@
+{
+  "revision": "words-20261113",
+  "clips": [
+    {
+      "lang": "en",
+      "n": 1,
+      "bytes": 8492,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "en",
+      "n": 2,
+      "bytes": 8108,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "en",
+      "n": 3,
+      "bytes": 8876,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "en",
+      "n": 4,
+      "bytes": 8876,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "en",
+      "n": 5,
+      "bytes": 10028,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "my",
+      "n": 1,
+      "bytes": 12717,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "my",
+      "n": 2,
+      "bytes": 12717,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "my",
+      "n": 3,
+      "bytes": 12717,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "my",
+      "n": 4,
+      "bytes": 12717,
+      "cachedRepeat": true,
+      "result": "PASS"
+    },
+    {
+      "lang": "my",
+      "n": 5,
+      "bytes": 12717,
+      "cachedRepeat": true,
+      "result": "PASS"
+    }
+  ],
+  "spokenLanguageListeningTested": false
+}

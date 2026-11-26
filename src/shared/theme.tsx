@@ -23,5 +23,12 @@ export function ThemeToggle() {
   const next: Record<Mode, Mode> = { system: 'light', light: 'dark', dark: 'system' };
   const Icon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Monitor;
   return <button type="button" className="icon-button theme-toggle" aria-label={`${tt.themeLabel}: ${tt.themeModes[mode]}`} title={tt.themeModes[mode]}
-    onClick={() => { const m = next[mode]; setMode(m); track({ name: 'theme_changed', props: { mode: m } }); try { localStorage.setItem(KEY, m); } catch { /* optional */ } }}><Icon size={19}/></button>;
+    onClick={event => { const m = next[mode]; track({ name: 'theme_changed', props: { mode: m } }); try { localStorage.setItem(KEY, m); } catch { /* optional */ }
+      // Theme change: the new colours spread as a circle from the toggle (View Transitions); instant without support.
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
+      const root = document.documentElement, r = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { setMode(m); applyTheme(m); return; }
+      root.style.setProperty('--vt-x', `${r.left + r.width / 2}px`); root.style.setProperty('--vt-y', `${r.top + r.height / 2}px`); root.dataset.vt = 'theme';
+      const vt = doc.startViewTransition(() => { applyTheme(m); setMode(m); }) as { ready?: Promise<void>; finished: Promise<void> }; vt.ready?.catch(() => {});
+      void vt.finished.catch(() => {}).finally(() => { delete root.dataset.vt; }); }}><Icon size={19}/></button>;
 }

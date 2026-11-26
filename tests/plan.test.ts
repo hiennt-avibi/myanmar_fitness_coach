@@ -62,7 +62,7 @@ test('sessions fit the time the user chose', () => {
   // regression: 45 min chosen used to give a 6-minute Day 1 (3 moves x 1 set)
   for (const step of [0, 3, 7]) for (const location of ['home', 'gym'] as const) {
     const w = buildWeek({ program: 'personal', daysPerWeek: 3, library: lib, location, step, bmi: 23, week: 1, sessionMinutes: 45 });
-    for (const d of w) { expect(d.items.length).toBeGreaterThan(0); expect(minutesFor(d.items)).toBeLessThanOrEqual(step < 2 ? 25 : 45); expect(d.items.every(i=>i.sets<=4)).toBe(true); }
+    for (const d of w) { expect(d.items.length).toBeGreaterThan(0); expect(minutesFor(d.items)).toBeLessThanOrEqual(45); expect(minutesFor(d.items)).toBeGreaterThanOrEqual(25); expect(d.items.every(i=>i.sets<=8)).toBe(true); } // owner: fill the chosen time for every level
   }
 });
 import { adaptAfterSession, placeOf, programSplits as splitsAt } from '../src/shared/plan';

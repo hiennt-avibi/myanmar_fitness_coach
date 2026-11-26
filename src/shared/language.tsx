@@ -15,5 +15,6 @@ export function useLanguage() { return useContext(Context); }
 export function errorText(error: unknown, t: typeof en) {
   const code = error instanceof Error ? error.message : '';
   const value = t[code as keyof typeof t];
-  return typeof value === 'string' ? value : t.error;
+  // unknown codes keep the generic text but show the code, so a report says what actually failed
+  return typeof value === 'string' ? value : code && /^[A-Z_]{3,40}$/.test(code) ? `${t.error} (${code})` : t.error;
 }

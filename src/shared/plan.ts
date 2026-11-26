@@ -1,6 +1,9 @@
+import { mirrorsSides, switchesSideNext, SIDE_SWITCH_SECONDS } from './sides';
+import {orderedSets} from './workout-sequence';
 // Day-by-day training programmes (Day 1, Day 2, ...): the next day is simply the first one not yet done,
 // so a missed calendar day is never "late". Built only from existing exercises; deterministic.
 import { doseFor, type Level } from './dose';
+import { estimatedSetSeconds, blockRest, setRest, DEMANDING_IDS, workSecondsFor } from './workout-timing';
 import { availableAt as inPlace, placeOf, hasCollectionVideo } from './exercise-place';
 import { restFor, sessionBudget, type TrainingFactors } from './training-profile';
 export { placeOf, GYM_EQUIPMENT } from './exercise-place';
@@ -16,7 +19,9 @@ export type PlanDay = { day: number; week: number; split: DaySplit; items: PlanI
 export type BmiBand = 'under' | 'normal' | 'over' | 'obese';
 
 // Low-impact cardio moves that need no equipment (jumping ones are skipped for higher BMI / screening).
-export const CARDIO_IDS = ['curated-squat', 'dataset-1373', 'vid-sumo-squat', 'vid-reverse-lunge', 'vid-jumping-jacks', 'vid-high-knees', 'vid-butt-kicks', 'vid-shadow-boxing', 'vid-knee-to-elbow', 'vid-mountain-climbers', 'curated-march', 'curated-step-up', 'dataset-3470', 'dataset-1460', 'curated-seated-march', 'curated-heel-walk', 'core-164'];
+// leg-strength moves that the weekly cardio day uses as low-impact options; a Cardio banner puts them last
+const STRENGTH_CARDIO = new Set(['curated-squat', 'dataset-1373', 'vid-sumo-squat', 'vid-reverse-lunge']);
+export const CARDIO_IDS = ['curated-squat', 'dataset-1373', 'vid-sumo-squat', 'vid-reverse-lunge', 'vid-jumping-jacks', 'vid-high-knees', 'vid-butt-kicks', 'vid-shadow-boxing', 'vid-knee-to-elbow', 'vid-mountain-climbers', 'curated-march', 'dataset-3470', 'dataset-1460', 'curated-seated-march', 'curated-heel-walk', 'core-164', 'vid-front-kicks', 'vid-heel-digs', 'vid-side-steps', 'vid-v-step', 'vid-cross-jacks', 'vid-fast-feet', 'vid-half-squat-arm-swing', 'vid-jogging-in-place', 'vid-knee-lift-kick', 'vid-knee-lift-arm-pull', 'vid-lateral-shuffle', 'vid-power-march', 'vid-step-jacks'];
 // Beginner machine circuit: one movement per major muscle group, machines guide the path.
 export const MACHINE_FULL = ['gym-leg-press', 'gym-machine-chest-press', 'gym-lat-pulldown', 'gym-seated-cable-row', 'gym-machine-shoulder-press', 'gym-lying-leg-curl', 'gym-leg-extension'];
 
@@ -38,10 +43,12 @@ export function programSplits(program: ProgramKey, daysPerWeek: number, location
 }
 // Cardio volume follows BMI: start gentler and lower-impact with a higher BMI, build up over weeks.
 export function cardioSettings(band: BmiBand | null) {
-  return band === 'obese' ? { minutes: 20, work: 40, rest: 20 } : band === 'over' ? { minutes: 25, work: 45, rest: 20 } : band === 'under' ? { minutes: 15, work: 40, rest: 20 } : { minutes: 25, work: 45, rest: 15 };
+  void band; // Body size does not establish fitness capability. Profile/feedback sets work and recovery.
+  return { minutes: 25, work: 40, rest: 20 };
 }
 const num = (v: string) => Number(String(v).split('–').pop()) || 10;
-function strengthItems(split: DaySplit, library: ProgramExercise[], location: 'home' | 'gym', level: Level, priorityMuscles: readonly string[] = []): PlanItem[] {
+function strengthItems(split: DaySplit, library: ProgramExercise[], location: 'home' | 'gym', level: Level, priorityMuscles: readonly string[] = [], strict = false): PlanItem[] {
+  const bodyweight = library.filter(e => inPlace(e, 'home') && hasCollectionVideo(e));
   library = library.filter(e=>inPlace(e,location)&&hasCollectionVideo(e));
   if (split === 'machine_full') {
     const ids = location === 'gym' ? MACHINE_FULL : [];
@@ -51,32 +58,36 @@ function strengthItems(split: DaySplit, library: ProgramExercise[], location: 'h
   }
   const base: Split = split === 'chest' ? 'push' : split === 'back' ? 'pull' : (split as Split);
   // At home, follow-along needs a demo: use exercises with video first; fill with others only if too few.
+  // Home "Chest · Shoulders · Core": push-ups first, then core, so the title's upper-body part is really trained
+  if (location === 'home' && base === 'upper_core') {
+    const push = pickSession('push', bodyweight, 'home', level, 3, priorityMuscles, strict);
+    const core = pickSession('core', bodyweight, 'home', level, 8, priorityMuscles, strict).filter(x => !push.some(p => p.exercise.id === x.exercise.id));
+    return [...push, ...core].slice(0, 10).map(x => toItem(x.exercise, x.dose));
+  }
   if (location === 'home') {
     const homeLib = library.filter(e => inPlace(e, 'home') && hasCollectionVideo(e));
-    const withVideo = pickSession(base, homeLib.filter(e => e.videoUrl), location, level, 6, priorityMuscles);
-    const more = withVideo.length >= 5 ? [] : pickSession(base, homeLib, location, level, 6, priorityMuscles).filter(x => !withVideo.some(v => v.exercise.id === x.exercise.id));
-    let chosen = [...withVideo, ...more].slice(0, 6);
-    // No-equipment homes have few upper-body moves: top up with full-body video moves so a session has 5-6 exercises.
-    if (chosen.length < 5) chosen = [...chosen, ...pickSession(base === 'upper' ? 'core' : 'full', homeLib.filter(e => e.videoUrl), location, level, 6, priorityMuscles).filter(x => !chosen.some(c => c.exercise.id === x.exercise.id))].slice(0, 6);
+    const withVideo = pickSession(base, homeLib.filter(e => e.videoUrl), location, level, strict ? 10 : 6, priorityMuscles, strict);
+    const more = withVideo.length >= 5 ? [] : pickSession(base, homeLib, location, level, strict ? 10 : 6, priorityMuscles, strict).filter(x => !withVideo.some(v => v.exercise.id === x.exercise.id));
+    let chosen = [...withVideo, ...more].slice(0, strict ? 10 : 6);
     return chosen.map(x => toItem(x.exercise, x.dose));
   }
   // Gym: use gym equipment (machines, cables, barbells, dumbbells on a bench); fill with others only if too few.
   const gymLib = library.filter(e => inPlace(e, 'gym'));
-  const gymPick = pickSession(base, gymLib, location, level, 5, priorityMuscles);
+  const gymPick = pickSession(base, gymLib, location, level, strict ? 10 : 5, priorityMuscles, strict);
   if (gymPick.length >= 3) return gymPick.map(x => toItem(x.exercise, x.dose));
-  let picked = pickSession(base, library, location, level, 6, priorityMuscles);
-  if (base === 'core' && !picked.length) return [];
-  // small libraries (owner videos only): top up with full-body moves so every day has 5-6 exercises
-  if (picked.length < 5) picked = [...picked, ...pickSession('full', library, location, level, 6, priorityMuscles).filter(x => !picked.some(p => p.exercise.id === x.exercise.id))].slice(0, 6);
-  return picked.map(x => toItem(x.exercise, x.dose));
+  // too few gym moves with video for this group (e.g. beginner chest/back): add body-weight moves of the same group
+  // (push-ups, bird dog), which are fine to do in a gym too
+  // (no gym move at all for the group, e.g. core: a full body-weight session of up to 6 moves)
+  const extra = pickSession(base, bodyweight, 'home', level, gymPick.length ? 3 - gymPick.length : 6, priorityMuscles, strict);
+  return [...gymPick, ...extra].map(x => toItem(x.exercise, x.dose));
 }
 function toItem(e: ProgramExercise, d: { sets: string; target: string; unit: string; restSeconds: string; perSide: boolean }): PlanItem {
-  return { id: e.id, sets: Math.min(4, num(d.sets)), target: num(d.target), unit: d.unit === 'reps' ? 'reps' : 'seconds', rest: Math.max(15, num(d.restSeconds)), perSide: d.perSide };
+  return { id: e.id, sets: Math.min(4, num(d.sets)), target: num(d.target), unit: d.unit === 'reps' ? 'reps' : 'seconds', rest: setRest(num(d.restSeconds)), perSide: d.perSide };
 }
-function cardioItems(library: ProgramExercise[], location: 'home' | 'gym', band: BmiBand | null, lowImpact: boolean, level: Level = 'beginner'): PlanItem[] {
+function cardioItems(library: ProgramExercise[], location: 'home' | 'gym', band: BmiBand | null, lowImpact: boolean, level: Level = 'beginner', banner = false): PlanItem[] {
   const c = cardioSettings(band);
   const moves = CARDIO_IDS.map(id => library.find(e => e.id === id)).filter((e): e is ProgramExercise => !!e && availableAt(e, location) && ['beginner','intermediate','advanced'].indexOf(e.difficulty) <= ['beginner','intermediate','advanced'].indexOf(level) && !(lowImpact && (e.tags ?? []).includes('jumping')))
-    .sort((a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 6);
+    .sort((a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl) || (banner ? Number(STRENGTH_CARDIO.has(a.id)) - Number(STRENGTH_CARDIO.has(b.id)) : 0)).slice(0, banner ? 20 : 6);
   if (!moves.length) return [];
   const rounds = Math.min(3, Math.max(1, Math.round(c.minutes * 60 / (moves.length * (c.work + c.rest)))));
   return moves.map(e => ({ id: e.id, sets: rounds, target: c.work, unit: 'seconds', rest: c.rest, perSide: false }));
@@ -84,11 +95,16 @@ function cardioItems(library: ProgramExercise[], location: 'home' | 'gym', band:
 /** Fill only within the time ceiling and bounded starting volume; never invent extra minutes. */
 export function fillToMinutes(items: PlanItem[], minutes: number, step: number): PlanItem[] {
   let out = items;
-  const maxSets = step < 2 ? 3 : 4, maxWork = step < 2 ? 30 : 60;
-  for (let guard = 0; guard < 100; guard++) {
+  // Owner decision: fill the chosen length. More rounds first (server max 8 per move; two-sided timed moves count
+  // both sides, so 4), then longer work bouts. Intensity per bout still follows the step.
+  const maxWork = step < 2 ? 40 : 60;
+  // rep sets (gym lifts) stop at 5 working sets per move; more time then comes from more moves, not 8x6 of one lift
+  const maxSets = (i: PlanItem) => (i.perSide && i.unit === 'seconds' ? 4 : i.unit === 'reps' ? 5 : step < 2 ? 6 : 8);
+  for (let guard = 0; guard < 200; guard++) {
     let grown = out;
-    for (let index=0;index<out.length;index++) {
-      if(out[index].sets>=maxSets)continue;
+    // round-robin: the move with the fewest rounds grows first, so every move gets the same number of rounds
+    for (const index of out.map((_,n)=>n).sort((x,y)=>out[x].sets-out[y].sets||x-y)) {
+      if(out[index].sets>=maxSets(out[index]))continue;
       const candidate=out.map((i,n)=>n===index?{...i,sets:i.sets+1}:i);
       if(secondsFor(candidate)<=minutes*60){grown=candidate;break;}
     }
@@ -103,31 +119,56 @@ export function fillToMinutes(items: PlanItem[], minutes: number, step: number):
   return out;
 }
 export function secondsFor(items: PlanItem[]) {
-  const blocks = items.flatMap(i => Array.from({ length: i.sets * (i.perSide && i.unit === 'seconds' ? 2 : 1) }, () => ({
-    work: i.unit === 'reps' ? i.target * 3 * (i.perSide ? 2 : 1) : i.target, rest: i.rest,
-  })));
-  const last = items.every(i=>i.unit==='seconds') ? items.filter(i=>i.sets===Math.max(...items.map(i=>i.sets))).at(-1) : items.at(-1);
-  return 10 + blocks.reduce((n, b) => n + b.work + b.rest, 0) - (last?.rest ?? 0);
+  if (!items.length) return 0;
+  const timed = items.every(i=>i.unit==='seconds');
+  const rows=items.map(i=>({...i,exerciseId:i.id,sets:i.sets*(i.perSide&&i.unit==='seconds'?2:1)}));
+  const blocks=orderedSets(rows,timed).map(({row,setIndex})=>({i:row,index:setIndex}));
+  return 10 + blocks.reduce((n,b,index)=>{
+    const next=blocks[index+1];
+    const rest=next&&b.i.unit==='seconds'&&switchesSideNext(b.i.id,b.index,next.i.id)?SIDE_SWITCH_SECONDS:next?blockRest(b.i.rest,b.index,b.i.unit==='seconds',next.i.id!==b.i.id||(b.i.perSide&&b.i.unit==='seconds'&&b.index%2===0),timed&&Math.floor(next.index/(next.i.perSide?2:1))>Math.floor(b.index/(b.i.perSide?2:1)),index/Math.max(1,blocks.length-1),DEMANDING_IDS.has(b.i.id)||(b.i.weightKg??0)>0):0;
+    return n+(b.i.unit==='seconds'?b.i.target:estimatedSetSeconds(b.i.target,b.i.perSide))+rest;
+  },0);
 }
 export function minutesFor(items: PlanItem[]) { return Math.ceil(secondsFor(items) / 60); }
+/** An LLM day (blocks x rounds) as plan items: a move listed in several blocks adds its rounds as sets. */
+export type AiBlockLike = { rounds: number; exercises: { id: string; workSec?: number; reps?: number; restAfterSec: number; perSide?: boolean }[] };
+export function itemsFromBlocks(blocks: AiBlockLike[]): PlanItem[] {
+  const merged = new Map<string, PlanItem>();
+  for (const b of blocks) for (const x of b.exercises) { const prev = merged.get(x.id);
+    if (prev) prev.sets = Math.min(x.perSide ? 4 : 8, prev.sets + b.rounds);
+    else merged.set(x.id, { id: x.id, sets: b.rounds, target: x.workSec ?? x.reps ?? 10, unit: x.workSec != null ? 'seconds' : 'reps', rest: x.restAfterSec, perSide: !!x.perSide }); }
+  return [...merged.values()];
+}
+export function trimToMinutes(items: PlanItem[], minutes: number) {
+  let out=items;
+  while (secondsFor(out)>minutes*60 && out.some(it=>it.sets>1)) out=out.map(it=>({...it,sets:Math.max(1,it.sets-1)}));
+  while (secondsFor(out)>minutes*60 && out.length>1) out=out.slice(0,-1);
+  return secondsFor(out)>minutes*60?[]:out;
+}
 /** Legacy media helper: never fall back to an unrelated catalogue when clips are missing. */
 export const isOwnerVideo = (e: { videoUrl?: string | null }) => !!e.videoUrl && (/\/media\/video\/vid-/.test(e.videoUrl) || /-owner\.mp4$/.test(e.videoUrl));
 export function ownerVideoLibrary<T extends { videoUrl?: string | null }>(library: T[]): T[] { const own = library.filter(isOwnerVideo); return own; }
 export function buildPlan(o: { program: ProgramKey; daysPerWeek: number; library: ProgramExercise[]; location: 'home' | 'gym'; level: Level; bmi: number | null; weeks?: number; lowImpact?: boolean; priorityMuscles?: readonly string[]; goal?: string; weightGoal?: string }): PlanDay[] {
   o = { ...o, library: o.library.filter(e => inPlace(e, o.location)) };
   const splits = o.program==='personal' && o.location==='home' && ['build_strength','build_muscle'].includes(o.goal??'') ? (o.daysPerWeek<=3?Array.from({length:o.daysPerWeek},()=> 'full' as DaySplit):(['upper','lower','cardio','upper','lower','core'] as DaySplit[]).slice(0,o.daysPerWeek)) : programSplits(o.program, o.daysPerWeek, o.location), band = bmiBand(o.bmi);
-  const lowImpact = !!o.lowImpact || band === 'obese';
+  const lowImpact = !!o.lowImpact;
   const lib = lowImpact ? o.library.filter(e => !(e.tags ?? []).includes('jumping')) : o.library;
   const perSplit = new Map<DaySplit, PlanItem[]>();
+  const labels=new Map<DaySplit,DaySplit>();
   for (const s of new Set(splits)) {
     let items = s === 'cardio' ? cardioItems(lib, o.location, band, lowImpact, o.level) : strengthItems(s, lib, o.location, o.level, o.priorityMuscles);
+    let actual=s;
+    if(s!=='full'&&s!=='cardio'&&items.length<2){items=strengthItems('full',lib,o.location,o.level,o.priorityMuscles);actual='full';}
+    labels.set(s,actual);
     if (o.location === 'home' && s !== 'cardio') items = items.map(i => ({ ...i, unit: 'seconds' as const, target: i.unit === 'seconds' ? i.target : HOME_WORK[o.level], sets: Math.min(3, i.sets), rest: 20 }));
     perSplit.set(s, items);
   }
   const weeks = o.weeks ?? 4, days: PlanDay[] = [];
-  for (let w = 0; w < weeks; w++) splits.forEach(split => {
-    const items = perSplit.get(split) ?? [];
-    if (items.length) days.push({ day: days.length + 1, week: w + 1, split, items, minutes: minutesFor(items) });
+  for (let w = 0; w < weeks; w++) splits.forEach((split,index) => {
+    const pool = perSplit.get(split) ?? [];
+    const offset = pool.length ? index % pool.length : 0;
+    const items = [...pool.slice(offset),...pool.slice(0,offset)];
+    if (items.length) days.push({ day: days.length + 1, week: w + 1, split:labels.get(split)??split, items, minutes: minutesFor(items) });
   });
   return days;
 }
@@ -165,27 +206,52 @@ export function nextStep(step: number, results: { pct: number | null; difficulty
 }
 
 // One week of days at a given step; sessionMinutes caps exercises/sets so the session fits the time the user chose.
-export function buildWeek(o: { program: ProgramKey; daysPerWeek: number; library: ProgramExercise[]; location: 'home' | 'gym'; step: number; bmi: number | null; week: number; sessionMinutes: number; lowImpact?: boolean; priorityMuscles?: readonly string[]; factors?: TrainingFactors; splitOverride?: DaySplit }): PlanDay[] {
+export function buildWeek(o: { program: ProgramKey; daysPerWeek: number; library: ProgramExercise[]; location: 'home' | 'gym'; step: number; bmi: number | null; week: number; sessionMinutes: number; lowImpact?: boolean; priorityMuscles?: readonly string[]; factors?: TrainingFactors; splitOverride?: DaySplit; recentExerciseIds?: string[]; seed?: number; pick?: string[]; onPool?: (pool: { id: string; fresh: boolean }[], want: number, keep: string[]) => void }): PlanDay[] {
+  const recent=new Map<string,number>();for(const id of o.recentExerciseIds??[])recent.set(id,(recent.get(id)??0)+1);
+  // seed: a day number for free workouts (a different mix each day); the weekly plan uses the week
+  const seed=o.seed??o.week;
+  const rank=(id:string)=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,seed*17)%97;
+  o={...o,library:o.library.map(e=>({...e,selectionRank:(recent.get(e.id)??0)*100+rank(e.id)}))};
   const deload = o.week % 4 === 0 && o.step > 0; // every 4th week is a lighter recovery week
   const s = STEPS[Math.max(0, Math.min(MAX_STEP, o.step - (deload ? 1 : 0)))];
   const base = buildPlan({ program: o.program, daysPerWeek: o.daysPerWeek, library: o.library, location: o.location, level: s.maxLevel, bmi: o.bmi, weeks: 1, lowImpact: o.lowImpact, priorityMuscles: o.priorityMuscles, goal:o.factors?.goal,weightGoal:o.factors?.weightGoal });
   const factors = o.factors ?? {};
   const budget = sessionBudget(o.sessionMinutes, o.step, factors);
-  const chosenBase = o.splitOverride ? buildPlan({ program: 'personal', daysPerWeek: 1, library: o.library, location: o.location, level: s.maxLevel, bmi: o.bmi, weeks: 1, lowImpact: o.lowImpact, priorityMuscles: o.priorityMuscles }).map(d => ({ ...d, split: o.splitOverride!, items: (o.splitOverride === 'cardio' ? cardioItems(o.library.filter(e => inPlace(e, o.location)), o.location, bmiBand(o.bmi), !!o.lowImpact, s.maxLevel) : strengthItems(o.splitOverride!, o.library.filter(e => inPlace(e, o.location)), o.location, s.maxLevel, o.priorityMuscles)) })) : base;
+  const chosenBase = o.splitOverride ? buildPlan({ program: 'personal', daysPerWeek: 1, library: o.library, location: o.location, level: s.maxLevel, bmi: o.bmi, weeks: 1, lowImpact: o.lowImpact, priorityMuscles: o.priorityMuscles }).map(d => ({ ...d, split: o.splitOverride!, items: (o.splitOverride === 'cardio' ? cardioItems(o.library.filter(e => inPlace(e, 'home')), 'home', bmiBand(o.bmi), !!o.lowImpact, s.maxLevel, true) : strengthItems(o.splitOverride!, o.library, o.location, s.maxLevel, o.priorityMuscles, true)) })) : base;
   return chosenBase.map((d, i) => {
     const cardioScale = 0.5 + 0.1 * Math.min(5, Math.max(0, o.step - (deload ? 1 : 0)));
     // how many moves: the chosen length decides (45 min -> 6 moves, 25 min -> 5); the step only sets intensity
-    const moves = Math.max(s.exercises, o.sessionMinutes >= 40 ? 6 : o.sessionMinutes >= 25 ? 5 : s.exercises);
+    // free workouts ("Workouts for you") use more moves with fewer sets each: 6 at home, 5 in the gym
+    const moves = o.splitOverride ? Math.max(s.exercises, o.location === 'home' || o.splitOverride === 'cardio' ? 6 : 5) : Math.max(s.exercises, o.sessionMinutes >= 40 ? 6 : o.sessionMinutes >= 25 ? 5 : s.exercises);
+    if (o.splitOverride) {
+      // "Workouts for you": moves done in the last 48 h are left out while enough others remain (finish a workout and
+      // the banner offers different moves), the rest rotate with the day seed (a new mix every day); the picked moves
+      // keep their quality order (compound first)
+      const done = new Set(o.recentExerciseIds ?? []), want = Math.min(moves, d.items.length);
+      // "Chest · Shoulders · Core" always keeps its chest move (push-up), only the core part rotates
+      const keep = o.splitOverride === 'upper_core' ? d.items.filter(x => (o.library.find(e => e.id === x.id)?.primaryMuscles ?? [])[0] === 'chest').slice(0, 2) : [];
+      const rotate = <T,>(a: T[]) => { const k = a.length ? seed % a.length : 0; return [...a.slice(k), ...a.slice(0, k)]; };
+      const fresh = d.items.filter(x => !done.has(x.id) && !keep.includes(x)), stale = d.items.filter(x => done.has(x.id) && !keep.includes(x));
+      // not enough fresh moves: take every fresh one first, then fill with rotated done ones
+      const ordered = keep.length + fresh.length >= want ? rotate(fresh) : [...fresh, ...rotate(stale)];
+      o.onPool?.(d.items.filter(x => !keep.includes(x)).map(x => ({ id: x.id, fresh: !done.has(x.id) })), want, keep.map(x => x.id));
+      // pick: an order chosen by the LLM (validated by the caller): exactly `want` moves from this pool, keep included
+      const byPick = o.pick?.length === want && new Set(o.pick).size === want && o.pick.every(id => d.items.some(x => x.id === id)) && keep.every(x => o.pick!.includes(x.id)) ? o.pick.map(id => d.items.find(x => x.id === id)!) : null;
+      const picked = new Set([...keep, ...ordered].slice(0, want).map(x => x.id));
+      d = { ...d, items: byPick ?? d.items.filter(x => picked.has(x.id)) };
+    } else {
+      const rotation = d.items.length ? (seed-1) % d.items.length : 0;
+      d = {...d,items:[...d.items.slice(rotation),...d.items.slice(0,rotation)]};
+    }
     let items = d.split === 'cardio' ? d.items.slice(0, Math.max(2, moves)).map(it => ({ ...it, sets: Math.max(1, Math.round(it.sets * cardioScale)), target: Math.min(it.target, s.work + 10) })) : d.items.slice(0, moves).map(it => o.location === 'home' || it.unit === 'seconds'
       ? { ...it, unit: 'seconds' as const, sets: s.sets, target: s.work, rest: s.rest }
       : { ...it, sets: s.sets, rest: Math.max(45, it.rest) });
     const byId = new Map(o.library.map(e => [e.id, e]));
-    items = items.map(it => ({ ...it, perSide: o.location === 'home' ? it.id === 'curated-bird-dog' : it.perSide,
-      target: it.unit === 'reps' ? (factors.goal === 'build_strength' ? 8 : 10) : it.target,
-      rest: restFor(byId.get(it.id) ?? { equipment: [] }, o.location, factors, o.step) }));
+    items = items.map(it => ({ ...it, perSide: o.location === 'home' ? mirrorsSides(it.id) : it.perSide,
+      target: it.unit === 'reps' ? (factors.goal === 'build_strength' ? 8 : 10) : d.split === 'cardio' ? (o.location === 'home' && mirrorsSides(it.id) ? Math.max(15, Math.round(it.target * 0.6 / 5) * 5) : it.target) : workSecondsFor(it.id, it.target, byId.get(it.id)?.tags ?? [], o.location === 'home' && mirrorsSides(it.id)),
+      rest: restFor({...byId.get(it.id),equipment:byId.get(it.id)?.equipment??[],targetReps:it.unit==='reps'?it.target:undefined}, o.location, factors, o.step) }));
     items = fillToMinutes(items, budget, o.step);
-    while (secondsFor(items) > budget * 60 && items.some(it => it.sets > 1)) items = items.map(it => ({ ...it, sets: Math.max(1, it.sets - 1) }));
-    while (secondsFor(items) > budget * 60 && items.length > 1) items = items.slice(0, -1);
+    items = trimToMinutes(items, budget);
     return { ...d, day: (o.week - 1) * base.length + i + 1, week: o.week, items, minutes: minutesFor(items) };
   });
 }

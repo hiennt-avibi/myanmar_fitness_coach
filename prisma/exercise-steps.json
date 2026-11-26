@@ -84,7 +84,7 @@
     "Drive through your feet to stand up without rounding your back."
   ],
   "curated-plank": [
-    "Place your forearms on the floor with elbows under your shoulders.",
+    "Place your hands on the floor under your shoulders. Keep your arms straight without forcing your elbows.",
     "Step your feet back and rest on your toes.",
     "Keep a straight line from shoulders to heels and tighten your stomach.",
     "Breathe normally and hold for the planned time."
@@ -324,10 +324,9 @@
     "Lower your heels slowly below the platform for a gentle stretch, then repeat."
   ],
   "gym-cable-biceps-curl": [
-    "Attach a straight bar or handle to the low pulley and stand facing the machine.",
-    "Hold the bar with palms up, arms straight and elbows close to your sides.",
-    "Curl the bar up toward your shoulders without moving your elbows.",
-    "Lower slowly until your arms are straight again."
+    "Stand facing a low pulley and hold the handle in one hand.",
+    "Curl the handle up with your elbow at your side, then lower slowly.",
+    "Finish the reps, then switch arms."
   ],
   "gym-incline-dumbbell-press": [
     "Set the bench to a low incline and sit back with a dumbbell on each thigh.",
@@ -412,18 +411,103 @@
     "Lower slowly with control; do not swing."
   ],
   "vid-shadow-boxing": [
-    "Stand in a light boxing stance, hands up by your face.",
-    "Throw relaxed straight punches, turning from your hips.",
-    "Stay light on your feet and keep breathing."
+    "Stand in a light boxing stance with one foot forward and your hands up by your face.",
+    "Throw relaxed straight punches, turning from your hips; stay light on your feet and keep breathing.",
+    "Work one stance, then switch so the other foot is forward."
   ],
   "vid-knee-to-elbow": [
-    "Stand tall with hands lightly behind your head.",
-    "Lift one knee and turn the opposite elbow to meet it.",
-    "Alternate sides at a steady pace; no jumping needed."
+    "Stand tall with your hands lightly behind your head.",
+    "Lift one knee and turn the opposite elbow down to meet it, then lower.",
+    "Work one side, then switch sides; no jumping needed."
   ],
   "vid-sumo-squat": [
     "Stand with feet wide and toes turned out.",
     "Lower your hips straight down, knees moving over your toes.",
     "Squeeze your glutes to stand back up."
+  ],
+  "vid-front-kicks": [
+    "Stand tall with your hands up at chest height.",
+    "Kick one leg forward to about hip height, then lower it with control.",
+    "Kick with the other leg; keep your standing knee soft and your back straight."
+  ],
+  "vid-heel-digs": [
+    "Stand tall with your arms bent at your sides.",
+    "Step one foot forward and tap the heel on the floor with the toes up, then bring it back.",
+    "Keep a light, steady rhythm. Work one side, then switch sides."
+  ],
+  "vid-side-steps": [
+    "Stand tall with your arms relaxed and bent.",
+    "Step one foot out to the side and bring the other foot in to meet it.",
+    "Step back the other way; stay light on your feet and keep breathing."
+  ],
+  "vid-side-crunch": [
+    "Stand tall with your hands lightly behind your head.",
+    "Lift one knee out to the side and bend your body sideways to bring the elbow towards it.",
+    "Return to standing and repeat on the other side at a steady pace."
+  ],
+  "vid-v-step": [
+    "Stand tall with your feet together and arms bent.",
+    "Step one foot forward and out to the side, then the other, making a wide V.",
+    "Step back to the start one foot at a time; keep a steady rhythm."
+  ],
+  "vid-cross-jacks": [
+    "Stand tall with your arms out to the sides.",
+    "Step your feet out wide as your arms open, then cross one foot in front of the other as your arms cross in front of your chest.",
+    "Switch which foot and arm cross in front each time; keep a steady rhythm."
+  ],
+  "vid-fast-feet": [
+    "Stand with your feet hip-width apart, knees soft and arms bent.",
+    "Run on the spot with quick, small steps on the balls of your feet.",
+    "Keep your chest up and breathe; slow down if you get dizzy."
+  ],
+  "vid-forearm-plank": [
+    "Rest on your forearms with your elbows under your shoulders.",
+    "Step your feet back and lift your hips into a straight line from shoulders to heels.",
+    "Squeeze your belly and glutes, keep breathing, and lower your knees if your back sags."
+  ],
+  "vid-half-squat-arm-swing": [
+    "Stand with your feet about shoulder-width apart.",
+    "Sit back into a half squat as your arms swing forward to chest height.",
+    "Stand up as your arms swing back down; keep your heels on the floor."
+  ],
+  "vid-jogging-in-place": [
+    "Stand tall with your arms bent at your sides.",
+    "Jog on the spot, landing softly on the balls of your feet.",
+    "Swing your arms naturally and keep a pace you can talk at."
+  ],
+  "vid-knee-lift-kick": [
+    "Stand tall with your hands up in front of your chest.",
+    "Lift one knee to hip height, then extend the lower leg into a gentle front kick.",
+    "Lower the foot and repeat with the other leg; alternate sides."
+  ],
+  "vid-knee-lift-arm-pull": [
+    "Stand tall and reach your arms forward at chest height.",
+    "Lift one knee as you pull both elbows back to your sides.",
+    "Lower the foot as your arms reach forward again, then lift the other knee."
+  ],
+  "vid-lateral-shuffle": [
+    "Stand with your feet wide, knees bent and chest up.",
+    "Shuffle a few quick steps to one side without crossing your feet.",
+    "Shuffle back the other way; stay low and light on your feet."
+  ],
+  "vid-power-march": [
+    "Stand tall with your arms bent.",
+    "March on the spot, lifting each knee high and pumping the opposite arm.",
+    "Keep a brisk, steady rhythm and breathe."
+  ],
+  "vid-standing-bicycle-crunch": [
+    "Stand tall with your hands lightly behind your head.",
+    "Lift one knee and turn your chest to bring the opposite elbow towards it.",
+    "Return to standing and repeat to the other side; alternate sides."
+  ],
+  "vid-toe-touches": [
+    "Stand with your feet hip-width apart and reach your arms overhead.",
+    "Hinge forward and reach your hands towards your toes, knees soft.",
+    "Roll back up slowly and reach overhead again; only go as low as is comfortable."
+  ],
+  "vid-step-jacks": [
+    "Stand tall with your feet together and arms by your sides.",
+    "Step one foot out to the side as both arms sweep overhead.",
+    "Step back in as your arms come down, then step out with the other foot."
   ]
 }
