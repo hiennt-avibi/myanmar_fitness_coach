@@ -1,0 +1,79 @@
+name: Deploy fitness app to Myanmar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fitness-myanmar-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    environment: myanmar-production
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: Check out selected branch or commit
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up SSH deploy key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MYANMAR_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.MYANMAR_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.MYANMAR_SSH_HOST }}
+          SSH_PORT: ${{ vars.MYANMAR_SSH_PORT }}
+          SSH_USER: ${{ vars.MYANMAR_SSH_USER }}
+        run: |
+          test -n "$SSH_PRIVATE_KEY" || { echo 'Missing MYANMAR_SSH_PRIVATE_KEY in Environment: myanmar-production'; exit 1; }
+          test -n "$SSH_KNOWN_HOSTS" || { echo 'Missing MYANMAR_SSH_KNOWN_HOSTS in Environment: myanmar-production'; exit 1; }
+          test -n "$SSH_HOST" || { echo 'Missing MYANMAR_SSH_HOST in Environment: myanmar-production'; exit 1; }
+          test -n "$SSH_PORT" || { echo 'Missing MYANMAR_SSH_PORT in Environment: myanmar-production'; exit 1; }
+          test -n "$SSH_USER" || { echo 'Missing MYANMAR_SSH_USER in Environment: myanmar-production'; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          {
+            echo 'Host myanmar-prod'
+            echo "  HostName $SSH_HOST"
+            echo "  Port $SSH_PORT"
+            echo "  User $SSH_USER"
+            echo '  IdentityFile ~/.ssh/id_ed25519'
+            echo '  IdentitiesOnly yes'
+            echo '  BatchMode yes'
+            echo '  StrictHostKeyChecking yes'
+          } >> ~/.ssh/config
+          chmod 600 ~/.ssh/config
+          ssh -o ConnectTimeout=15 myanmar-prod true
+
+      - name: Upload release to Myanmar
+        run: python scripts/docker-release.py stage
+
+      - name: Build and verify on Myanmar server
+        run: python scripts/docker-release.py build --debian-mirror http://mirrors.huaweicloud.com
+
+      - name: Restart Fitness services, keeping server env and database
+        run: python scripts/docker-release.py up
+
+      - name: Check service and public homepage
+        run: |
+          python scripts/docker-release.py status
+          python - <<'PY'
+          import urllib.request
+          request = urllib.request.Request('https://fitness.aibinhdan.vn/', method='GET')
+          with urllib.request.urlopen(request, timeout=30) as response:
+              print(f'Homepage HTTP {response.status}')
+              if response.status != 200:
+                  raise SystemExit('Myanmar homepage health check failed')
+          PY

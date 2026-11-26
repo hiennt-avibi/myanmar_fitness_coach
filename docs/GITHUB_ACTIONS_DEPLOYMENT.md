@@ -1,28 +1,32 @@
-# Deploy with GitHub Actions
+# Deploy to the Myanmar server with GitHub Actions
 
-The `Deploy fitness app to Modal` workflow deploys a selected GitHub branch or commit to the existing Modal POC. It is manual (`workflow_dispatch`), runs tests and locale checks first, then stops the existing single-instance app before deploying. This stop is required because production uses SQLite on one Modal Volume and must not have overlapping writers.
+The `Deploy fitness app to Myanmar` workflow deploys a selected GitHub branch or commit to `fitness.aibinhdan.vn`. It is manual (`workflow_dispatch`), serializes production deployments, uploads a source archive over SSH, builds and verifies the Docker image on the Myanmar server, then restarts only the Fitness Compose project. The server's private `runtime.env`, `scheduler.env` and SQLite data remain on the server.
 
 ## One-time setup
 
-1. In the repository on GitHub, open **Settings → Environments** and create an environment named `production`. Enable required reviewers if you want a person to approve each production run.
-2. Create a narrowly scoped Modal API token for CI in the existing Modal workspace and `main` environment. Do not reuse a local `.env` value or paste it into source files.
-3. Add these as **Environment secrets** under `production`:
-   - `MODAL_TOKEN_ID`
-   - `MODAL_TOKEN_SECRET`
-4. Confirm the existing Modal secrets `myanmar-fitness-coach-config` and `myanmar-fitness-coach-notifications`, plus the `myanmar-fitness-coach-data` Volume, are present in that Modal workspace's `main` environment. The workflow does not recreate or rotate them.
+1. Create a dedicated SSH deploy key pair for GitHub Actions. Install its public key in the `github-runner` account's `authorized_keys` on the Myanmar server. Use a dedicated automation key with no passphrase; do not copy a developer's personal key into GitHub.
+2. In the GitHub repository, open **Settings → Environments** and create `myanmar-production`. Add required reviewers if you want approval before every production deployment.
+3. Add these **Environment secrets**:
+   - `MYANMAR_SSH_PRIVATE_KEY`: the dedicated private deploy key.
+   - `MYANMAR_SSH_KNOWN_HOSTS`: the server's verified SSH host-key entry. Obtain and verify the fingerprint with the server administrator; do not trust an unverified `ssh-keyscan` result.
+4. Add these **Environment variables**:
+   - `MYANMAR_SSH_HOST`: server SSH hostname or address.
+   - `MYANMAR_SSH_PORT`: SSH port.
+   - `MYANMAR_SSH_USER`: deployment account, currently `github-runner`.
+5. Ensure the existing server setup is intact: `/home/github-runner/fitness-deployment/runtime.env`, `scheduler.env`, and `data/`; Docker/Compose; and the `myanmar-prod` SSH account's required permissions.
 
-The LLM gateway is optional. If it is not configured in the existing Modal runtime Secret, AI Coach remains unavailable while other product features continue to work. Google sign-in and text-to-speech also keep their existing runtime configuration. CI does not need those values.
+No `.env` file or application provider secret is needed in GitHub. CI does not run the `configure` phase; it keeps the server's existing private runtime settings. Developers can push source changes without access to runtime credentials.
 
 ## Deploy
 
-Open **Actions → Deploy fitness app to Modal → Run workflow**, choose the branch or commit, then start the run. A failed test or locale check prevents the stop/deploy steps. Review the run log and confirm the public app after deployment.
+Open **Actions → Deploy fitness app to Myanmar → Run workflow**, choose the branch or commit, and start the run. It packages that committed source, uploads and checksum-verifies it, builds and verifies the Docker targets remotely, then stops/restarts only the `mingalar-fitness` Compose project. It checks Compose health and requests the public homepage after deployment.
 
-Developers can push code without `.env` access. Only the GitHub environment admins need to add or rotate the two CI token secrets. Runtime credentials stay in Modal; never add `.env` to GitHub Secrets as a whole or commit it.
+The upload excludes `.env`, databases, build caches, docs and evidence. The deployment does not call `configure`, delete user records, change runtime credentials, deploy Modal, or touch the separate AI Chat service. The host Docker build runs the repository's production build, tests and locale checks before the new image is started.
 
-## Scope and limits
+## Operational limits
 
-- Target: Modal profile/workspace already authorized for this app, environment `main`, app `myanmar-fitness-coach`.
-- Exactly one scheduled deployment at a time; the job does not use the SQLite Volume directly.
-- The scheduled function remains Volume-free and calls the protected web endpoint.
-- This workflow deploys only to the existing POC. It does not deploy to Myanmar production or change the database, auth secret, LLM gateway or notification keys.
-- GitHub Actions logs are visible to repository collaborators; do not add commands that print secret values.
+- This workflow targets only the Myanmar server at `fitness.aibinhdan.vn`.
+- Production deploys are manual and serialized. Do not remove the stop-before-start behavior: both web releases share one SQLite database and cannot overlap as writers.
+- The app still runs one web container and one HTTP-only scheduler. The scheduler has no database mount.
+- Successful GitHub Actions completion is evidence for that workflow run; the release ID and server logs should still be retained for operations.
+- Keep SSH credentials in the GitHub Environment and runtime provider settings on the server. Never print secret values in Actions logs or commit them.

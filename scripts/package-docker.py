@@ -21,7 +21,7 @@ with tarfile.open(archive, 'w:gz', compresslevel=1) as tar:
         path = PurePosixPath(name)
         if not name or not (root / name).is_file():
             continue
-        if path.parts[0] in {'docs', 'evidence', '.github'} or path.name.startswith('.env'):
+        if path.parts[0] in {'docs', 'evidence', '.github', 'output'} or path.name.startswith('.env'):
             continue
         if any(part in {'.git', 'node_modules', '.next', '.playwright-cli', '__pycache__'} for part in path.parts):
             continue
