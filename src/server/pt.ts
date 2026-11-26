@@ -55,7 +55,7 @@ export async function todaySession(userId: string, location: 'home' | 'gym', now
   return {
     weekday: today, split, recovery, anyway: override, canTrainAnyway: suggestedRecovery && !pain, scheduleChosen: game?.scheduleChosen ?? false, weekdays: (game?.weekdays as number[] | undefined) ?? [], reasons: [...signal.reasons, ...(score !== null && score <= 2.4 ? [{ code: 'LOW_READINESS' }] : []), ...(deload ? [{ code: 'DELOAD_WEEK' }] : []), ...(screened ? [{ code: 'SCREENING_CAUTION' }] : [])], level: effectiveLevel, weekInBlock, deload, readiness: check ? { ...check, score } : null,
     exercises: exercises.map(x => ({ id: x.exercise.id, name: (x.exercise as unknown as { name: string }).name, sets: (score !== null && score <= 2.4) || deload || override ? String(Math.max(1, Number(x.dose.sets) - 1)) : x.dose.sets, target: x.dose.target, unit: x.dose.unit, restSeconds: x.dose.restSeconds, perSide: x.dose.perSide })),
-    nutrition: nutritionGuidance(measurement?.weightKg ?? null, profile.goal as Goal),
+    nutrition: nutritionGuidance(measurement?.weightKg ?? null, profile.goal as Goal, profile.weightGoal),
   };
 }
 export async function exerciseRecommendations(userId: string, exerciseId: string, location: 'home' | 'gym') {

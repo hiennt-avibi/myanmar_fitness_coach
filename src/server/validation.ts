@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const localeSchema = z.enum(['my-MM', 'en']);
 export const profileSchema = z.object({
   locale: localeSchema,
+  weightGoal: z.enum(['lose', 'maintain', 'gain']).optional(),
   goal: z.enum(['general_fitness', 'build_strength', 'build_muscle', 'improve_endurance']),
   experience: z.enum(['beginner', 'intermediate', 'advanced']),
   equipment: z.array(z.enum(['body weight', 'dumbbell', 'barbell', 'bench', 'cable', 'band', 'machine'])).min(1).max(7).refine(x => new Set(x).size === x.length),

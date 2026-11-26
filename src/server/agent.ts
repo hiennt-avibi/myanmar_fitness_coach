@@ -136,7 +136,7 @@ export async function executeTool(userId: string, name: string, args: unknown) {
   } else if (name === 'get_nutrition_guidance') {
     z.object({}).strict().parse(args ?? {});
     const [p, m] = await Promise.all([profile(), prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' } })]);
-    result = { ...nutritionGuidance(m?.weightKg ?? null, (p?.goal ?? 'general_fitness') as Goal), note: 'General guidance for healthy adults; refer medical conditions, pregnancy or eating disorders to a doctor or dietitian.' };
+    result = { ...nutritionGuidance(m?.weightKg ?? null, (p?.goal ?? 'general_fitness') as Goal, p?.weightGoal), note: 'General guidance for healthy adults; refer medical conditions, pregnancy or eating disorders to a doctor or dietitian.' };
   } else if (name === 'propose_plan') {
     const payload = planSchema.parse(args);
     const ids = [...new Set(payload.days.flatMap(day => day.exercises.map(item => item.exerciseId)))];

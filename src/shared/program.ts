@@ -74,14 +74,14 @@ export function weeklyPlan(weekdays: number[], daysPerWeek: number) {
 
 // General nutrition guidance from body weight and goal (healthy adults). Not a diet prescription.
 export type Goal = 'general_fitness' | 'build_strength' | 'build_muscle' | 'improve_endurance';
-export function nutritionGuidance(weightKg: number | null, goal: Goal) {
+export function nutritionGuidance(weightKg: number | null, goal: Goal, weightGoal = 'maintain') {
   const protein = { general_fitness: [1.2, 1.6], build_strength: [1.6, 2.0], build_muscle: [1.6, 2.2], improve_endurance: [1.2, 1.6] }[goal] ?? [1.2, 1.6];
   return {
-    goal, weightKg,
+    goal, weightKg, weightGoal,
     proteinG: weightKg ? [Math.round(weightKg * protein[0]), Math.round(weightKg * protein[1])] : null,
     proteinPerKg: protein,
     waterL: weightKg ? [Math.round(weightKg * 0.03 * 10) / 10, Math.round(weightKg * 0.035 * 10) / 10] : null,
-    energy: goal === 'build_muscle' ? 'small_surplus' : goal === 'improve_endurance' ? 'carbs_around_training' : 'maintenance',
+    energy: weightGoal === 'lose' ? 'small_deficit' : goal === 'build_muscle' ? 'small_surplus' : goal === 'improve_endurance' ? 'carbs_around_training' : 'maintenance',
   };
 }
 

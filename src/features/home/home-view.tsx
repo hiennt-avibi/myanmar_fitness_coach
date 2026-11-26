@@ -23,7 +23,7 @@ import { bannersFor, type Banner } from './workout-catalog';
 import { dsUi } from '@/locales/ds-ui';
 
 export function HomeView() {
-  const { data, go } = useApp(); const { t, locale } = useLanguage(); const w = homeToday[locale === 'my-MM' ? 'my' : 'en'];
+  const { data, go, openWorkout } = useApp(); const { t, locale } = useLanguage(); const w = homeToday[locale === 'my-MM' ? 'my' : 'en'];
   const [water, setWater] = useState<{ totalMl: number; targetMl: number } | null>(null), [adding, setAdding] = useState(false), [cheer, setCheer] = useState<'water' | 'week' | 'streak' | null>(null);
   useEffect(() => { trainingApi<{ totalMl: number; targetMl: number }>('water').then(setWater).catch(() => {}); }, []);
   async function addWater() { setAdding(true); try { const before = water; const w2 = await trainingApi<{ totalMl: number; targetMl: number }>('water', { ml: 250 }); setWater(w2); buzz(20); if (before && before.totalMl < before.targetMl && w2.totalMl >= w2.targetMl) setCheer('water'); } catch { /* keeps last value */ } finally { setAdding(false); } }
@@ -56,7 +56,7 @@ export function HomeView() {
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
   // DESIGN.md v2 / design-system/pages/today.md: greeting -> plan hero -> today's numbers -> picks rail
   return <section className="ds-today">
-    <button type="button" className="ds-greeting" onClick={() => go('coach')} aria-label={u.coachAsk}>
+    <button type="button" className="ds-greeting" onClick={() => data.activeSession ? openWorkout(data.activeSession.id) : go(!missedLine && waterLow ? 'water' : 'coach')}>
       <h1>{u.coachHi.replace('{name}', who)}</h1>
       <span className="ds-greeting-line"><Sparkles size={16} aria-hidden="true"/><span>{line}</span><ChevronRight size={16} aria-hidden="true"/></span>
     </button>

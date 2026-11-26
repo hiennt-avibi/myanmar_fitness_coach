@@ -63,7 +63,7 @@ export async function energySummary(userId: string) {
   return {
     today, body, bmr: bmr(body), baseline: base, weightGoal: goal, goalWeightKg: profile.goalWeightKg,
     // under 18: no calorie targets (growing bodies need individual advice)
-    targetIntake: body.birthYear && new Date().getFullYear() - body.birthYear < 18 ? null : intakeTarget(body, goal, todayRow.activity + todayRow.workout), protein: nutritionGuidance(body.weightKg, profile.goal as Goal).proteinG,
+    targetIntake: body.birthYear && new Date().getFullYear() - body.birthYear < 18 ? null : intakeTarget(body, goal, todayRow.activity + todayRow.workout), protein: nutritionGuidance(body.weightKg, profile.goal as Goal, profile.weightGoal).proteinG,
     daily, avgBalance: avg, loggedDays: loggedDays.length, projection: avg === null ? null : projection(avg, body.weightKg, profile.goalWeightKg),
     foodsToday: foods.filter(f => f.day === today), activitiesToday: acts.filter(a => a.day === today),
     missing: [...(!body.weightKg ? ['weight'] : []), ...(!body.heightCm ? ['height'] : []), ...(!body.birthYear ? ['birthYear'] : [])],

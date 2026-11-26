@@ -67,3 +67,8 @@ test('back exercises recommend another back angle and the opposing push (antagon
   const home = recommendFor(row, lib, 'home', 'beginner');
   for (const x of [...home.sameMuscle, ...home.complementary]) expect(availableAt(lib.find(e => e.id === x.id)!, 'home')).toBe(true);
 });
+
+test('weight-loss intent takes precedence over general fitness nutrition', () => {
+  expect(nutritionGuidance(60, 'general_fitness', 'lose')).toMatchObject({ weightGoal: 'lose', energy: 'small_deficit' });
+  expect(nutritionGuidance(60, 'general_fitness', 'maintain').energy).toBe('maintenance');
+});
