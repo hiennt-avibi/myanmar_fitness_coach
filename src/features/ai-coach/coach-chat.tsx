@@ -7,6 +7,9 @@ import { api } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { BeeAvatar } from '../gamification/mascot';
+import { loadBilling, openPlans } from '../billing/use-billing';
+import { CreditCost } from '../billing/plans-sheet';
+import { plansUi } from '@/locales/plans-ui';
 
 type Message = { id: string; role: string; content: string; pending?: boolean; failed?: boolean };
 export type CoachState = { configured: boolean; messages: Message[] };
@@ -44,10 +47,12 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     try {
       const { answer, id } = await api<{ answer: string; id?: string }>('coach/chat', { message: content, locale, ...(exerciseId ? { exerciseId } : {}) });
       setState(s => s && { ...s, messages: [...s.messages.map(m => m.id === temp.id ? { ...m, pending: false } : m), { id: id ?? `answer-${Date.now()}`, role: 'assistant', content: answer }] });
-      onAnswered?.();
+      onAnswered?.(); void loadBilling(true);
     } catch (e) {
       setState(s => s && { ...s, messages: s.messages.map(m => m.id === temp.id ? { ...m, pending: false, failed: true } : m) });
-      setMessage(content); setError(errorText(e, t));
+      const code = e instanceof Error ? e.message : '', pu = plansUi[locale === 'my-MM' ? 'my' : 'en'];
+      setMessage(content); setError(code === 'NO_CREDITS' ? pu.noCreditsBody : code === 'PREMIUM_REQUIRED' ? pu.lockedBody : errorText(e, t));
+      if (code === 'NO_CREDITS' || code === 'PREMIUM_REQUIRED') { void loadBilling(true); openPlans('ai_coach'); }
     } finally { setBusy(false); }
   }
   const submit = (event: FormEvent) => { event.preventDefault(); void send(message); };
@@ -63,6 +68,7 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     </div>
     {quickActions.length > 0 && state?.configured && <div className="quick-actions">{quickActions.map(q => <button key={q} type="button" className="filter" disabled={busy} onClick={() => void send(q)}>{q}</button>)}</div>}
     {error && <p className="error-text" role="alert">{error}</p>}
+    {state?.configured && <CreditCost action="ai_coach"/>}
     <form className="chat-compose" onSubmit={submit}>
       <textarea onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (state?.configured && !busy && message.trim()) event.currentTarget.form?.requestSubmit(); } }}
         aria-label={t.chatPlaceholder} placeholder={t.chatPlaceholder} value={message} onChange={event => setMessage(event.target.value)} maxLength={2000} rows={compact ? 1 : 2} disabled={!state?.configured}/>

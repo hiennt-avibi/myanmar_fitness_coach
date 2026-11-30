@@ -1,4 +1,6 @@
 'use client';
+import { billingRefusal, loadBilling } from '../billing/use-billing';
+import { plansUi } from '@/locales/plans-ui';
 import { useRef, useState } from 'react';
 import { Camera, Check, Footprints, Sparkles } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
@@ -29,10 +31,11 @@ export function MealPhoto({ onSaved }: { onSaved?: () => void }) {
     try {
       const image = await shrink(file); setPreview(image);
       const r = await trainingApi<{ items: Item[]; confidence: string }>('energy/photo', { image, locale });
-      setItems(r.items.map(i => ({ ...i, on: true }))); setConfidence(r.confidence);
+      setItems(r.items.map(i => ({ ...i, on: true }))); setConfidence(r.confidence); void loadBilling(true);
       if (!r.items.length) setError(u.photoNoFood);
     } catch (e) {
       const code = e instanceof RequestError ? e.code : '';
+      if (billingRefusal(e, 'meal_ai')) { setError(code === 'NO_CREDITS' ? plansUi[locale === 'my-MM' ? 'my' : 'en'].noCreditsBody : plansUi[locale === 'my-MM' ? 'my' : 'en'].lockedBody); return; }
       setError(code === 'PHOTO_NOT_SUPPORTED' ? u.photoUnsupported : code === 'LLM_NOT_CONFIGURED' ? u.photoNoAi : u.photoFailed);
     } finally { setBusy(false); }
   }

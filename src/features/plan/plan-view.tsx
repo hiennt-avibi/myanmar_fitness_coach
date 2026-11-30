@@ -1,6 +1,7 @@
 'use client';
+import { Droplets, Dumbbell, Flame, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, Camera, Check, ChevronDown, Clock, Droplets, Dumbbell, Flame, Home, ListPlus, MessageCircle, Play, Repeat, Timer, TrendingDown, TrendingUp, Undo2, Utensils, X } from 'lucide-react';
+import { ArrowLeftRight, Camera, Check, ChevronDown, Clock, ListPlus, MessageCircle, Repeat, Timer, TrendingDown, TrendingUp, Undo2, Utensils, X } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -21,12 +22,13 @@ import { PLAN_POSTER } from './plan-poster';
 import { playbackSource, prefersLightVideo } from '@/shared/video-source';
 
 export type PlanDayView = PlanDay & { open?: boolean; opensOn?: string | null; kcal: number; done: boolean; pct: number | null; doneOn: string | null; thumb: string | null };
-export type Plan = { lockedToday?: boolean; admin?: boolean; missed?: number; source?: 'ai' | 'rules'; aiRationale?: string | null; aiRationaleMy?: string | null; adaptive?: { decision: ReturnType<typeof assessTraining> }; program: ProgramKey; location: 'home' | 'gym'; bmi: number | null; band: string | null; week: number; step: number; stage: StepStage; deload: boolean;
+export type Plan = { planMoves?: number | null; lockedToday?: boolean; admin?: boolean; missed?: number; source?: 'ai' | 'rules'; aiRationale?: string | null; aiRationaleMy?: string | null; adaptive?: { decision: ReturnType<typeof assessTraining> }; program: ProgramKey; location: 'home' | 'gym'; bmi: number | null; band: string | null; week: number; step: number; stage: StepStage; deload: boolean;
   lastChange: { week: number; avg: number; change: 'up' | 'same' | 'down' } | null; lastAdapt: { change: 'up' | 'same' | 'down'; reason: string; pct: number | null } | null; tired: boolean; pastWeeks: { week: number; done: number; avg: number }[]; sessionMinutes: number; nickname: string;
   current: number | null; completed: number; total: number; days: PlanDayView[]; balance?: { plan: BalanceIssue[]; done: BalanceIssue[] } };
 type Scores = { today: string; days: { day: string; score: number | null; workout: number | null; water: number | null; food: number | null; rest: boolean }[] };
+import { effectivePlace, enabledPlaces, type TrainingModes } from '@/shared/training-modes';
 const LOC = 'mingalar-location';
-export const getLocation = (fallback: 'home'|'gym' = 'home'): 'home' | 'gym' => { try { return localStorage.getItem(LOC) === 'gym' ? 'gym' : localStorage.getItem(LOC) === 'home' ? 'home' : fallback; } catch { return fallback; } };
+export const getLocation = (fallback: 'home'|'gym' = 'home', modes?: TrainingModes): 'home' | 'gym' => { try { return effectivePlace(localStorage.getItem(LOC) === 'gym' ? 'gym' : localStorage.getItem(LOC) === 'home' ? 'home' : fallback, modes); } catch { return effectivePlace(fallback, modes); } };
 // % colour scale: light green (good) → yellow → red; grey when there is no data yet.
 export const pctColor = (p: number | null | undefined) => (p === null || p === undefined ? 'var(--line)' : p >= 100 ? 'var(--st-great)' : p >= 80 ? 'var(--st-good)' : p >= 50 ? 'var(--st-warn)' : 'var(--st-low)');
 
@@ -41,7 +43,7 @@ export function PlanView() {
   const [location, setLocation] = useState<'home' | 'gym'>('home'); const [open, setOpen] = useState<PlanDayView | null>(null); const [programs, setPrograms] = useState(false);
   const [busy, setBusy] = useState(false); const [history, setHistory] = useState(false); const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [quick, setQuick] = useState(false);
   const load = (loc = location) => trainingApi<Plan>(`plan?location=${loc}`).then(p => { setPlan(p); setError(''); }).catch(e => setError(trainingErrorText(e, t, tt)));
-  useEffect(() => { const loc = getLocation(data.profile?.trainingLocation); setLocation(loc); void load(loc); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); trainingApi<Scores>('day-scores').then(setScores).catch(() => {}); }, []);
+  useEffect(() => { const loc = getLocation(data.profile?.trainingLocation, data.trainingModes); setLocation(loc); void load(loc); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); trainingApi<Scores>('day-scores').then(setScores).catch(() => {}); }, []);
   const ex = (id: string) => library.find(e => e.id === id);
   const name = (id: string) => { const e = ex(id); return e ? localExercise(e, locale).name.split('—')[0].trim() : id; };
   const dayTitle = (d: PlanDayView) => u.splits[d.split as keyof typeof u.splits] ?? d.split;
@@ -111,7 +113,7 @@ export function PlanView() {
 
       <section className="week-card">
         <div className="program-row"><div><small>{u.program}: {u.programs[plan.program].title}</small><strong>{u.week} {plan.week} · {u.stages[plan.stage]}{plan.deload ? ` · ${u.deloadWeek}` : ''}</strong></div>
-          <div className="seg-switch place-switch">{(['home', 'gym'] as const).map(l => <button key={l} type="button" className={location === l ? 'selected' : ''} aria-pressed={location === l} onClick={() => switchLocation(l)}>{l === 'home' ? <Home size={15}/> : <Dumbbell size={15}/>}{tt[l]}</button>)}</div></div>
+          <div className="seg-switch place-switch">{enabledPlaces(data.trainingModes).map(l => <button key={l} type="button" className={location === l ? 'selected' : ''} aria-pressed={location === l} onClick={() => switchLocation(l)}>{l === 'home' ? <Home size={15}/> : <Dumbbell size={15}/>}{tt[l]}</button>)}</div></div>
         {plan.lastAdapt && <p className={`change-note ${plan.lastAdapt.change}`}>{plan.lastAdapt.change === 'up' ? <TrendingUp size={16}/> : plan.lastAdapt.change === 'down' ? <TrendingDown size={16}/> : <Check size={16}/>}
           {u.lastSession.replace('{pct}', String(plan.lastAdapt.pct ?? 100))} {u.adaptReason[plan.lastAdapt.reason as keyof typeof u.adaptReason]} {u.adaptChange[plan.lastAdapt.change]}</p>}
         {plan.tired && <p className="change-note down">{u.tiredToday}</p>}
@@ -123,7 +125,7 @@ export function PlanView() {
 
       <AdaptiveControls key={plan.week} plan={plan} reload={() => load()}/>
       <div className="section-head sub"><h3>{u.recommended}</h3></div>
-      <div className="program-rail">{(['personal', 'four_day', 'gym_beginner'] as const).map(p => <button key={p} type="button" className={`program-tile pt-${p} ${plan.program === p ? 'on' : ''}`} onClick={() => { if (plan.program !== p) void changeProgram(p); }}>
+      <div className="program-rail">{(['personal', 'four_day', 'gym_beginner'] as const).filter(p => p !== 'gym_beginner' || data.trainingModes?.gym !== false).map(p => <button key={p} type="button" className={`program-tile pt-${p} ${plan.program === p ? 'on' : ''}`} onClick={() => { if (plan.program !== p) void changeProgram(p); }}>
         {plan.program === p && <em>{u.currentPlan}</em>}<strong>{u.programs[p].title}</strong><small>{u.programs[p].desc}</small></button>)}</div>
     </section>
 
@@ -166,7 +168,7 @@ export function PlanView() {
       <button type="button" className={`button ${open.done ? 'secondary' : 'primary'} big-start`} disabled={busy} onClick={() => void start(open)}>{open.done ? <><Repeat size={18}/>{u.again}</> : <><Play size={20}/>{u.start}</>}</button>
     </Modal>}
     {programs && <Modal title={u.chooseProgram} close={() => setPrograms(false)}>
-      <div className="program-options">{(['personal', 'four_day', 'gym_beginner'] as const).map(p => <button key={p} type="button" className={`quiz-option ${plan.program === p ? 'on' : ''}`} onClick={() => void changeProgram(p)}>
+      <div className="program-options">{(['personal', 'four_day', 'gym_beginner'] as const).filter(p => p !== 'gym_beginner' || data.trainingModes?.gym !== false).map(p => <button key={p} type="button" className={`quiz-option ${plan.program === p ? 'on' : ''}`} onClick={() => void changeProgram(p)}>
         <span><strong>{u.programs[p].title}</strong><small>{u.programs[p].desc}</small></span>{plan.program === p && <Check size={20}/>}</button>)}</div>
     </Modal>}
   </section>;

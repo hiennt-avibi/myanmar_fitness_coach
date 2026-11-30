@@ -1,5 +1,6 @@
 'use client';
-import { ArrowUpRight, Dumbbell, Sparkles } from 'lucide-react';
+import { Dumbbell } from '@/shared/app-icons';
+import { ArrowUpRight, Sparkles } from 'lucide-react';
 import type { Exercise } from '@/shared/types';
 import { useApp } from '@/shared/app-context';
 import { localExercise } from '@/shared/client';

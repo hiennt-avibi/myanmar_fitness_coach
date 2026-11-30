@@ -1,16 +1,25 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Archive, Check, ChevronDown, Film, Plus, Search, Upload, Users } from 'lucide-react';
+import { Check, ChevronDown, Film, Plus, Search, Trash2, Upload, Users } from 'lucide-react';
 import { Modal } from '@/shared/ui';
+import { CMS_MUSCLES, CMS_MUSCLE_LABELS, type CmsMuscle } from '@/shared/catalog-muscles';
+import { availableAt, HOME_EQUIPMENT } from '@/shared/exercise-place';
+
+type Place = 'home' | 'gym';
+const PLACES: Place[] = ['home', 'gym'];
+const PLACE_LABELS: Record<Place, string> = { home: 'Nhà', gym: 'Phòng tập' };
+const EQUIPMENT: [string, string][] = [['body weight', 'Trọng lượng cơ thể'], ['band', 'Dây kháng lực'], ['dumbbell', 'Tạ đơn'], ['barbell', 'Tạ đòn'], ['bench', 'Ghế tập'], ['machine', 'Máy tập'], ['cable', 'Cáp kéo']];
 
 type Trainer = { id: string; name: string; bio: string; active: boolean };
-type Exercise = { id: string; name: string };
+type Exercise = { id: string; name: string; primaryMuscles?: string[]; equipment?: string[]; difficulty?: string; tracking?: string; tags?: string[]; guidance?: { perSide?: boolean } | null };
 type Video = { id: string; exerciseId: string; trainerId: string | null; title: string; url: string; posterUrl: string | null; status: string; rightsConfirmed: boolean; trainer: Trainer | null; exercise: Exercise };
 type Contents = { videos: Video[]; trainers: Trainer[]; exercises: Exercise[] };
 type Draft = { id?: string; exerciseId: string; trainerId: string | null; title: string; url: string; posterUrl: string | null; status: 'draft' | 'published' | 'archived'; rightsConfirmed: boolean };
 const empty = (): Draft => ({ exerciseId: '', trainerId: null, title: '', url: '', posterUrl: null, status: 'draft', rightsConfirmed: false });
+const placesOf = (e: Exercise): Place[] => PLACES.filter(p => availableAt({ id: e.id, equipment: e.equipment ?? [], tags: e.tags ?? [] }, p));
+const musclesOf = (e?: Exercise) => (e?.primaryMuscles ?? []).filter((m): m is CmsMuscle => (CMS_MUSCLES as readonly string[]).includes(m));
 const STATUS: Record<string, string> = { draft: 'Bản nháp', published: 'Đang sử dụng', archived: 'Đã ẩn' };
-const ERRORS: Record<string, string> = { RIGHTS_REQUIRED: 'Hãy xác nhận quyền sử dụng trước khi xuất bản.', TRAINER_UNAVAILABLE: 'PT này đã ngừng hoạt động. Hãy chọn kho chung hoặc PT khác.', MEDIA_TOO_LARGE: 'Tệp tối đa 150 MB.', UNSUPPORTED_MEDIA: 'Hãy dùng MP4/WebM cho video hoặc JPG/PNG/WebP cho ảnh.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.', UNKNOWN_EXERCISE: 'Hãy chọn bài tập cho video.', HOME_BODYWEIGHT_ONLY: 'Bài tại nhà hiện dùng trọng lượng cơ thể. Hãy chọn Gym nếu cần thiết bị.' };
+const ERRORS: Record<string, string> = { RIGHTS_REQUIRED: 'Hãy xác nhận quyền sử dụng trước khi xuất bản.', TRAINER_UNAVAILABLE: 'PT này đã ngừng hoạt động. Hãy chọn kho chung hoặc PT khác.', MEDIA_TOO_LARGE: 'Tệp tối đa 150 MB.', UNSUPPORTED_MEDIA: 'Hãy dùng MP4/WebM cho video hoặc JPG/PNG/WebP cho ảnh.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.', UNKNOWN_EXERCISE: 'Hãy chọn bài tập cho video.', HOME_EQUIPMENT_ONLY: 'Bài tập ở nhà chỉ dùng trọng lượng cơ thể, dây kháng lực hoặc tạ đơn. Bỏ tick Nhà nếu cần thiết bị khác.' };
 async function request<T>(route: string, data?: unknown): Promise<T> {
   const response = await fetch(`/api/admin/${route}`, { method: data === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store' });
   const body = await response.json();
@@ -20,7 +29,7 @@ async function request<T>(route: string, data?: unknown): Promise<T> {
 export function CatalogView() {
   const [data, setData] = useState<Contents | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [query, setQuery] = useState(''), [status, setStatus] = useState('all'), [draft, setDraft] = useState<Draft | null>(null);
-  const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [remove, setRemove] = useState<Video | null>(null), [newExercise, setNewExercise] = useState(false);
+  const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [remove, setRemove] = useState<Video | null>(null), [exerciseEdit, setExerciseEdit] = useState<Exercise | 'new' | null>(null);
   async function load() { try { setData(await request<Contents>('catalog')); setError(''); } catch (e) { setError((e as Error).message); } }
   useEffect(() => { void load(); }, []);
   async function save(e: FormEvent) {
@@ -47,7 +56,7 @@ export function CatalogView() {
     {error && !draft && !remove && <div className="ds-empty" role="alert">{error}<button className="ds-link" onClick={() => void load()}>Thử lại</button></div>}
     {!data && !error ? <p role="status">Đang tải kho video…</p> : <div className="ds-cms-grid">{videos.map(video => <article key={video.id} className="ds-video-card">
       <button className="ds-video-preview" onClick={() => open(video)} aria-label={`Sửa ${video.title}`}>{video.posterUrl ? <img src={video.posterUrl} alt="" loading="lazy"/> : <Film size={32}/>}<span className={`ds-status ${video.status}`}>{STATUS[video.status]}</span></button>
-      <div className="ds-video-body"><h2>{video.title}</h2><p>{video.exercise.name}</p><small>{video.trainer?.name ?? 'Kho chung'}</small><div className="ds-cms-actions"><button className="ds-btn ds-btn-secondary" onClick={() => open(video)}>Xem / chỉnh sửa</button>{video.status !== 'archived' && <button className="ds-icon-action" aria-label={`Ẩn ${video.title}`} onClick={() => { setRemove(video); setError(''); }}><Archive size={20}/></button>}</div></div>
+      <div className="ds-video-body"><h2>{video.title}</h2><p>{video.exercise.name}</p><small>{video.trainer?.name ?? 'Kho chung'}</small><div className="ds-cms-actions"><button className="ds-btn ds-btn-secondary" onClick={() => open(video)}>Xem / chỉnh sửa</button><button className="ds-icon-action" aria-label={`Xoá ${video.title}`} onClick={() => { setRemove(video); setError(''); }}><Trash2 size={20}/></button></div></div>
     </article>)}</div>}
     {data && !videos.length && <div className="ds-empty"><Film size={28}/><h2>Chưa có video phù hợp</h2><p>Thêm video mới hoặc thử tìm kiếm khác.</p><button className="ds-link" onClick={() => { setQuery(''); setStatus('all'); }}>Bỏ bộ lọc</button></div>}
     <details className="ds-disclosure ds-cms-future"><summary><Users size={20}/><span>PT · thiết lập cho giai đoạn sau<small>Kho hiện tại dùng chung, không yêu cầu người tập chọn PT.</small></span><ChevronDown size={18}/></summary><TrainerManager trainers={data?.trainers ?? []} refresh={load}/></details>
@@ -56,7 +65,8 @@ export function CatalogView() {
         <p className="ds-support">1. Chọn bài tập · 2. Thêm video · 3. Lưu nháp hoặc xuất bản</p>
         <label>Tên video<input required maxLength={160} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })}/></label>
         <label>Bài tập<select required value={draft.exerciseId} onChange={e => setDraft({ ...draft, exerciseId: e.target.value })}><option value="">Chọn bài tập</option>{data?.exercises.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
-        <button type="button" className="ds-link" onClick={() => setNewExercise(true)}><Plus size={16}/>Bài tập chưa có trong kho?</button>
+        <button type="button" className="ds-link" onClick={() => setExerciseEdit('new')}><Plus size={16}/>Bài tập chưa có trong kho?</button>
+        {draft.exerciseId && (() => { const ex = data?.exercises.find(x => x.id === draft.exerciseId); return ex ? <p className="ds-support">{placesOf(ex).map(p => PLACE_LABELS[p]).join(' + ') || 'Chưa chọn nơi tập'} · {musclesOf(ex).map(m => CMS_MUSCLE_LABELS[m]).join(', ') || 'chưa có nhóm cơ'}<button type="button" className="ds-link" onClick={() => setExerciseEdit(ex)}>Sửa thông tin bài tập</button></p> : null; })()}
         <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{uploading ? 'Đang tải lên…' : 'Tải video từ máy'}<input type="file" accept="video/mp4,video/webm" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0], 'url')}/></label><small>MP4 / WebM · tối đa 150 MB</small></div>
         <label>Hoặc đường dẫn video<input required value={draft.url} placeholder="https://… hoặc /media/video/…" onChange={e => setDraft({ ...draft, url: e.target.value })}/></label>
         {draft.url && <video className="ds-cms-player" key={draft.url} src={draft.url} controls preload="metadata" playsInline poster={draft.posterUrl ?? undefined}/>}
@@ -72,8 +82,8 @@ export function CatalogView() {
         <div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy || uploading}>{busy ? 'Đang lưu…' : draft.status === 'published' ? 'Lưu và xuất bản' : 'Lưu video'}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={() => { setDraft(null); setError(''); }}>Huỷ</button></div>
       </form>
     </Modal>}
-    {newExercise && <ExerciseEditor cancel={() => setNewExercise(false)} saved={async id => { await load(); setDraft(d => d ? { ...d, exerciseId: id } : d); setNewExercise(false); }}/>}
-    {remove && <Modal title="Ẩn video khỏi kho?" close={() => { setRemove(null); setError(''); }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>Video sẽ không được chọn cho buổi tập mới. Lịch sử tập và tệp gốc được giữ lại. Bạn có thể xuất bản lại sau.</p>{error && <p className="ds-error" role="alert">{error}</p>}<div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={async () => { setBusy(true); try { await request('catalog/archive', { id: remove.id }); setRemove(null); setNotice('Đã ẩn video.'); await load(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>Ẩn video</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>Giữ lại</button></div></div></Modal>}
+    {exerciseEdit && <ExerciseEditor exercise={exerciseEdit === 'new' ? null : exerciseEdit} cancel={() => setExerciseEdit(null)} saved={async id => { await load(); setDraft(d => d ? { ...d, exerciseId: id } : d); setExerciseEdit(null); }}/>}
+    {remove && <Modal title="Xoá vĩnh viễn video?" close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>Video và tệp đã tải lên sẽ bị xoá khỏi kho, không khôi phục được. Lịch sử tập của người dùng vẫn được giữ. Muốn tạm ẩn thì chọn trạng thái “Đã ẩn” trong phần chỉnh sửa.</p>{error && <p className="ds-error" role="alert">{error}</p>}<div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={async () => { setBusy(true); try { await request('catalog/delete', { id: remove.id, confirm: true }); setRemove(null); setNotice('Đã xoá video.'); await load(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>Xoá vĩnh viễn</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>Huỷ</button></div></div></Modal>}
   </section>;
 }
 function TrainerManager({ trainers, refresh }: { trainers: Trainer[]; refresh: () => Promise<void> }) {
@@ -82,28 +92,38 @@ function TrainerManager({ trainers, refresh }: { trainers: Trainer[]; refresh: (
   return <div className="ds-cms-form"><form className="ds-cms-form" onSubmit={e => { e.preventDefault(); void save({ id: editing, name, bio, active: true }); }}><label>Tên PT<input required maxLength={100} value={name} onChange={e => setName(e.target.value)}/></label><label>Giới thiệu ngắn<textarea maxLength={600} value={bio} onChange={e => setBio(e.target.value)}/></label><button className="ds-btn ds-btn-secondary" disabled={busy}>{editing ? 'Lưu PT' : 'Thêm PT'}</button>{editing && <button type="button" className="ds-link" onClick={() => { setEditing(undefined); setName(''); setBio(''); }}>Huỷ sửa</button>}</form>{error && <p className="ds-error" role="alert">{error}</p>}
     <div className="ds-list">{trainers.map(t => <div className="ds-trainer-row" key={t.id}><span><strong>{t.name}</strong><small>{t.active ? 'Đang hoạt động' : 'Đã ẩn'}</small></span><button disabled={busy} className="ds-link" onClick={() => { setEditing(t.id); setName(t.name); setBio(t.bio); }}>Sửa</button><button disabled={busy} className="ds-link" onClick={() => void save({ id: t.id, name: t.name, bio: t.bio, active: !t.active })}>{t.active ? 'Ẩn PT' : 'Khôi phục'}</button></div>)}</div></div>;
 }
-function ExerciseEditor({ cancel, saved }: { cancel: () => void; saved: (id: string) => Promise<void> }) {
+function ExerciseEditor({ exercise, cancel, saved }: { exercise: Exercise | null; cancel: () => void; saved: (id: string) => Promise<void> }) {
+  const [f, setF] = useState(() => ({ name: exercise?.name ?? '', places: exercise ? placesOf(exercise) : ['home'] as Place[],
+    muscles: musclesOf(exercise ?? undefined), equipment: exercise?.equipment?.length ? exercise.equipment : ['body weight'],
+    perSide: !!exercise?.guidance?.perSide, jumping: !!exercise?.tags?.includes('jumping'), cardio: !!exercise?.tags?.includes('cardio'), premium: !!exercise?.tags?.includes('premium') }));
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const toggle = <T,>(list: T[], v: T) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
+  const homeOk = !f.places.includes('home') || f.equipment.every(e => HOME_EQUIPMENT.includes(e));
+  const ready = f.places.length > 0 && f.muscles.length > 0 && f.equipment.length > 0 && homeOk;
   async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); const values = new FormData(e.currentTarget); setBusy(true); setError('');
-    try { const result = await request<{ id: string }>('catalog/exercise', { name: values.get('name'), instructions: values.get('instructions'), primaryMuscles: [values.get('muscle')], equipment: [values.get('equipment')], difficulty: values.get('difficulty'), tracking: values.get('tracking'), location: values.get('location'), tags: values.getAll('tags') }); await saved(result.id); }
+    e.preventDefault(); if (!ready) return; setBusy(true); setError('');
+    try { const result = await request<{ id: string }>('catalog/exercise', { ...(exercise ? { id: exercise.id } : {}), name: f.name, places: f.places, primaryMuscles: f.muscles, equipment: f.equipment, perSide: f.perSide, tags: [...(f.jumping ? ['jumping'] : []), ...(f.cardio ? ['cardio'] : []), ...(f.premium ? ['premium'] : [])] }); await saved(result.id); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
-  return <Modal title="Thêm bài tập vào kho" close={cancel}>
+  return <Modal title={exercise ? 'Sửa thông tin bài tập' : 'Thêm bài tập vào kho'} close={() => { if (!busy) cancel(); }}>
     <form className="ds-cms-form" onSubmit={submit}>
-      <p className="ds-support">AI cần thông tin này để chọn bài phù hợp. Bài mới chỉ xuất hiện sau khi có video được xuất bản.</p>
-      <label>Tên bài tập (English)<input name="name" required maxLength={160}/></label>
-      <label>Hướng dẫn thực hiện (English)<textarea name="instructions" required maxLength={3000}/></label>
-      <div className="ds-filter-fields">
-        <label>Nơi tập<select name="location"><option value="home">Home</option><option value="gym">Gym</option></select></label>
-        <label>Cấp độ<select name="difficulty"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
-        <label>Nhóm cơ chính<select name="muscle">{['chest','upper-back','lower-back','trapezius','front-deltoids','back-deltoids','biceps','triceps','quadriceps','hamstring','gluteal','calves','abs','obliques'].map(m => <option key={m}>{m}</option>)}</select></label>
-        <label>Thiết bị<select name="equipment">{['body weight','machine','cable','barbell','dumbbell','bench','band'].map(m => <option key={m}>{m}</option>)}</select></label>
-        <label>Cách đếm<select name="tracking"><option value="timed">Thời gian</option><option value="reps">Số lần</option></select></label>
-      </div>
-      <fieldset className="ds-metadata-tags"><legend>Đặc tính động tác (nếu có)</legend>{[['cardio','Cardio'],['jumping','Có nhảy'],['knee-loaded','Tải lên gối'],['back-loaded','Tải lên lưng'],['overhead','Đưa tay qua đầu'],['wrist-loaded','Tải lên cổ tay'],['warmup','Khởi động'],['cooldown','Thả lỏng']].map(([value,label]) => <label key={value} className="ds-check"><input type="checkbox" name="tags" value={value}/>{label}</label>)}</fieldset>
+      <p className="ds-support">AI đọc tên bài, nơi tập và nhóm cơ để xếp bài vào plan và bài tập tự do. Mọi video của bài dùng chung thông tin này.</p>
+      <label>Tên bài tập (English)<input required maxLength={160} value={f.name} onChange={e => setF({ ...f, name: e.target.value })}/></label>
+      <fieldset className="ds-metadata-tags"><legend>Nơi tập (chọn một hoặc cả hai)</legend>{PLACES.map(p => <label key={p} className="ds-check"><input type="checkbox" checked={f.places.includes(p)} onChange={() => setF({ ...f, places: toggle(f.places, p) })}/>{PLACE_LABELS[p]}</label>)}
+        {!f.places.length && <small className="ds-error">Chọn ít nhất một nơi tập.</small>}</fieldset>
+      <fieldset className="ds-metadata-tags"><legend>Nhóm cơ tác động</legend>
+        <label>Nhóm cơ chính<select required value={f.muscles[0] ?? ''} onChange={e => { const main = e.target.value as CmsMuscle; setF({ ...f, muscles: [main, ...f.muscles.slice(1).filter(m => m !== main)] }); }}><option value="">Chọn nhóm cơ chính</option>{CMS_MUSCLES.map(m => <option key={m} value={m}>{CMS_MUSCLE_LABELS[m]}</option>)}</select></label>
+        {f.muscles[0] && <><span className="ds-support">Nhóm cơ phụ (tối đa 5)</span>{CMS_MUSCLES.filter(m => m !== f.muscles[0]).map(m => { const on = f.muscles.includes(m); return <label key={m} className="ds-check"><input type="checkbox" checked={on} disabled={!on && f.muscles.length >= 6} onChange={() => setF({ ...f, muscles: toggle(f.muscles, m) })}/>{CMS_MUSCLE_LABELS[m]}</label>; })}</>}
+      </fieldset>
+      <fieldset className="ds-metadata-tags"><legend>Thiết bị</legend>{EQUIPMENT.map(([v, label]) => <label key={v} className="ds-check"><input type="checkbox" checked={f.equipment.includes(v)} onChange={() => setF({ ...f, equipment: toggle(f.equipment, v) })}/>{label}</label>)}
+        {!f.equipment.length && <small className="ds-error">Chọn ít nhất một thiết bị.</small>}
+        {!homeOk && <small className="ds-error">{ERRORS.HOME_EQUIPMENT_ONLY}</small>}</fieldset>
+      <label className="ds-check"><input type="checkbox" checked={f.perSide} onChange={e => setF({ ...f, perSide: e.target.checked })}/>Tập từng bên (trái rồi phải)</label>
+      <label className="ds-check"><input type="checkbox" checked={f.jumping} onChange={e => setF({ ...f, jumping: e.target.checked })}/>Có nhảy / tác động mạnh (không chọn cho người đau gối, trên 65 tuổi hoặc có vấn đề sức khoẻ)</label>
+      <label className="ds-check"><input type="checkbox" checked={f.cardio} onChange={e => setF({ ...f, cardio: e.target.checked })}/>Là bài Cardio (vào nhóm Cardio)</label>
+      <label className="ds-check"><input type="checkbox" checked={f.premium} onChange={e => setF({ ...f, premium: e.target.checked })}/>Bài Premium: chỉ gói có “Kho bài tập đầy đủ” mới tập được (khi tính năng này đang giới hạn theo gói)</label>
       {error && <p role="alert" className="ds-error">{error}</p>}
-      <button className="ds-btn ds-btn-primary" disabled={busy}>{busy ? 'Đang lưu…' : 'Tạo bài tập'}</button>
+      <div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy || !ready}>{busy ? 'Đang lưu…' : exercise ? 'Lưu bài tập' : 'Tạo bài tập'}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={cancel}>Huỷ</button></div>
     </form>
   </Modal>;
 }

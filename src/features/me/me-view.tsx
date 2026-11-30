@@ -1,5 +1,6 @@
 'use client';
-import { ChevronRight, Inbox, Scale, Settings, Target, UserRound } from 'lucide-react';
+import { UserRound } from '@/shared/app-icons';
+import { ChevronRight, Inbox, Scale, Settings, Target } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { useTrainingLanguage } from '@/shared/training-language';
 

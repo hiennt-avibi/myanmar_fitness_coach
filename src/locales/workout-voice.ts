@@ -1,6 +1,7 @@
 // Spoken workout cues, music picker and start-bar labels. Burmese is provisional until reviewed by a fluent speaker.
 export const workoutVoice = {
   en: {
+    tapToBegin: 'Tap to begin',
     startsIn: '{name} starts in',
     encourage:'Keep breathing. Maintain your pace.',
     volume:'Volume',
@@ -23,6 +24,7 @@ export const workoutVoice = {
     voiceOff: 'Voice guide off',
   },
   my: {
+    tapToBegin: 'စတင်ရန် နှိပ်ပါ',
     encourage:'အသက်ကို ပုံမှန်ရှူပါ။',
     volume:'အသံအတိုးအကျယ်',
     startsIn: '{name} စတင်ပါမည်',

@@ -18,7 +18,6 @@ async page => {
     const row = page.locator('section', { hasText: 'Tài khoản người dùng' }).locator('li', { hasText: V.email });
     if (await row.count() !== 1) throw new Error('row not unique');
     await tap(row.locator('button').last());
-    await type(page.getByRole('dialog').locator('input'), V.email);
     const del = page.waitForResponse(r => r.url().includes('/api/admin/users/delete'), { timeout: 15000 }).catch(() => null);
     await tap(page.locator('.admin-danger').last());
     const d = await del; await page.waitForTimeout(1000);

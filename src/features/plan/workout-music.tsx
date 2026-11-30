@@ -1,6 +1,7 @@
 'use client';
+import { Play } from '@/shared/app-icons';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Music2, Pause, Play, VolumeX } from 'lucide-react';
+import { Check, Music2, Pause, VolumeX } from 'lucide-react';
 import { useLanguage } from '@/shared/language';
 import { Modal } from '@/shared/ui';
 import { workoutVoice } from '@/locales/workout-voice';
@@ -16,9 +17,9 @@ export const TRACKS = [
   { id: 'smooth-move', title: 'Smooth Move', mood: 'Funk', src: '/audio/music/smooth-move.mp3' },
 ] as const;
 const KEY = 'mingalar-music', FULL = 0.55, LOW = 0.18;
-let el: HTMLAudioElement | null = null, wanted = false, ducked=false;
+let el: HTMLAudioElement | null = null, wanted = false, ducked=false, introQuiet=false;
 function volume(){try{const n=Number(localStorage.getItem('mingalar-music-volume')??FULL);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):FULL;}catch{return FULL;}}
-function applyVolume(){if(el)el.volume=volume()*(ducked?LOW/FULL:1);}
+function applyVolume(){if(el)el.volume=volume()*(ducked||introQuiet?LOW/FULL:1);}
 const listeners = new Set<() => void>();
 
 export function musicChoice(): string {
@@ -39,9 +40,11 @@ export const music = {
   prime() { const a = load(); if (!a || !track()) return; a.muted = true; void a.play().then(() => { if (!wanted) a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); },
   play() { const a = load(); wanted = true; if (!a || !track()) return; a.muted = false; applyVolume(); void a.play().catch(() => {}); },
   duck(low: boolean) { ducked=low;applyVolume(); },
+  /** Keep the whole preparation quiet, including the gaps between spoken cues. */
+  intro(low: boolean) { introQuiet=low;applyVolume(); },
   volume(value:number){try{localStorage.setItem('mingalar-music-volume',String(Math.max(0,Math.min(1,value))));}catch{/* optional */}applyVolume();listeners.forEach(f=>f());},
   pause() { wanted = false; el?.pause(); },
-  stop() { wanted = false; if (el) { el.pause(); el.currentTime = 0; } },
+  stop() { wanted = false; ducked=false; introQuiet=false; if (el) { el.pause(); el.currentTime = 0; } },
   choose(id: string) { try { localStorage.setItem(KEY, id); } catch { /* optional */ } const playing = wanted; music.stop(); load(id); if (playing) music.play(); listeners.forEach(f => f()); },
 };
 

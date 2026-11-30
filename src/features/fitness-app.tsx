@@ -1,11 +1,14 @@
 'use client';
+import { Dumbbell, ChartNoAxesCombined, Home, UserRound, Droplets, Bell } from '@/shared/app-icons';
 import { track, setAnalyticsSignedIn } from '@/shared/analytics';
+import { usePressFeedback } from '@/shared/use-press-feedback';
+import { PublicBilling } from './billing/public-billing';
 import { warmApp } from '@/shared/warmup';
 import { ThemeToggle } from '@/shared/theme';
 import { BeeTip } from './gamification/bee-tip';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Dumbbell, Activity, BookOpen, CalendarDays, ChartNoAxesCombined, Home, LogOut, MessageCircle, UserRound, ArrowUpRight, Compass, Droplets, Target } from 'lucide-react';
+import { Activity, BookOpen, CalendarDays, LogOut, MessageCircle, ArrowUpRight, Compass, Target } from 'lucide-react';
 import { TargetView } from './target/target-view';
 import { OnboardingStart } from './onboarding/welcome';
 import { useFxOnView } from '@/shared/fx';
@@ -29,6 +32,8 @@ import { ExerciseView } from './exercises/exercise-view';
 import { PlansView } from './workout-planner/plans-view';
 import { SessionView } from './workout-session/session-view';
 import { CoachView } from './ai-coach/coach-view';
+import { LockedPanel, PlanBadge, PlansSheet } from './billing/plans-sheet';
+import { openPlans, useBilling } from './billing/use-billing';
 import { GameView,CompletionCelebration } from './gamification/game-view';
 import { InboxView } from './gamification/inbox-view';
 import { TrainingHub } from './training/training-hub';
@@ -36,10 +41,11 @@ import { ProgressCharts } from './progress/progress-charts';
 import { CreditsView } from './credits-view';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { useGameLanguage } from '@/shared/game-language';
-import { Bell, Award } from 'lucide-react';
+import { Award } from 'lucide-react';
 
-export function FitnessApp() { return <LanguageProvider><Shell/></LanguageProvider>; }
-function Shell() {
+export function FitnessApp({ billingPage = false }: { billingPage?: boolean }) { return <LanguageProvider><Shell billingPage={billingPage}/></LanguageProvider>; }
+function Shell({ billingPage }: { billingPage: boolean }) {
+  usePressFeedback();
   useFxOnView(); // one-shot micro-interactions on cards when they scroll into view
   const gameText=useGameLanguage();const trainText=useTrainingLanguage();
   const [celebration,celebrate]=useState<{awarded:boolean;xp:number;streak?:number}|null>(null);
@@ -50,10 +56,10 @@ function Shell() {
   const notify = useCallback((message: string) => { setNotice(message); setTimeout(() => setNotice(''), 6000); }, []);
   // Ask Better Auth first (200 with null when signed out) so a signed-out visit makes no 401 calls.
   const refresh = useCallback(async () => { try {
-    const session = await fetch('/api/auth/get-session', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const session = await fetch('/api/auth/get-session', { cache: 'no-store', ...(billingPage ? { signal: AbortSignal.timeout(5000) } : {}) }).then(r => r.ok ? r.json() : null).catch(() => null);
     if (!session?.user) { setData(null); setAnalyticsSignedIn(false); return; }
     const result = await api<Bootstrap>('bootstrap'); setData(result); setAnalyticsSignedIn(true);
-  } catch(error) { if(error instanceof Error&&error.message==='UNAUTHORIZED') { setData(null); setAnalyticsSignedIn(false); } } finally { setLoading(false); } }, []);
+  } catch(error) { if(error instanceof Error&&error.message==='UNAUTHORIZED') { setData(null); setAnalyticsSignedIn(false); } } finally { setLoading(false); } }, [billingPage]);
   useEffect(() => { try { if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js'); } catch { /* optional */ } }, []);
   useEffect(() => { if (data) warmApp(); }, [!!data]);
   const go = useCallback((next: View) => {
@@ -92,9 +98,10 @@ function Shell() {
 const navigation = [{id:'home', icon:Home}, {id:'discover', icon:Dumbbell}, {id:'journey', icon:ChartNoAxesCombined}, {id:'me', icon:UserRound}] as const;
 const TAB_OF: Partial<Record<View, View>> = { myplan: 'home', water: 'me', target: 'me', coach: 'home', train: 'discover', exercises: 'discover', plans: 'discover', progress: 'journey', achievements: 'journey', inbox: 'me', profile: 'me', credits: 'me' };
   const language = <button className="language-switch" onClick={() => { const next = locale === 'en' ? 'my-MM' : 'en'; setLocale(next); track({ name: 'language_switched', props: { to: next } }); if (data?.profile) void api('preferences', {locale:next}).catch(() => {}); }} aria-label="Language">{locale === 'en' ? 'မြန်မာ' : 'English'}</button>;
+  const customLocked = useBilling(!!data).locked('custom_workout'); // package benefit (open to all unless the CMS limits it)
   if (loading) return <div className="loading-screen skeleton-shell" aria-busy="true" aria-label={t.loading}><div className="sk-top"><Logo/></div><div className="sk sk-title"/><div className="sk sk-hero"/><div className="sk-row"><div className="sk sk-card"/><div className="sk sk-card"/></div><div className="sk sk-line"/><div className="sk sk-line short"/><div className="sk-tabbar">{[0,1,2,3,4].map(i => <span key={i} className="sk sk-tab"/>)}</div></div>;
-  if (!data) return <><div className="auth-language">{language}<ThemeToggle/></div><AuthView signedIn={refresh}/></>;
-  return <AppContext.Provider value={{data,refresh,go,start,openWorkout,notify,celebrate,newPlan:()=>{go('plans');setPlanner(true);},exerciseId,openExercise:(id:string)=>{track({name:'exercise_opened'});setExerciseId(id);go('exercises');},openCoach:(draft:string)=>{setCoachDraft(draft);go('coach');},coachDraft,clearCoachDraft:()=>setCoachDraft(''),trainPreset,openTrain:(p:TrainPreset)=>{setTrainPreset(p);go('train');},clearTrainPreset:()=>setTrainPreset(null)}}><div className={`app-shell ${(!data.profile?.onboarded || data.profile.intakeVersion !== 1)?'onboarding-mode':''} ${view==='workout'?'focus-mode':''}`}><aside className="sidebar"><Logo/><p className="sidebar-label">{t.subtitle}</p><nav>{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/>{trainText.ux.nav[id]}</button>)}</nav><div className="sidebar-bottom"><button onClick={()=>go('profile')}><UserRound size={19}/>{t.profile}</button><button onClick={async()=>{await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await refresh();}}><LogOut size={19}/>{t.logout}</button></div></aside><div className="main-column"><header className="topbar"><span className="topbar-brand"><Activity size={22}/> Mingalar Fit</span><span className="desktop-greeting">{t.hello}, {data.user.name.split(' ')[0]}</span><div className="topbar-actions"><button className="icon-button" aria-label={gameText.inbox} onClick={()=>go('inbox')}><Bell size={21}/></button>{language}<ThemeToggle/><button className="avatar" aria-label={t.profile} onClick={()=>go('profile')}>{data.user.name.slice(0,1).toUpperCase()}</button></div></header><main className="page-transition">{(!data.profile?.onboarded || data.profile.intakeVersion !== 1)?<OnboardingStart/>:view==='profile'?<ProfileView/>:view==='home'?<HomeView/>:view==='myplan'?<PlanScreen/>:view==='discover'?<DiscoverView/>:view==='water'?<WaterView/>:view==='target'?<TargetView/>:view==='me'?<MeView/>:view==='journey'?<JourneyView/>:view==='train'?<TrainingHub/>:view==='exercises'?<ExerciseView/>:view==='plans'?<PlansView plannerOpen={plannerOpen} closePlanner={()=>setPlanner(false)}/>:view==='workout'?(listMode?<SessionView sessionId={sessionId}/>:<GuidedPlayer sessionId={sessionId} listView={()=>setListMode(true)}/>):view==='coach'?<CoachView/>:view==='achievements'?<GameView screen={view}/>:view==='inbox'?<InboxView/>:view==='credits'?<CreditsView/>:<Overview progress={view==='progress'} data={data} go={go} openWorkout={openWorkout} notify={notify} refresh={refresh}/>}</main></div><nav className="mobile-nav">{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/><span>{trainText.ux.nav[id]}</span></button>)}</nav>{data.profile?.onboarded&&data.profile.intakeVersion===1&&<AiPlanOverlay hold={view==='workout'}/>}{celebration&&<CompletionCelebration reward={celebration} close={()=>celebrate(null)}/>} {notice&&<div className="toast" role="status">{notice}</div>}</div></AppContext.Provider>;
+  if (!data) return <>{!billingPage && <div className="auth-language">{language}<ThemeToggle/></div>}{billingPage ? <PublicBilling signedIn={refresh}/> : <AuthView signedIn={refresh}/>}</>;
+  return <AppContext.Provider value={{data,refresh,go,start,openWorkout,notify,celebrate,newPlan:()=>{go('plans');setPlanner(true);},exerciseId,openExercise:(id:string)=>{track({name:'exercise_opened'});setExerciseId(id);go('exercises');},openCoach:(draft:string)=>{setCoachDraft(draft);go('coach');},coachDraft,clearCoachDraft:()=>setCoachDraft(''),trainPreset,openTrain:(p:TrainPreset)=>{if(customLocked){openPlans('custom_workout');return;}setTrainPreset(p);go('train');},clearTrainPreset:()=>setTrainPreset(null)}}><div className={`app-shell ${billingPage ? 'billing-route' : ''} ${(!data.profile?.onboarded || data.profile.intakeVersion !== 1)?'onboarding-mode':''} ${view==='workout'?'focus-mode':''}`}><aside className="sidebar"><Logo/><p className="sidebar-label">{t.subtitle}</p><nav>{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/>{trainText.ux.nav[id]}</button>)}</nav><div className="sidebar-bottom"><button onClick={()=>go('profile')}><UserRound size={19}/>{t.profile}</button><button onClick={async()=>{await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await refresh();}}><LogOut size={19}/>{t.logout}</button></div></aside><div className="main-column"><header className="topbar"><span className="topbar-brand"><Activity size={22}/> Mingalar Fit</span><span className="desktop-greeting">{t.hello}, {data.user.name.split(' ')[0]}</span><div className="topbar-actions"><PlanBadge/><button className="icon-button" aria-label={gameText.inbox} onClick={()=>go('inbox')}><Bell size={21}/></button>{language}<ThemeToggle/><button className="avatar" aria-label={t.profile} onClick={()=>go('profile')}>{data.user.name.slice(0,1).toUpperCase()}</button></div></header><main className="page-transition">{billingPage ? <PlansSheet/> : (!data.profile?.onboarded || data.profile.intakeVersion !== 1)?<OnboardingStart/>:view==='profile'?<ProfileView/>:view==='home'?<HomeView/>:view==='myplan'?<PlanScreen/>:view==='discover'?<DiscoverView/>:view==='water'?<WaterView/>:view==='target'?<TargetView/>:view==='me'?<MeView/>:view==='journey'?<JourneyView/>:view==='train'?(customLocked?<LockedPanel feature="custom_workout"/>:<TrainingHub/>):view==='exercises'?<ExerciseView/>:view==='plans'?<PlansView plannerOpen={plannerOpen} closePlanner={()=>setPlanner(false)}/>:view==='workout'?(listMode?<SessionView sessionId={sessionId}/>:<GuidedPlayer sessionId={sessionId} listView={()=>setListMode(true)}/>):view==='coach'?<CoachView/>:view==='achievements'?<GameView screen={view}/>:view==='inbox'?<InboxView/>:view==='credits'?<CreditsView/>:<Overview progress={view==='progress'} data={data} go={go} openWorkout={openWorkout} notify={notify} refresh={refresh}/>}</main></div><nav className="mobile-nav">{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/><span>{trainText.ux.nav[id]}</span></button>)}</nav>{!billingPage&&data.profile?.onboarded&&data.profile.intakeVersion===1&&<AiPlanOverlay hold={view==='workout'}/>}{celebration&&<CompletionCelebration reward={celebration} close={()=>celebrate(null)}/>} {notice&&<div className="toast" role="status">{notice}</div>}</div></AppContext.Provider>;
 }
 function Overview({progress,data,go,openWorkout,notify,refresh}:{progress:boolean;data:Bootstrap;go:(v:View)=>void;openWorkout:(id:string)=>void;notify:(s:string)=>void;refresh:()=>Promise<void>}) {
   const {t,locale}=useLanguage(); const [history,setHistory]=useState<Workout[]>([]),[weight,setWeight]=useState(''),[waist,setWaist]=useState('');

@@ -21,13 +21,14 @@ export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
     if (q.has('authError')) {
       if (q.get('error') === 'account_not_linked') { setNotLinked(true); setEmail(true); setRegister(false); try { sessionStorage.setItem('mingalar-link-google', '1'); } catch { /* optional */ } }
       else setError(t.googleError);
-      window.history.replaceState(null, '', '/');
+      window.history.replaceState(null, '', window.location.pathname);
     }
   }, [t.googleError, t.googleNotLinked]);
   async function googleLogin() {
     setBusy(true); setError('');
     try {
-      const result = await authClient.signIn.social({ provider: 'google', callbackURL: '/', errorCallbackURL: '/?authError=1' });
+      const destination = window.location.pathname === '/billing' ? `/billing${window.location.search}` : '/';
+      const result = await authClient.signIn.social({ provider: 'google', callbackURL: destination, errorCallbackURL: `${destination}${destination.includes('?') ? '&' : '?'}authError=1` });
       if (result.error) { setError(t.googleError); setBusy(false); }
     } catch { setError(t.googleError); setBusy(false); }
   }

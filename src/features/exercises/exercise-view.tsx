@@ -1,8 +1,13 @@
 'use client';
+import { Play } from '@/shared/app-icons';
+import { useBilling, openPlans } from '../billing/use-billing';
+import { LockedPanel } from '../billing/plans-sheet';
+import { enabledPlaces } from '@/shared/training-modes';
+import { isPremiumMove } from '@/shared/billing';
 import { availableAt, hasCollectionVideo, isHomeExercise } from '@/shared/exercise-place';
 import { BeeTip } from '../gamification/bee-tip';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, House, Loader2, Play, PlayCircle, Search, Info } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, House, Loader2, Lock, PlayCircle, Search, Info } from 'lucide-react';
 import { dsUi } from '@/locales/ds-ui';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useApp } from '@/shared/app-context';
@@ -23,7 +28,8 @@ import { BeeMessage } from '../gamification/mascot';
 import type { Level } from '@/shared/dose';
 
 export function ExerciseView() {
-  const { notify, exerciseId, openExercise } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
+  const libraryLocked = useBilling().locked('full_library'); // CMS: Premium moves show grey with a lock
+  const { data, notify, exerciseId, openExercise } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true); const [search, setSearch] = useState(''); const [filter, setFilter] = useState('all');
   useEffect(() => { trainingApi<Exercise[]>('exercises').then(setExercises).catch(error => notify(errorText(error, t), true)).finally(() => setLoading(false)); }, []);
@@ -37,11 +43,12 @@ export function ExerciseView() {
     <div className="seg-switch library-tabs" role="tablist">{(['muscles', 'all'] as const).map(x => <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'selected' : ''} onClick={() => setTab(x)}>{x === 'muscles' ? tt.byMuscle : tt.allExercises}</button>)}</div>
     {tab === 'muscles' ? (loading ? <p className="loading-inline">{t.loading}</p> : <MuscleBrowser library={exercises.filter(e=>availableAt(e,location)&&hasCollectionVideo(e))}/>) : <>
     <div className="library-toolbar"><div className="search-box"><Search size={19}/><input aria-label={t.search} placeholder={t.search} value={search} onChange={event => setSearch(event.target.value)}/></div><span className="count-label">{results.length} {t.exercises}</span></div>
-    <div className="seg-switch library-place" role="tablist">{(['all', 'home', 'gym'] as const).map(p => <button key={p} role="tab" aria-selected={place === p} className={place === p ? 'selected' : ''} onClick={() => { setPlace(p); if (p !== 'all') setLocation(p); }}>{p === 'all' ? t.all : tt[p]}</button>)}</div>
+    <div className="seg-switch library-place" role="tablist">{(['all', ...enabledPlaces(data.trainingModes)] as const).map(p => <button key={p} role="tab" aria-selected={place === p} className={place === p ? 'selected' : ''} onClick={() => { setPlace(p); if (p !== 'all') setLocation(p); }}>{p === 'all' ? t.all : tt[p]}</button>)}</div>
     <div className="filter-row">{['all', 'body weight', 'dumbbell', 'barbell', 'bench', 'cable', 'band', 'machine'].map(item => <button key={item} className={`filter ${filter === item ? 'selected' : ''}`} onClick={() => setFilter(item)}>{item === 'all' ? t.all : t.equipmentLabels[item as keyof typeof t.equipmentLabels]}</button>)}</div>
     {loading ? <p className="loading-inline">{t.loading}</p> : <div className="exercise-grid">{results.map(exercise => {
       const primary = exercise.primaryMuscles ?? [];
-      return <button key={exercise.id} className="exercise-card" onClick={() => openExercise(exercise.id)} data-exercise={exercise.canonicalId ?? exercise.id}>
+      const locked = libraryLocked && isPremiumMove(exercise);
+      return <button key={exercise.id} className={`exercise-card ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('full_library') : openExercise(exercise.id)} data-exercise={exercise.canonicalId ?? exercise.id}>{locked && <span className="ds-lock-badge corner" aria-label="Premium"><Lock size={16}/></span>}
         <div className="card-map"><MuscleMap primary={primary} secondary={exercise.secondaryMuscles ?? []} compact/><span className="card-badges">{exercise.videoUrl && <span className="card-badge"><PlayCircle size={13}/>{tt.video}</span>}{isHomeExercise(exercise) && <span className="card-badge"><House size={13}/>{tt.home}</span>}</span></div><div className="exercise-card-body"><span className="overline">{primary.map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m).join(' · ') || exercise.muscles[0]}</span><h3>{localExercise(exercise, locale).name}</h3>
           <div className="card-meta"><span>{exercise.equipment.map(item => t.equipmentLabels[item as keyof typeof t.equipmentLabels] ?? item).join(' · ')}</span><ArrowUpRight size={18}/></div></div></button>;
     })}</div>}
@@ -54,6 +61,7 @@ function ExerciseDetail({ exercise, library }: { exercise: Exercise; library: Ex
   const v = workoutVoice[locale === 'my-MM' ? 'my' : 'en'];
   const [pref] = useLocationPref();
   const [busy, setBusy] = useState<'one' | 'set' | null>(null);
+  const moveLocked = useBilling().locked('full_library') && isPremiumMove(exercise); // CMS Premium move without the full library
   const local = localExercise(exercise, locale);
   const primary = exercise.primaryMuscles ?? [], secondary = exercise.secondaryMuscles ?? [];
   const mapped = primary.some(m => MAPPED_MUSCLES.has(m));
@@ -63,11 +71,11 @@ function ExerciseDetail({ exercise, library }: { exercise: Exercise; library: Ex
   const [previewError,setPreviewError]=useState(false);
   const level=(data.profile?.experience??'beginner') as Level;
   const harder=['beginner','intermediate','advanced'].indexOf(exercise.difficulty)>['beginner','intermediate','advanced'].indexOf(level);
-  useEffect(()=>{let cancelled=false;setPreview(null);setPreviewError(false);
+  useEffect(()=>{let cancelled=false;setPreview(null);setPreviewError(false);if(moveLocked)return;
     trainingApi<GeneratedDay>('quick-plan',{focus:'all',minutes:20,location:place,exerciseId:exercise.id})
       .then(d=>{if(!cancelled)setPreview(d);}).catch(()=>{if(!cancelled){setPreview(suggestWorkout(library,{focus:'all',minutes:20,location:place,level,anchor:exercise}));setPreviewError(true);}});
     return()=>{cancelled=true;};
-  },[exercise.id,place]);
+  },[exercise.id,place,moveLocked]);
   const doseText=(e:Exercise)=>{const i=preview?.items.find(i=>i.id===e.id);return i?`${i.sets} \u00d7 ${i.target} ${i.unit==='seconds'?tt.ux.sec:tt.ux.reps}${i.perSide?` \u00b7 ${tt.perSide}`:''}`:t.loading;};
   const set = (preview?.items??[]).map(i=>library.find(e=>e.id===i.id)).filter((e):e is Exercise=>!!e);
   const minutes = preview?.minutes??0;
@@ -81,6 +89,11 @@ function ExerciseDetail({ exercise, library }: { exercise: Exercise; library: Ex
     catch (e) { notify(trainingErrorText(e, t, tt)); setBusy(null); }
   }
   useEffect(() => { window.scrollTo({ top: 0 }); }, [exercise.id]);
+  if (moveLocked) return <section className="exercise-detail ex-intro locked" data-exercise={exercise.canonicalId ?? exercise.id}>
+    <button className="text-button back-link" onClick={() => openExercise('')}><ArrowLeft size={18}/>{tt.back}</button>
+    <header className="detail-header"><span className="overline">{tt.detailTitle}</span><h1 lang={exercise.translations.some(x => x.locale === locale) ? locale : 'en'}>{local.name}</h1></header>
+    <LockedPanel feature="full_library"/>
+  </section>;
   return <section className="exercise-detail ex-intro" data-exercise={exercise.canonicalId ?? exercise.id}>
     <button className="text-button back-link" onClick={() => openExercise('')}><ArrowLeft size={18}/>{tt.back}</button>
     <header className="detail-header">

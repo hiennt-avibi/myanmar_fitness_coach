@@ -1,6 +1,7 @@
 'use client';
+import { Dumbbell, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Dumbbell, Home, Loader2, Play, Compass, RotateCcw, Lock } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Loader2, Compass, RotateCcw, Lock } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useIntakeLanguage } from '@/shared/intake-language';

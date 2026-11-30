@@ -1,13 +1,16 @@
+import { requireTrainingPlace, modeExerciseFilter } from './training-modes';
 import { activeCatalog } from './catalog';
 import {getPlan} from './plan';
 import {recommendFor,ISOLATION,patternOf} from '@/shared/program';
-import {llmBannerPick} from './banner-llm';
+import {llmBannerPick,bannerPickCached} from './banner-llm';
+import {libraryFilter,refundCredits,requireFeature,reserveCredits} from './billing';
+import {FREE_FOCUS} from '@/shared/billing';
 import {progressionFor} from './progression';
 import {trimToMinutes,minutesFor} from '@/shared/plan';
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
-import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
+import { availableAt, cmsPlaced, hasCollectionVideo } from '@/shared/exercise-place';
 import { suggestedItem, suggestWorkout } from '@/shared/suggest';
 import type { Exercise } from '@/shared/types';
 import { buildWeek, bmiOf, secondsFor, MAX_STEP, type DaySplit } from '@/shared/plan';
@@ -18,24 +21,34 @@ import type { Level } from '@/shared/dose';
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
 export async function previewQuickWorkout(userId: string, raw: unknown) {
   const input = z.object({ focus: z.enum(['all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), minutes: z.union([z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional() }).strict().parse(raw);
+  await requireTrainingPlace(input.location);
   const [profile, measurement, all] = await Promise.all([prisma.fitnessProfile.findUnique({where:{userId}}),
     prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany({ where: activeCatalog })]);
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
+  // Premium moves need the package's full library: an explicit Try is refused, automatic picks leave them out
+  const allowed = await libraryFilter(userId);
+  if (input.exerciseId) { const ex = all.find(e => e.id === input.exerciseId); if (ex && !allowed(ex)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'full_library' }); }
+  // Premium flags (open for everyone while the CMS free mode is on); an explicit "Try" of one exercise stays free
+  if(!input.exerciseId&&!FREE_FOCUS.includes(input.focus))await requireFeature(userId,'workout_groups');
+  if((input.shuffle??0)>0||input.intensity==='light'||input.intensity==='hard')await requireFeature(userId,'workout_options');
   const main=await getPlan(userId,input.location);
   const selectedStep=main.adaptive.todayChoice?.lighter?Math.max(0,main.step-1):main.step;
   const body = readBodyPreferences(profile.bodyPreferences), screening = profile.screening as Record<string,boolean>;
   const factors = {age: profile.birthYear ? new Date().getUTCFullYear()-profile.birthYear : null, goal:profile.goal, weightGoal:profile.weightGoal, activityLevel:profile.activityLevel, screened:Object.values(screening).some(Boolean),fatigue:main.tired};
   const lowImpact = factors.screened || (factors.age ?? 0)>=65;
-  let library = all.map(e=>({...e,equipment:e.equipment as string[],primaryMuscles:e.primaryMuscles as string[],secondaryMuscles:e.secondaryMuscles as string[],tags:e.tags as string[],guidance:e.guidance as {perSide?:boolean;home?:unknown[]}}))
+  const modeAllowed = await modeExerciseFilter();
+  let library = all.filter(allowed).filter(e => modeAllowed({...e,equipment:e.equipment as string[]})).map(e=>({...e,equipment:e.equipment as string[],primaryMuscles:e.primaryMuscles as string[],secondaryMuscles:e.secondaryMuscles as string[],tags:e.tags as string[],guidance:e.guidance as {perSide?:boolean;home?:unknown[]}}))
 ;
   // Free workouts (banners, quick, exercise detail) are open to everyone: no level or profile filter on the server.
   // Only the personal plan keeps its rules; the client shows an AI-coach note for moves above the user's level.
   // No restriction on free workouts: prefer moves for the chosen place with video; if that leaves nothing, use any move.
-  const everything=library;
+  // a place set in the CMS (Home / Gym / both) is respected here too; only untagged seed moves may borrow from the other place.
+  // whole: an exercise the user opened explicitly (Try) is always allowed as the anchor.
+  const whole=library, everything=library.filter(e=>!cmsPlaced(e)||availableAt(e,input.location));
   const inPlace=library.filter(e=>availableAt(e,input.location)&&hasCollectionVideo(e));
   library=inPlace;
   if(input.exerciseId){
-    const base=library.find(e=>e.id===input.exerciseId)??everything.find(e=>e.id===input.exerciseId);
+    const base=library.find(e=>e.id===input.exerciseId)??whole.find(e=>e.id===input.exerciseId);
     if(!base)throw new ApiError(404,'NOT_FOUND');
     if(!library.some(e=>e.id===base.id))library=[base,...library];
     const rec=recommendFor(base,library,input.location,profile.experience as Level);
@@ -62,8 +75,12 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   if(!input.exerciseId&&day){
     const byId=new Map(full.map(e=>[e.id,e]));
     const key=[userId,input.focus,input.location,input.minutes,step,daySeed,[...new Set(avoid)].sort().join(',')].join('|');
-    const pick=await llmBannerPick({userId,key,day:seed,focus:input.focus,location:input.location,want,keep,pool:pool.map(p=>({...p,muscle:byId.get(p.id)?.primaryMuscles[0]??'',compound:!ISOLATION.has(patternOf(byId.get(p.id)??{id:p.id}))}))});
+    // AI arrangement spends its CMS credit cost (0 by default: workouts are free); without credits the rules pick
+    const cached=bannerPickCached(key);
+    const hold=cached?null:await reserveCredits(userId,'workout_pick').catch(()=>undefined);
+    const pick=hold===undefined?null:await llmBannerPick({userId,key,day:seed,focus:input.focus,location:input.location,want,keep,pool:pool.map(p=>({...p,muscles:byId.get(p.id)?.primaryMuscles??[],compound:!ISOLATION.has(patternOf(byId.get(p.id)??{id:p.id}))}))});
     if(pick){const d=build(pick);if(d?.items.length){day=d;picker='llm';}}
+    if(hold&&picker!=='llm')await refundCredits(hold);
   }
   // the plan already trained these muscles today: the intro says these are extra, different moves
   const planMuscles=new Set(planToday.filter(d=>d.done).flatMap(d=>d.items.flatMap(i=>library.find(e=>e.id===i.id)?.primaryMuscles.slice(0,1)??[])));
@@ -77,7 +94,7 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   if (!day?.items.length) {
     // the plan builder found nothing (e.g. gym core/cardio): build the session from suggestions, any place if needed
     const level=profile.experience as Level, focus=input.focus, minutes=input.minutes;
-    const anchor=input.exerciseId?everything.find(e=>e.id===input.exerciseId) as unknown as Exercise|undefined:undefined;
+    const anchor=input.exerciseId?whole.find(e=>e.id===input.exerciseId) as unknown as Exercise|undefined:undefined;
     let s=suggestWorkout(inPlace as unknown as Exercise[],{focus,minutes,location:input.location,level,anchor});
     if(!s.items.length)s=suggestWorkout(everything as unknown as Exercise[],{focus,minutes,location:input.location,level,anchor,anyPlace:true});
     if(!s.items.length)throw new ApiError(422,'NO_EXERCISE_MATCH');

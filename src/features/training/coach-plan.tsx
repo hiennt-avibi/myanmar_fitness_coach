@@ -1,7 +1,8 @@
 'use client';
+import { Droplets } from '@/shared/app-icons';
 import { useEnglishServerVoice } from '@/shared/voice';
 import { useEffect, useRef, useState } from 'react';
-import { Apple, CalendarDays, Droplets, PlayCircle, Square, Volume2 } from 'lucide-react';
+import { Apple, CalendarDays, PlayCircle, Square, Volume2 } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';

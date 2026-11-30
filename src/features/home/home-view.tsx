@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { CalendarCheck, ChevronRight, Clock, Droplet, Dumbbell, Flame, Lock, Play, Plus, Sparkles } from 'lucide-react';
+import { CalendarCheck, Droplet, Dumbbell, Flame, Play } from '@/shared/app-icons';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Clock, Lock, Plus, Sparkles } from 'lucide-react';
 import { useCountUp } from '@/shared/use-count-up';
 import { StatRing } from './stat-ring';
 import { useApp } from '@/shared/app-context';
@@ -16,6 +17,10 @@ import { useTrainingLanguage } from '@/shared/training-language';
 import { WorkoutIntro } from '../plan/workout-intro';
 import { PLAN_POSTER } from '../plan/plan-poster';
 import { getLocation, type Plan } from '../plan/plan-view';
+import { useBilling, openPlans } from '../billing/use-billing';
+import { PremiumTag } from '../billing/plans-sheet';
+import { plansUi } from '@/locales/plans-ui';
+import { FREE_FOCUS } from '@/shared/billing';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
 // Categories live in ./workout-catalog (shared with the Workouts tab).
@@ -24,16 +29,19 @@ import { dsUi } from '@/locales/ds-ui';
 
 export function HomeView() {
   const { data, go, openWorkout } = useApp(); const { t, locale } = useLanguage(); const w = homeToday[locale === 'my-MM' ? 'my' : 'en'];
+  const premium = useBilling(), groupLocked = (focus: string) => premium.locked('workout_groups') && !FREE_FOCUS.includes(focus);
   const [water, setWater] = useState<{ totalMl: number; targetMl: number } | null>(null), [adding, setAdding] = useState(false), [cheer, setCheer] = useState<'water' | 'week' | 'streak' | null>(null);
+  const splashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(splashTimer.current), []);
   useEffect(() => { trainingApi<{ totalMl: number; targetMl: number }>('water').then(setWater).catch(() => {}); }, []);
-  async function addWater() { setAdding(true); try { const before = water; const w2 = await trainingApi<{ totalMl: number; targetMl: number }>('water', { ml: 250 }); setWater(w2); buzz(20); if (before && before.totalMl < before.targetMl && w2.totalMl >= w2.targetMl) setCheer('water'); } catch { /* keeps last value */ } finally { setAdding(false); } }
+  async function addWater() { setAdding(true); try { const before = water; const w2 = await trainingApi<{ totalMl: number; targetMl: number }>('water', { ml: 250 }); setWater(w2); setSplash(true); clearTimeout(splashTimer.current); splashTimer.current = setTimeout(() => setSplash(false), 700); buzz(20); if (before && before.totalMl < before.targetMl && w2.totalMl >= w2.targetMl) setCheer('water'); } catch { /* keeps last value */ } finally { setAdding(false); } }
   // Coach nudges about water when intake is behind the pace for this time of day (Asia/Yangon, 7:00-21:00).
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: data.profile?.timezone ?? 'Asia/Yangon' }).format(new Date()));
   const waterLow = !!water && hour >= 10 && water.totalMl < water.targetMl * Math.min(1, (hour - 7) / 14) * 0.6;
   const waterPct = water ? Math.min(100, Math.round(water.totalMl / Math.max(1, water.targetMl) * 100)) : 0; const tt = useTrainingLanguage(); const u = tt.ux, h = u.home;
   const [selectedWorkout, setSelectedWorkout] = useState<Banner|null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
-  useEffect(() => { trainingApi<Plan>(`plan?location=${getLocation(data.profile?.trainingLocation)}`).then(setPlan).catch(() => {}); }, []);
+  useEffect(() => { trainingApi<Plan>(`plan?location=${getLocation(data.profile?.trainingLocation, data.trainingModes)}`).then(setPlan).catch(() => {}); }, []);
   // Plan known -> prepare its videos in the background (next day first, then the rest of the week).
   useEffect(() => { if (!plan) return; trainingApi<Exercise[]>('exercises').then(lib => { const url = (id: string) => lib.find(e => e.id === id)?.videoUrl; const first = plan.days.find(d => d.day === plan.current); warmVideos([...(first?.items ?? []), ...plan.days.flatMap(d => d.items)].map(i => url(i.id))); }).catch(() => {}); }, [plan]);
   const who = plan?.nickname || data.user.name.split(' ')[0];
@@ -64,6 +72,7 @@ export function HomeView() {
     {plan ? <article className="ds-plan" style={{ backgroundImage: `url(${PLAN_POSTER})` }}>
       <div className="ds-plan-body">
         <small>{u.programs[plan.program].title} · {u.week} {plan.week}</small>
+        {(plan.planMoves || premium.locked('ai_plan')) && <button type="button" className="ds-plan-ai" onClick={() => openPlans('ai_plan')}>{plan.planMoves ? plansUi[locale === 'my-MM' ? 'my' : 'en'].basicPlanTag(plan.planMoves) : plansUi[locale === 'my-MM' ? 'my' : 'en'].features.ai_plan}<PremiumTag/></button>}
         <h2>{next ? `${u.day} ${next.day} · ${title(next.split)}` : u.coachWeekDone}</h2>
         {next && <span className="ds-meta"><Clock size={16} aria-hidden="true"/>{next.minutes} {u.min}<Dumbbell size={16} aria-hidden="true"/>{next.items.length} {u.exercises}</span>}
         <span className="ds-plan-progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.completed} aria-label={`${plan.completed}/${plan.total}`}><i style={{ width: `${plan.total ? plan.completed / plan.total * 100 : 0}%` }}/></span>
@@ -80,16 +89,16 @@ export function HomeView() {
           <StatRing pct={waterPct}><Droplet size={20}/></StatRing>
           <strong>{water ? liters(waterShown) : '–'}<small> / {water ? liters(water.targetMl) : '–'} L</small></strong><small>{w.water}</small>
         </button>
-        <button type="button" className="ds-stat-add" disabled={adding || !water} onClick={() => { setSplash(true); window.setTimeout(() => setSplash(false), 700); void addWater(); }} aria-label={`${w.water} ${w.addGlass}`}><Plus size={16}/>250</button>
+        <button type="button" className="ds-stat-add" disabled={adding || !water} onClick={() => void addWater()} aria-label={`${w.water} ${w.addGlass}`}><Plus size={16}/>250</button>
       </div>
       <button type="button" className={`ds-stat streak ${data.stats.streak > 0 ? 'lit' : ''} ${cheer === 'streak' ? 'pop' : ''}`} onClick={() => go('journey')}><StatRing pct={Math.min(100, data.stats.streak / 7 * 100)}><Flame size={20}/></StatRing><strong>{Math.round(streakShown)}</strong><small>{w.streak}</small></button>
       <button type="button" className="ds-stat week" onClick={() => go('myplan')}><StatRing pct={plan?.total ? plan.completed / plan.total * 100 : 0}><CalendarCheck size={20}/></StatRing><strong>{plan ? `${Math.round(weekShown)}/${plan.total}` : '–'}</strong><small>{w.week}</small></button>
     </div>
 
     <div className="ds-section-head"><h2 className="ds-section-title">{ds.forYou}</h2><button type="button" className="ds-link" onClick={() => go('discover')}>{ds.seeAll}<ChevronRight size={16} aria-hidden="true"/></button></div>
-    <div className="ds-rail">{bannersFor(getLocation(data.profile?.trainingLocation)).slice(0, 5).map(b => <button key={b.key} type="button" className="ds-cat" onClick={() => setSelectedWorkout(b)}>
+    <div className="ds-rail">{bannersFor(getLocation(data.profile?.trainingLocation, data.trainingModes)).slice(0, 5).map(b => <button key={b.key} type="button" className={`ds-cat ${groupLocked(b.focus) ? 'locked' : ''}`} onClick={() => groupLocked(b.focus) ? openPlans('workout_groups') : setSelectedWorkout(b)}>
       <i className="ds-cat-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
-      <span><strong>{h.banners[b.key]}</strong><small>{b.minutes} {u.min}</small></span><b className="ds-cat-go" aria-hidden="true"><Play size={16}/></b></button>)}</div>
+      <span><strong>{h.banners[b.key]}</strong><small>{b.minutes} {u.min}</small>{groupLocked(b.focus) && <PremiumTag/>}</span>{groupLocked(b.focus) ? <b className="ds-cat-go lock" aria-hidden="true"><Lock size={16}/></b> : <b className="ds-cat-go" aria-hidden="true"><Play size={16}/></b>}</button>)}</div>
     {cheerView}
     <span className="sr-only">{t.loading}</span>
   </section>;

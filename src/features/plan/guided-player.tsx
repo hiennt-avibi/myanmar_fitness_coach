@@ -1,11 +1,12 @@
 'use client';
+import { Play } from '@/shared/app-icons';
 import {playbackSource,prefersLightVideo} from '@/shared/video-source';
 import {useActiveClock} from './use-active-clock';
 import {usePlaybackProgress} from './use-playback-progress';
 import {orderedSets} from '@/shared/workout-sequence';
 import {NextVideo} from './next-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, List, Minus, Pause, Play, Plus, SkipForward, X } from 'lucide-react';
+import { Check, List, Minus, Pause, Plus, SkipForward, X } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { actionId, api, localExercise, trainingApi, weightValue } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -33,6 +34,7 @@ const QUIT = ['later', 'looking', 'too_hard', 'too_easy', 'unclear', 'pain', 'ot
 
 export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listView: () => void }) {
   const { data, refresh, notify, go } = useApp(); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
+  const [begun, setBegun] = useState(false);
   const [s, setS] = useState<Workout | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
   const [phase, setPhase] = useState<'ready' | 'work' | 'rest' | 'summary' | 'feedback' | 'result'>('ready');
   const [result, setResult] = useState<{ change: 'up' | 'same' | 'down'; reason: string; pct: number | null; difficulty: string | null } | null>(null);
@@ -80,11 +82,11 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   useEffect(()=>{setMediaGrace(false);if(phase!=='work')return;const id=setTimeout(()=>setMediaGrace(true),3000);return()=>clearTimeout(id);},[phase,cur?.pid,cur?.setIndex]);
   const mediaReady=mediaGrace||!cur?.exercise.videoUrl||([videoFor(cur.exercise),mirroredVideo(videoFor(cur.exercise))].includes(mediaState.url??'')&&mediaState.ready);
   const gymTargetSeconds = estimatedSetSeconds(reps, !!cur?.exercise.guidance?.perSide);
-  const audio = useWorkoutAudio(checkpoint.restored!==undefined && visible && !quit && !paused && ['ready','work','rest','summary'].includes(phase) && (phase!=='work'||mediaReady),open=>{if(open){beforeSettings.current=paused;setPaused(true);}else setPaused(beforeSettings.current);},[cur,next].filter(Boolean).map(x=>x.exercise));
+  const audio = useWorkoutAudio(begun && checkpoint.restored!==undefined && visible && !quit && !paused && ['ready','work','rest','summary'].includes(phase) && (phase!=='work'||mediaReady),open=>{if(open){beforeSettings.current=paused;setPaused(true);}else setPaused(beforeSettings.current);},[cur,next].filter(Boolean).map(x=>x.exercise));
   const spoken=useRef(new Set<string>());
-  const voiceOnce=(event:string,run:()=>void)=>{if(!audio.voice||!visible||quit||paused||checkpoint.restored===undefined||(phase==='ready'&&audio.preparing)||(phase==='work'&&!mediaReady))return;const key=`${sessionId}:${cur?.pid}:${cur?.setIndex}:${phase}:${event}`;if(!spoken.current.has(key)){spoken.current.add(key);run();}};
+  const voiceOnce=(event:string,run:()=>void)=>{if(!begun||!audio.voice||!visible||quit||paused||checkpoint.restored===undefined||(phase==='ready'&&audio.preparing)||(phase==='work'&&!mediaReady))return;const key=`${sessionId}:${cur?.pid}:${cur?.setIndex}:${phase}:${event}`;if(!spoken.current.has(key)){spoken.current.add(key);run();}};
   // Voice script (locales/workout-voice.ts): "<name> starts in … 5 4 3 2 1", "Go" / "Switch sides", last 3 s of a timed set,
-  // "Rest, stretch and relax", then "Get ready, next: <name>" and 3 2 1. Music starts with the first set.
+  // "Rest, stretch and relax", then "Get ready, next: <name>" and 3 2 1. Music stays quiet through preparation and recovery, including gaps between cues.
   // One-sided clips (shared/sides.ts): timed moves run side 1 then side 2 as paired sets with a short switch;
   // rep moves are one set, mirrored halfway through the estimated set time.
   const oneSided = mirrorsSides(cur?.exercise.id);
@@ -92,7 +94,7 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   const switching = !!cur && oneSided && cur.timed && cur.setIndex % 2 === 1;
   const opposite = !!cur && oneSided && (cur.timed ? cur.setIndex % 2 === 1 : secondHalfReps);
   useEffect(() => { if (s && library.length) audio.prefetch([cur,next].filter(Boolean).map(x=>x.exercise)); }, [cur?.exercise.id,next?.exercise.id,audio.server,locale]);
-  useEffect(() => { if (!cur || phase !== 'ready') return; if (count === 10) voiceOnce('starts',()=>audio.cue('starts', cur.exercise)); else if (count > 0 && count <= 5) voiceOnce(`count:${count}`,()=>audio.count(count)); }, [phase,count,!!cur,checkpoint.restored,paused,audio.preparing]);
+  useEffect(() => { if (!cur || phase !== 'ready') return; if (count === 10) voiceOnce('starts',()=>audio.cue('starts', cur.exercise)); else if (count > 0 && count <= 5) voiceOnce(`count:${count}`,()=>audio.count(count)); }, [phase,count,!!cur,checkpoint.restored,paused,audio.preparing,begun]);
   useEffect(() => { if (cur && phase === 'work'&&mediaReady)voiceOnce('go',()=>audio.cue('go')); }, [phase, cur?.pid, cur?.setIndex,mediaReady]);
   useEffect(() => { if (phase === 'work' && cur?.timed && running && timer === Math.floor(cur.target/2) && cur.target>=20)voiceOnce('encourage',()=>audio.cue('encourage')); if (phase === 'work' && cur?.timed && running && timer > 0 && timer <= 3 && cur.target > 6) voiceOnce(`count:${timer}`,()=>audio.count(timer)); }, [timer]);
   useEffect(() => { if (phase !== 'rest' || !cur) return;
@@ -102,7 +104,7 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
     else if (restLeft > 0 && restLeft <= 3) voiceOnce(`count:${restLeft}`,()=>audio.count(restLeft)); }, [phase, restLeft]);
   useEffect(() => { if (phase === 'work' && secondHalfReps) voiceOnce('side-half',()=>audio.cue('side')); }, [secondHalfReps, phase]);
   useEffect(() => { if (phase === 'summary') { audio.cue('complete'); music.stop(); } }, [phase]);
-  useEffect(() => { if (paused || quit || !visible) music.pause(); else if (phase === 'work' || phase === 'rest') music.play(); }, [paused, quit, visible, phase]);
+  useEffect(() => { music.intro(begun && audio.voice && (phase === 'ready' || phase === 'rest' || (phase === 'work' && !mediaReady))); if (!begun || paused || quit || !visible) music.pause(); else if (['ready','work','rest'].includes(phase)) music.play(); }, [begun, paused, quit, visible, phase, audio.voice, mediaReady]);
   useEffect(() => () => music.stop(), []);
   const totalSets = s?.prescriptions?.filter(p => !p.skipped).reduce((n, p) => n + p.sets, 0) ?? 1, doneSets = s?.sets.length ?? 0;
   const nm = (e?: Exercise) => (e ? localExercise(e, locale).name.split('—')[0].trim() : '');
@@ -118,17 +120,17 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
       setTimer(saved.phase==='work'?Math.min(cur.target,saved.remaining):cur.target);setGymElapsed(saved.gymElapsed);setReps(saved.reps);setKg(saved.kg);setRir(saved.rir);setActiveSeconds(saved.activeSeconds);setPaused(true);
     }else if(s?.status==='completed')setPhase('summary');
   },[cur?.pid,cur?.setIndex,checkpoint.restored,s?.status]);
-  useEffect(()=>{if(!restoredOnce.current||!cur||!['ready','work','rest'].includes(phase))return;
+  useEffect(()=>{if(!begun||!restoredOnce.current||!cur||!['ready','work','rest'].includes(phase))return;
     checkpoint.save({prescriptionId:cur.pid,setIndex:cur.setIndex,phase:phase as 'ready'|'work'|'rest',remaining:phase==='ready'?count:phase==='rest'?restLeft:timer,restTotal,gymElapsed,paused:paused||quit||!visible,reps,kg,rir,activeSeconds});
-  },[phase,count,restLeft,timer,gymElapsed,paused,quit,visible,cur?.pid,cur?.setIndex,reps,kg,rir,activeSeconds]);
-  useActiveClock(checkpoint.restored!==undefined&&!paused&&!quit&&visible&&!busy&&['ready','work','rest'].includes(phase)&&(phase!=='ready'||!audio.preparing)&&(phase!=='work'||mediaReady),`elapsed:${sessionId}`,n=>setActiveSeconds(v=>v+n));
+  },[phase,count,restLeft,timer,gymElapsed,paused,quit,visible,cur?.pid,cur?.setIndex,reps,kg,rir,activeSeconds,begun]);
+  useActiveClock(begun && checkpoint.restored!==undefined&&!paused&&!quit&&visible&&!busy&&['ready','work','rest'].includes(phase)&&(phase!=='ready'||!audio.preparing)&&(phase!=='work'||mediaReady),`elapsed:${sessionId}`,n=>setActiveSeconds(v=>v+n));
   // countdown before the first set
-  useEffect(() => { if (checkpoint.restored===undefined || phase !== 'ready' || quit || paused || !visible || !cur || audio.preparing) return; if (count <= 0) { setPhase('work'); return; } const id = setTimeout(() => setCount(c => c - 1), 1000); return () => clearTimeout(id); }, [phase, count, quit, paused, visible, !!cur,checkpoint.restored,audio.preparing]);
+  useEffect(() => { if (!begun || checkpoint.restored===undefined || phase !== 'ready' || quit || paused || !visible || !cur || audio.preparing) return; if (count <= 0) { setPhase('work'); return; } const id = setTimeout(() => setCount(c => c - 1), 1000); return () => clearTimeout(id); }, [phase, count, quit, paused, visible, !!cur,checkpoint.restored,audio.preparing,begun]);
   // rest timer
-  useEffect(() => { if (checkpoint.restored===undefined || phase !== 'rest' || quit || paused || !visible) return; if (restLeft <= 0) { buzz(60); setPhase('work'); return; } const id = setTimeout(() => setRestLeft(r => r - 1), 1000); return () => clearTimeout(id); }, [phase, restLeft, quit, paused, visible,checkpoint.restored]);
+  useEffect(() => { if (!begun || checkpoint.restored===undefined || phase !== 'rest' || quit || paused || !visible) return; if (restLeft <= 0) { buzz(60); setPhase('work'); return; } const id = setTimeout(() => setRestLeft(r => r - 1), 1000); return () => clearTimeout(id); }, [phase, restLeft, quit, paused, visible,checkpoint.restored,begun]);
   // timed sets count down automatically
   // Timers pause while the quit sheet is open (nothing is logged behind the user's back).
-  const clockActive=checkpoint.restored!==undefined&&phase==='work'&&!quit&&!paused&&!busy&&visible&&mediaReady;
+  const clockActive=begun && checkpoint.restored!==undefined&&phase==='work'&&!quit&&!paused&&!busy&&visible&&mediaReady;
   const clockId=`${cur?.pid}:${cur?.setIndex}`;
   useActiveClock(clockActive&&!!cur?.timed&&running&&timer>0,clockId,n=>setTimer(v=>Math.max(0,v-n)));
   useEffect(()=>{if(clockActive&&cur?.timed&&running&&timer<=0)void logSet();},[clockActive,cur?.timed,running,timer]);
@@ -139,7 +141,7 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   useActiveClock(clockActive&&!cur?.timed&&gymElapsed<gymTargetSeconds,clockId,n=>setGymElapsed(v=>Math.min(gymTargetSeconds,v+n)));
   // rep sets advance on their own when the estimated set time is full (the bar is full), like timed sets
   useEffect(()=>{if(clockActive&&cur&&!cur.timed&&gymTargetSeconds>0&&gymElapsed>=gymTargetSeconds&&validLoad)void logSet();},[clockActive,cur?.timed,gymElapsed,gymTargetSeconds]);
-  useEffect(()=>{const video=document.querySelector<HTMLVideoElement>('.player-media video');if(!video)return;if(paused||quit||!visible)video.pause();else void video.play().catch(()=>{});},[paused,quit,visible,phase,cur?.pid,cur?.setIndex]);
+  useEffect(()=>{const video=document.querySelector<HTMLVideoElement>('.player-media video');if(!video)return;if(!begun||paused||quit||!visible)video.pause();else void video.play().catch(()=>{});},[begun,paused,quit,visible,phase,cur?.pid,cur?.setIndex]);
   async function logSet() {
     if (!cur || busyRef.current) return; busyRef.current=true; setBusy(true); setRunning(false);
     const recovery=cur.timed&&switchesSideNext(cur.exercise.id,cur.setIndex,next?.exercise.id)?SIDE_SWITCH_SECONDS:blockRest(cur.rest,cur.setIndex,cur.timed,next?.exercise.id!==cur.exercise.id,!!next&&cur.timed&&Math.floor(next.setIndex/(mirrorsSides(next.exercise.id)?2:1))>Math.floor(cur.setIndex/(mirrorsSides(cur.exercise.id)?2:1)),doneSets/Math.max(1,totalSets-1),DEMANDING_IDS.has(cur.exercise.id)||(cur.weightKg??0)>0||(cur.exercise.tags??[]).includes('jumping'));
@@ -176,7 +178,7 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
     setBusy(true);
     try { await trainingApi(`sessions/${sessionId}/feedback`, { difficulty, pain, technique }); } catch (e) { notify(trainingErrorText(e, t, tt)); setBusy(false); return; }
     // the plan re-evaluates this session: heavier / same / lighter, with the reason
-    try { const p = await trainingApi<{ lastAdapt: { sessionId: string; change: 'up' | 'same' | 'down'; reason: string; pct: number | null; difficulty: string | null } | null }>(`plan?location=${getLocation(data.profile?.trainingLocation)}`);
+    try { const p = await trainingApi<{ lastAdapt: { sessionId: string; change: 'up' | 'same' | 'down'; reason: string; pct: number | null; difficulty: string | null } | null }>(`plan?location=${getLocation(data.profile?.trainingLocation, data.trainingModes)}`);
       if (p.lastAdapt?.sessionId === sessionId) { setResult(p.lastAdapt); setPhase('result'); return; } } catch { /* not a programme session */ }
     setBusy(false); go('home');
   }
@@ -199,28 +201,34 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   const gymRemaining = countdownRemaining(gymTargetSeconds, gymElapsed);
   const validLoad = Number.isInteger(reps)&&reps>=1&&reps<=100&&Number.isFinite(kg)&&kg>=0&&kg<=400;
   const media = (e:Exercise) => hasApprovedVideo(e)
-    ? <video key={sideVideo(e,opposite)} className={opposite&&!mirroredVideo(videoFor(e))?'opposite-side':''} data-side={oneSided?(opposite?'2':'1'):undefined} src={sideVideo(e,opposite)!} poster={e.thumbnailUrl??undefined} autoPlay muted loop playsInline preload="auto" onLoadedData={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onPlaying={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onWaiting={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:false})} onError={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:true})}/>
+    ? <video key={sideVideo(e,opposite)} className={opposite&&!mirroredVideo(videoFor(e))?'opposite-side':''} data-side={oneSided?(opposite?'2':'1'):undefined} src={sideVideo(e,opposite)!} poster={e.thumbnailUrl??undefined} autoPlay={begun} muted loop playsInline preload="auto" onLoadedData={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onPlaying={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onWaiting={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:false})} onError={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:true})}/>
     : <div className="player-poster"><MuscleMap primary={e.primaryMuscles??[]} secondary={e.secondaryMuscles??[]}/></div>;
   async function nextBlock(){ if(!cur||Date.now()-setStartedAt.current<1000)return; /* ignore double taps right after a set starts */if(cur.timed&&timer>=cur.target)await skipExercise();else await logSet(); }
+  const progressRows = s.prescriptions?.filter(p => !p.skipped && !skipped.includes(p.id)) ?? [];
+  const currentExercise = progressRows.findIndex(p => p.id === cur?.pid);
   return <section className={`player minimal-player phase-${phase}`} aria-busy={busy}>
+    <div className="player-exercise-track" role="progressbar" aria-label={u.exercises} aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={doneSets}>{progressRows.map(p => { const done = s.sets.filter(x => x.exerciseId === p.exerciseId).length; return <span key={p.id} className={cur?.pid===p.id?'is-current':''}><i style={{width:`${Math.min(100,done/Math.max(1,p.sets)*100)}%`}}/></span>; })}</div>
     <div className="player-bar">
       <button type="button" className="icon-button" aria-label={u.quit} onClick={()=>setQuit(true)}><X size={26}/></button>
-      <div className="player-progress" style={{marginRight:156}} role="progressbar" aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={doneSets}><i style={{width:`${doneSets/totalSets*100}%`}}/></div>
-      <button type="button" className="icon-button" aria-label={paused?u.resumeTimer:u.pause} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={24}/>:<Pause size={24}/>}</button>
+      <span className="player-exercise-position" aria-label={`${Math.max(1,currentExercise+1)} / ${progressRows.length} ${u.exercises}`}>{Math.max(1,currentExercise+1)} / {progressRows.length}</span>
+      <button type="button" className="icon-button" aria-label={paused?u.resumeTimer:u.pause} disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={24}/>:<Pause size={24}/>}</button>
     </div>
     {audio.controls}
     <NextVideo src={cur&&oneSided&&!cur.timed&&!opposite?mirroredVideo(videoFor(cur.exercise)):next?sideVideo(next.exercise,mirrorsSides(next.exercise.id)&&next.timed&&next.setIndex%2===1):undefined}/>
     {cur && ['ready','work','rest'].includes(phase) && <div className="minimal-stage">
-      <div className="player-media">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
+
       <div className="minimal-caption">
         <span className="player-state">{phase==='ready'?u.getReady:phase==='rest'?(switching?workoutVoice[locale==='my-MM'?'my':'en'].switchSide:`${u.rest} · ${copy.next}`):side || u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))}</span>
         <h2>{nm(cur.exercise)}{phase!=='work'&&side?` · ${side}`:''}</h2>
         <strong key={`${phase}:${phase==='ready'?count:phase==='rest'?restLeft:cur.timed?timer:gymRemaining}`} className={`minimal-count ${phase==='work'?'is-work':''}`} aria-live="off">{phase==='ready'?count:phase==='rest'?restLeft:cur.timed?timer:gymRemaining}<small>s</small></strong>
         {phase==='work'&&!cur.timed&&<><small className="gym-time-hint">{gymRemaining>0?copy.estimatedSet:copy.finishSet}</small><button type="button" className="text-button gym-target" onClick={()=>{setEditLoad(true);setPaused(true);}}>{reps} {u.reps}{perSide?` · ${tt.perSide}`:''} · {kg} {unit}</button></>}
+        </div>
+      <div className="player-media">{media(cur.exercise)}{!begun&&<div className="player-begin"><button type="button" className="button primary" onClick={()=>{music.prime();setPaused(false);setBegun(true);}}><Play size={24}/>{workoutVoice[locale==='my-MM'?'my':'en'].tapToBegin}</button></div>}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
+      <div className="player-footer">
         {/* Progress Next: the fill sweeps left→right as the set's time passes; full = the set ends on its own. Tap = go now. */}
-        {phase==='work'&&<button type="button" className={`player-next progress-next ${paused?'is-paused':''}`} aria-label={cur.timed?u.next:u.doneSet} style={{['--next-p' as string]:`${Math.min(100,Math.max(0,cur.timed?(cur.target-timer)/Math.max(1,cur.target)*100:gymElapsed/Math.max(1,gymTargetSeconds)*100))}%`}} disabled={busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><span className="progress-next-fill" aria-hidden="true"/><span className="progress-next-label">{busy?'…':cur.timed?u.next:u.doneSet}<SkipForward size={24}/></span></button>}
+        {(phase==='ready'||phase==='work')&&<button type="button" className={`player-next progress-next ${paused?'is-paused':''}`} aria-label={cur.timed?u.next:u.doneSet} style={{['--next-p' as string]:`${Math.min(100,Math.max(0,phase==='ready'?(10-count)/10*100:cur.timed?(cur.target-timer)/Math.max(1,cur.target)*100:gymElapsed/Math.max(1,gymTargetSeconds)*100))}%`}} disabled={!begun||phase==='ready'||busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><span className="progress-next-fill" aria-hidden="true"/><span className="progress-next-label">{busy?'…':cur.timed?u.next:u.doneSet}<SkipForward size={24}/></span></button>}
         {/* Gym rests are 45-120 s: a user who is ready can end the rest early (the fill shows the rest already taken). */}
-        {phase==='rest'&&<button type="button" className={`player-next progress-next rest-skip ${paused?'is-paused':''}`} aria-label={u.skipRest} style={{['--next-p' as string]:`${Math.min(100,Math.max(0,(restTotal-restLeft)/Math.max(1,restTotal)*100))}%`}} disabled={paused} onClick={()=>setRestLeft(0)}><span className="progress-next-fill" aria-hidden="true"/><span className="progress-next-label">{u.skipRest}<SkipForward size={24}/></span></button>}
+        {phase==='rest'&&<button type="button" className={`player-next progress-next rest-skip ${paused?'is-paused':''}`} aria-label={u.skipRest} style={{['--next-p' as string]:`${Math.min(100,Math.max(0,(restTotal-restLeft)/Math.max(1,restTotal)*100))}%`}} disabled={!begun||paused} onClick={()=>setRestLeft(0)}><span className="progress-next-fill" aria-hidden="true"/><span className="progress-next-label">{u.skipRest}<SkipForward size={24}/></span></button>}
       </div>
     </div>}
     {editLoad&&<Modal title={tt.weight} close={()=>{setEditLoad(false);setPaused(false);}}><label>{u.reps}<input type="number" min={1} max={100} value={reps} onChange={e=>setReps(Number(e.target.value))}/></label><label>{tt.weight} ({unit})<input type="number" min={0} max={400} step={0.5} value={kg} onChange={e=>setKg(Number(e.target.value))}/></label><label>{tt.rirLabel}<select value={rir??''} onChange={e=>setRir(e.target.value===''?null:Number(e.target.value))}><option value="">{tt.adaptive.unknown}</option>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select></label><button className="button primary" disabled={!Number.isFinite(reps)||reps<1||reps>100||!Number.isFinite(kg)||kg<0||kg>400} onClick={()=>{setEditLoad(false);setPaused(false);}}>{u.doneSet}</button></Modal>}

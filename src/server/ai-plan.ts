@@ -1,4 +1,6 @@
+import { resolveTrainingPlace } from './training-modes';
 import { activeCatalog } from './catalog';
+import { canSpend, libraryFilter, refundCredits, reserveCredits, type CreditHold } from './billing';
 import { prisma } from '@/shared/lib/prisma';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { gatewayConfigured } from './agent';
@@ -25,6 +27,7 @@ const GUIDELINES = `Guidelines (knowledge to weigh, not hard rules):
 - Fit the user's chosen session length and days per week; within about 20% either way is fine. The app times the session itself: timed moves rest 10-45 s (growing with fatigue), so their restAfterSec is only a hint; rep sets (gym lifts) rest their restAfterSec, kept within 45-120 s (heavy compound lifts about 90-120 s, isolation moves about 45-75 s). A rep takes about 3 s. One timed set lasts about workSec + 25 s; one rep set about reps x 3 + restAfterSec. Example: a 45 min gym day is about 6-7 moves x 4 sets; a 20 min home day is about 6 moves x 4 rounds of 40 s.
 - The rationale must describe the plan you actually return (number of moves and real length); never claim a length you did not plan. It is shown to the user: write it for them (goal, structure, why), and never mention catalogue ids, corrections or these instructions.
 - Use each move at most once per day (pick a different warm-up and cool-down move).
+- Vary moves across the week: when the catalogue has other usable moves for the same muscles ("muscles" = worked muscles, main one first; "secondary" = helpers), give each day different moves instead of repeating the same ones; repeat a move on another day only when there is no good alternative. Also swap some moves versus previousWeekPlan while keeping the main lifts the user progresses on.
 - Respect protected areas, low-impact needs (age 65+, health answers) and the user's goal.`;
 
 const intensityOf = (id: string, tags: string[] = []) => DEMANDING_IDS.has(id) || tags.includes('jumping') ? 'hard' : tags.includes('warmup') ? 'light' : 'moderate';
@@ -38,7 +41,7 @@ export function compactCatalog(all: Awaited<ReturnType<typeof prisma.exercise.fi
 }
 
 async function buildInput(userId: string, week: number, location: 'home' | 'gym') {
-  const [p, weight, all, sessions] = await Promise.all([
+  let [p, weight, all, sessions] = await Promise.all([
     prisma.fitnessProfile.findUniqueOrThrow({ where: { userId } }),
     prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }),
     prisma.exercise.findMany({ where: activeCatalog }),
@@ -46,6 +49,7 @@ async function buildInput(userId: string, week: number, location: 'home' | 'gym'
   ]);
   const previous = await prisma.aiMemory.findUnique({ where: { userId_key: { userId, key: planKey(p.program, location, week - 1) } } });
   const body = (p.bodyPreferences ?? {}) as { protectedAreas?: string[]; focusAreas?: string[] };
+  const allowed = await libraryFilter(userId); all = all.filter(allowed); // the AI sees only moves this package may use
   const screening = (p.screening ?? {}) as Record<string, boolean>;
   const user = {
     age: p.birthYear ? new Date().getUTCFullYear() - p.birthYear : null, sex: p.sex, heightCm: p.heightCm, weightKg: weight?.weightKg ?? null,
@@ -146,7 +150,9 @@ export function checkPlan(raw: { rationale?: string; rationaleMy?: string; days?
 }
 
 export async function startPlanJob(userId: string, week: number, location: 'home' | 'gym', kind: 'first' | 'next') {
-  if (!gatewayConfigured() || running.has(userId)) return readJob(userId);
+  location = await resolveTrainingPlace(location);
+  // Package feature + credits: without them the rule plan stays (no LLM job); one plan update costs its credits when done.
+  if (!gatewayConfigured() || running.has(userId) || !await canSpend(userId, 'ai_plan')) return readJob(userId);
   const job: PlanJob = { week, location, status: 'running', progress: 2, stage: 'prepare', startedAt: new Date().toISOString(), kind };
   await writeJob(userId, job); running.add(userId);
   void runJob(userId, job).finally(() => running.delete(userId));
@@ -155,7 +161,9 @@ export async function startPlanJob(userId: string, week: number, location: 'home
 
 async function runJob(userId: string, job: PlanJob) {
   const set = async (patch: Partial<PlanJob>) => { Object.assign(job, patch); await writeJob(userId, job); };
+  let hold: CreditHold = null;
   try {
+    hold = await reserveCredits(userId, 'ai_plan'); // one plan update; returned if the job fails
     const { p, user, catalog, lastWeek, previous } = await buildInput(userId, job.week, job.location);
     const { programSplits } = await import('@/shared/plan');
     const days = programSplits(p.program as 'personal', p.daysPerWeek, job.location).length;
@@ -187,6 +195,8 @@ async function runJob(userId: string, job: PlanJob) {
     await set({ progress: 100, stage: 'done', status: 'done', finishedAt: new Date().toISOString(), seen: false });
   } catch (e) {
     // the rule-based plan stays in use; the user is told the default plan is ready
+    const { logSupport } = await import('./support-log'); await logSupport(userId, 'ai', 'AI_PLAN_FAILED', e instanceof Error ? e.message : 'error');
+    await refundCredits(hold);
     await set({ status: 'failed', stage: 'failed', progress: 100, finishedAt: new Date().toISOString(), seen: false, reason: e instanceof Error ? e.message.slice(0, 60) : 'error' }).catch(() => {});
   } finally { await persistDatabase().catch(() => {}); }
 }

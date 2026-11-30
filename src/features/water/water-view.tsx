@@ -1,6 +1,7 @@
 'use client';
+import { Droplets } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { CupSoda, Droplets, GlassWater, Milk, Undo2 } from 'lucide-react';
+import { CupSoda, GlassWater, Milk, Undo2 } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { buzz } from '@/shared/wake-lock';

@@ -1,4 +1,5 @@
 'use client';
+import { effectivePlace, enabledPlaces } from '@/shared/training-modes';
 import { isHomeExercise } from '@/shared/exercise-place';
 import { useEffect, useState } from 'react';
 import { Building2, House } from 'lucide-react';
@@ -16,7 +17,7 @@ export function useLocationPref(): ['home' | 'gym', (v: 'home' | 'gym') => void]
   const {data} = useApp();
   const [location, set] = useState<'home' | 'gym'>(data.profile?.trainingLocation ?? 'home');
   useEffect(() => { try { const v = localStorage.getItem('mingalar-location'); if (v === 'home' || v === 'gym') set(v); } catch { /* optional */ } }, []);
-  return [location, (v) => { set(v); try { localStorage.setItem('mingalar-location', v); } catch { /* optional */ } }];
+  return [effectivePlace(location, data.trainingModes), (v) => { set(v); try { localStorage.setItem('mingalar-location', v); } catch { /* optional */ } }];
 }
 
 // Home / Gym tabs: where the move fits, location-specific form cues, and a starting dose for the user's level.
@@ -34,7 +35,7 @@ export function ExerciseGuidance({ exercise, library }: { exercise: Exercise; li
   const showLoadTip = doseFor({ tracking: exercise.tracking, equipment: exercise.equipment, tags: exercise.tags }, level).loadTip;
   return <section className="panel exercise-guidance" aria-label={tt.whereTrain}>
     <div className="guidance-head"><h2>{tt.whereTrain}</h2>
-      <div className="seg-switch" role="tablist">{(['home', 'gym'] as const).map(l => <button key={l} role="tab" aria-selected={location === l} className={location === l ? 'selected' : ''} onClick={() => setLocation(l)}>{l === 'home' ? <House size={16}/> : <Building2 size={16}/>}{tt[l]}</button>)}</div></div>
+      <div className="seg-switch" role="tablist">{enabledPlaces(data.trainingModes).map(l => <button key={l} role="tab" aria-selected={location === l} className={location === l ? 'selected' : ''} onClick={() => setLocation(l)}>{l === 'home' ? <House size={16}/> : <Building2 size={16}/>}{tt[l]}</button>)}</div></div>
     {location === 'home' && !homeAvailable(exercise) ? <div className="explain-box"><p>{tt.gymOnly}</p>
       {homeAlternatives.length > 0 && <p>{tt.homeAlternatives}: {homeAlternatives.map((a, i) => <button key={a.id} className="text-button" onClick={() => openExercise(a.id)}>{localExercise(a, locale).name}{i < homeAlternatives.length - 1 ? ',' : ''}</button>)}</p>}</div>
       : <><h3>{location === 'home' ? tt.homeCues : tt.gymCues}</h3><ul className="cue-list">{cues.map((c, i) => <li key={i} lang={locale === 'my-MM' && c.my ? 'my' : 'en'}>{text(c)}</li>)}</ul></>}

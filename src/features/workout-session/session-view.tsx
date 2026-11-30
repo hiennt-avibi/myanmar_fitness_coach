@@ -1,6 +1,7 @@
 'use client';
+import { Play } from '@/shared/app-icons';
 import { useCallback, useEffect, useState, type FormEvent, useRef } from 'react';
-import { Check, CheckCircle2, Clock3, Pause, Play, Plus, Replace, SkipForward, Trash2 } from 'lucide-react';
+import { Check, CheckCircle2, Clock3, Pause, Plus, Replace, SkipForward, Trash2 } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { actionId, api, localExercise, RequestError, trainingApi, weightValue } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';

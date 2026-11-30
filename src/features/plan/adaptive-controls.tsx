@@ -1,6 +1,7 @@
 'use client';
+import { CalendarCheck } from '@/shared/app-icons';
 import { useState } from 'react';
-import { CalendarCheck, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { useApp } from '@/shared/app-context';

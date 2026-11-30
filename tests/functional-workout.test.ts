@@ -44,3 +44,19 @@ test('transitions stay at ten seconds and set/round recovery stays within fiftee
   expect(blockRest(120,2,false,false)).toBe(20);expect(blockRest(590,6,false,true)).toBe(10);
   expect(blockRest(590,6,true,true,true)).toBe(20);
 });
+
+test('free workouts respect the place set in the CMS (home-only never at the gym, gym-only never at home)',async()=>{
+  const id=prefix+'place';await prisma.user.create({data:{id,name:'Disposable',email:id+'@example.test'}});await saveIntake(id,intake);
+  const homeOnly='curated-squat', gymOnly='vid-sumo-squat';
+  const before=await prisma.exercise.findMany({where:{id:{in:[homeOnly,gymOnly]}},select:{id:true,tags:true}});
+  const tag=async(x:string,t:string)=>{const e=before.find(b=>b.id===x)!;await prisma.exercise.update({where:{id:x},data:{tags:[...(e.tags as string[]).filter(v=>!v.startsWith('catalog:')),t]}});};
+  try{
+    await tag(homeOnly,'catalog:home');await tag(gymOnly,'catalog:gym');
+    for(const shuffle of [0,1,2,3]){
+      const gym=await previewQuickWorkout(id,{focus:'legs',location:'gym',minutes:20,shuffle});
+      expect(gym.items.map(i=>i.id)).not.toContain(homeOnly);
+      const home=await previewQuickWorkout(id,{focus:'legs',location:'home',minutes:20,shuffle});
+      expect(home.items.map(i=>i.id)).not.toContain(gymOnly);
+    }
+  }finally{for(const e of before)await prisma.exercise.update({where:{id:e.id},data:{tags:e.tags??[]}});}
+});

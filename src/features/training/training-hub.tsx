@@ -1,10 +1,12 @@
 'use client';
+import { Dumbbell, Play } from '@/shared/app-icons';
 import { WorkoutIntro } from '../plan/workout-intro';
 import {eligibleExercises} from '@/shared/workout-policy';
+import { effectivePlace, enabledPlaces } from '@/shared/training-modes';
 import { availableAt } from '@/shared/exercise-place';
 import { BeeTip } from '../gamification/bee-tip';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Dumbbell, Eye, Play, Plus, Timer, Trash2 } from 'lucide-react';
+import { Eye, Plus, Timer, Trash2 } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, RequestError, trainingApi } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';
@@ -46,8 +48,9 @@ export function TrainingHub() {
   const [mode, setMode] = useState<'plan' | 'free' | 'follow' | 'nutrition'>(trainPreset?.mode ?? 'plan');
   const [preset] = useState<TrainPreset | null>(trainPreset);
   useEffect(() => { if (trainPreset) clearTrainPreset(); }, []);
-  const [location, setLocationState] = useState<Location>(data.profile?.trainingLocation ?? 'home');
+  const [locationState, setLocationState] = useState<Location>(data.profile?.trainingLocation ?? 'home');
   useEffect(() => { try { const saved = localStorage.getItem('mingalar-location'); if (saved === 'gym' || saved === 'home') setLocationState(saved); } catch { /* optional */ } }, []);
+  const location = effectivePlace(locationState === 'gym' ? 'gym' : 'home', data.trainingModes);
   const setLocation = (value: Location) => { setLocationState(value); try { localStorage.setItem('mingalar-location', value); } catch { /* optional */ } };
   const [library, setLibrary] = useState<Exercise[]>([]);
   useEffect(() => { trainingApi<Exercise[]>('exercises').then(setLibrary).catch(error => notify(errorText(error, t), true)); }, []);
@@ -67,7 +70,7 @@ export function TrainingHub() {
       <button role="tab" aria-selected={mode === 'nutrition'} className={mode === 'nutrition' ? 'selected' : ''} onClick={() => setMode('nutrition')}><strong>{tt.nutritionTab}</strong><small>{tt.nutritionTitle}</small></button>
     </div>
     <button type="button" className="text-button my-plans-link" onClick={() => go('plans')}>{tt.myPlans} →</button>
-    <fieldset className="location-switch"><legend>{tt.location}</legend>{(['home', 'gym'] as const).map(l => <button type="button" key={l} aria-pressed={location === l} className={location === l ? 'selected' : ''} onClick={() => setLocation(l)}><strong>{tt[l]}</strong><small>{l === 'home' ? tt.homeHint : tt.gymHint}</small></button>)}</fieldset>
+    <fieldset className="location-switch"><legend>{tt.location}</legend>{enabledPlaces(data.trainingModes).map(l => <button type="button" key={l} aria-pressed={location === l} className={location === l ? 'selected' : ''} onClick={() => setLocation(l)}><strong>{tt[l]}</strong><small>{l === 'home' ? tt.homeHint : tt.gymHint}</small></button>)}</fieldset>
     <div hidden={mode !== 'nutrition'}>{mode === 'nutrition' && <NutritionView/>}</div>
     <div hidden={mode !== 'plan'}>{library.length > 0 && <CoachPlan library={library} location={location}/>}</div>
     <div hidden={mode !== 'free'}><FreeBuilder library={library} name={name} location={location} start={body => start('free', body)} preset={preset?.mode === 'free' ? preset : undefined}/></div>

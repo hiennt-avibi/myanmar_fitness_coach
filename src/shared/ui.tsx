@@ -7,10 +7,22 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 export function Modal({ title, close, children, wide = false }: { title: string; close: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const leaving = useRef<Animation | null>(null);
   const { t } = useLanguage();
-  useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
-  return <dialog ref={ref} aria-label={title} className={`dialog ${wide ? 'wide' : ''}`} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === ref.current) close(); }}>
-    <div className="dialog-heading"><h2>{title}</h2><button className="icon-button" onClick={close} aria-label={t.close}><X size={20}/></button></div>{children}
+  useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => { leaving.current?.cancel(); dialog?.close(); }; }, []);
+  const dismiss = () => {
+    const dialog = ref.current;
+    if (leaving.current) return;
+    if (!dialog?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { close(); return; }
+    const style = getComputedStyle(dialog);
+    leaving.current = dialog.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 12px' }], {
+      duration: parseFloat(style.getPropertyValue('--ds-motion-press')) || 150,
+      easing: style.getPropertyValue('--ds-ease').trim() || 'ease-out', fill: 'forwards',
+    });
+    void leaving.current.finished.then(close).catch(() => {});
+  };
+  return <dialog ref={ref} aria-label={title} className={`dialog ${wide ? 'wide' : ''}`} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === ref.current) dismiss(); }}>
+    <div className="dialog-heading"><h2>{title}</h2><button className="icon-button" onClick={event => event.detail === 0 ? close() : dismiss()} aria-label={t.close}><X size={20}/></button></div>{children}
   </dialog>;
 }
 export function Empty({ title, description, action, onClick }: { title: string; description?: string; action?: string; onClick?: () => void }) {

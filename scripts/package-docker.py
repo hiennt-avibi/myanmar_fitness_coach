@@ -23,7 +23,7 @@ with tarfile.open(archive, 'w:gz', compresslevel=1) as tar:
             continue
         if path.parts[0] in {'docs', 'evidence', '.github', 'output'} or path.name.startswith('.env'):
             continue
-        if any(part in {'.git', 'node_modules', '.next', '.playwright-cli', '__pycache__'} for part in path.parts):
+        if any(part.startswith('.next') or part in {'.git', 'node_modules', '.playwright-cli', '__pycache__'} for part in path.parts):
             continue
         if path.suffix in {'.db', '.tsbuildinfo', '.env', '.pem', '.key', '.ppk'} or '.db-' in path.name:
             continue

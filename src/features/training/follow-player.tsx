@@ -1,6 +1,7 @@
 'use client';
+import { Play } from '@/shared/app-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, LogOut, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { CheckCircle2, LogOut, Pause, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { actionId, api, localExercise, RequestError, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';

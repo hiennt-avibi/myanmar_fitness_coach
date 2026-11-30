@@ -74,7 +74,7 @@ export function useWorkoutAudio(active: boolean, onSettingsChange?:((open:boolea
   };
   const fallback = (kind: Cue | 'count', e?: Exercise, n?: number) => {
     const v = workoutDeviceVoice(window.speechSynthesis?.getVoices() ?? [], lang);
-    if (!v) { setError(true); return; }
+    if (!v) { setError(true); music.duck(false); return; }
     const l = v.lang.toLowerCase().replaceAll('_','-').split('-')[0] === 'my' ? 'my' : 'en';
     const name = e ? localExercise(e, l === 'my' ? 'my-MM' : 'en').name.split('—')[0].trim() : '';
     device(kind === 'count' ? countWords[l][n ?? 0] ?? '' : voiceLine(l, KEY[kind], { name }), v);
@@ -84,6 +84,7 @@ export function useWorkoutAudio(active: boolean, onSettingsChange?:((open:boolea
     stopAll();
     if (!server) { fallback(kind, e, n); return; }
     const id = ++seq.current; window.speechSynthesis?.cancel();
+    music.duck(true);
     const src = await clip(url(kind, e?.id, n));
     if (id !== seq.current || !activeRef.current) return;
     if (!src) { setError(true);fallback(kind, e, n); return; }

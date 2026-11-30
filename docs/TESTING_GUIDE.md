@@ -187,3 +187,131 @@ npm run build
 ```
 
 Browser QA: `node scripts/qa/ui-v2-review.js <playwright-core-directory> <chrome.exe>` on local3218 with a separate `output/ui-review.db`, as documented in the handover. The test-only auth URL must be localhost3000 for existing Google callback expectations. Custom review dist paths are opt-in and ignored; restore generated TypeScript include paths after isolated builds.
+
+## Player and CMS training modes ? 2026-11-28 local
+
+Use an absolute disposable SQLite URL on Windows; an initial relative URL failed before migration and was replaced. Never point these commands at a live database.
+
+```powershell
+python -c "import sqlite3; sqlite3.connect('output/player-modes-unit.db').close()"
+$env:DATABASE_URL='file:D:/workout_fitness/myanmar-fitness-coach/output/player-modes-unit.db'
+$env:LLM_BASE_URL=''
+$env:LLM_API_KEY=''
+$env:LLM_MODEL=''
+npx prisma migrate deploy
+npm run db:seed
+npx tsc --noEmit
+npm test -- --testTimeout=60000
+npm run check:locales
+$env:LOCAL_REVIEW_DIST='.next-player-modes-build'
+$env:PERSISTENCE_MODE='test'
+$env:VOICE_WARMUP='0'
+npm run build
+```
+
+PASS: 27 migrations, seed; TypeScript/locales; 158 tests/42 files; final targeted `npm exec -- vitest run tests/training-modes.test.ts tests/intake.test.ts tests/functional-workout.test.ts tests/training.test.ts --testTimeout=60000` (15/4). Optimized build exit 0; warnings about existing dynamic media tracing and unconfigured disposable build auth defaults. Signed-in runtime checks used a separate migrated/seeded `output/player-modes-browser.db`, local dev on `localhost:3100`, `BETTER_AUTH_URL`/`NEXT_PUBLIC_APP_URL` set to that URL, providers blank, PERSISTENCE_MODE=test, VOICE_WARMUP=0. CMS used disposable local credentials only. No live configuration was changed.
+
+Browser CLI commands verified:
+
+```powershell
+npx --yes --package @playwright/cli playwright-cli -s=player-modes open http://localhost:3100 --browser chrome
+npx --yes --package @playwright/cli playwright-cli -s=player-modes run-code --filename scripts/qa/player-modes-layout.js
+npx --yes --package @playwright/cli playwright-cli -s=player-modes run-code --filename scripts/qa/player-modes-cms.js
+npx --yes --package @playwright/cli playwright-cli -s=player-modes run-code --filename scripts/qa/player-modes-next.js
+```
+
+Scripts were run from their identical temporary filenames under `output/playwright/player-modes/`; saved versions add a localhost-only guard. Layout expects a signed-in disposable account with an active paused guided session and the Today screen; CMS expects its signed-in Home / Gym tab; Next expects a paused work phase. Reuse existing account/session setup patterns in `scripts/qa/regression-2-player.js`, with real providers disabled. Clear this disposable origin's service worker caches after code changes: its cached CSS otherwise hid a corrected grid order during review. PASS 12 layout cases (320/390/1280 ? my-MM/en ? light/dark), pink Next fill increases after resume, CMS both/Home-only/Gym-only saves, both-off disabled, disabled Gym preview HTTP403, old Home profile resolves Gym. Screenshots `output/playwright/player-modes/`. Native phone rendering and production NOT TESTED. Local dev server stopped after review.
+
+Mobile follow-up (owner): countdown is now 32px at the top left, name below, state on the right; pink Next unchanged. PASS real Chrome at 320/390/430 ? 844 and 320?640 (Next bottom 628px, no overflow, 385px video). Screenshots `output/playwright/player-modes/mobile-small-count-*.png`; script `scripts/qa/player-modes-small-count.js`. This final CSS-only adjustment was browser-verified after the successful optimized build.
+
+
+## Tap to begin, quiet introductions, video-ratio simulation (2026-11-28)
+
+PASS: `npx tsc --noEmit`, `npm run check:locales`; `npm exec -- vitest run tests/workout-music.test.ts tests/voice-language.test.ts tests/voice-preparation.test.ts --testTimeout=60000` (6 tests / 3 files); `npm run build` with isolated database/dist settings above, localhost BETTER_AUTH_URL and a disposable build-only auth secret. Build exit 0, existing dynamic catalogue-media tracing warning only. Final Myanmar button text checked as Unicode after build.
+
+Browser app used the earlier disposable `output/player-modes-browser.db` on localhost:3100, providers blank (also TTS_BASE_URL and TTS_EN_BASE_URL), VOICE_WARMUP=0, PERSISTENCE_MODE=test. Existing Playwright CLI commands verified from product directory:
+
+```powershell
+python -m pip install --target output/qa-tools imageio-ffmpeg --quiet
+python scripts/qa/create-player-ratio-fixtures.py
+npx --yes --package @playwright/cli playwright-cli -s=player-intro open http://localhost:3100 --browser chrome
+npx --yes --package @playwright/cli playwright-cli -s=player-intro run-code --filename scripts/qa/player-intro-ratios.js
+npx --yes --package @playwright/cli playwright-cli -s=player-intro run-code --filename scripts/qa/player-rest-audio.js
+```
+
+The ratio script expects the disposable `player-modes-local@example.test` account from the preceding review; replaces only its active test workout. Browser-only TTS interception uses local tone WAV fixtures (no paid inference). PASS: timer/video stopped before Tap to begin; 39 quiet ready volume samples; 16 recovery samples at0.18 then work0.55. Six video cases (5:4/4:5 at320/390/430px) verify actual metadata ratios, contain fit, no overflow, small counter above and pink Next below/on screen. Screenshots `output/playwright/player-intro/`; receipt workspace `evidence/player-intro-ratios.json`. Source media unchanged. Physical-device audio, real TTS quality and production NOT TESTED. Review server stopped.
+
+## Mobile interactions (2026-11-28, local only)
+
+Disposable browser DB/account and localhost:3100 settings from the player review above. Existing Playwright CLI session `ui-effects` is signed in. Verified commands from product directory:
+
+```powershell
+npx --yes --package @playwright/cli playwright-cli -s=ui-effects run-code --filename scripts/qa/ui-interactions.js
+npx --yes --package @playwright/cli playwright-cli -s=ui-effects run-code --filename scripts/qa/ui-interactions-matrix.js
+npx --yes --package @playwright/cli playwright-cli -s=ui-effects run-code --filename scripts/qa/ui-native-touch.js
+```
+
+PASS: press/cancel, saved water confirmation (real disposable write), failed water no celebration (mock503), reduced motion, modal pointer/keyboard dismissal, emulated native touch and horizontal swipe. Matrix: 8 PASS at390/430; four existing header-overflow cases at320 (same width with new CSS removed). Appearance baseline:13 controls/cards unchanged. Final sheen, icon stroke and image/reduced-motion checks are under `output/playwright/ui-effects/`. Build PASS with existing catalogue tracing warnings. Physical low-end devices and production NOT TESTED. Handover `docs/INTERACTION_MOTION.md`.
+
+## Production mobile release 20261128T112209Z
+
+PASS server build/TypeScript,43 test files/locales; Docker worker build and activation receipts under workspace `evidence/mobile-release-deployment.json`. Database backup/integrity/foreign keys and record counts PASS. New Home/Gym migration applied, both modes true. Main/admin HTTPS200.
+
+Verified from workspace root (Playwright path is the installed CLI package dependency):
+
+```powershell
+node scripts/verify-mobile-release.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright
+node scripts/verify-cms-browser.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright "C:/Program Files/Google/Chrome/Application/chrome.exe"
+```
+
+Mobile script uses only the existing owned qa-prod-tester account current session, obtained through private SSH in memory; does not persist/log credentials. PASS four390px language/theme layouts, icon strokes, sheen, photo scale, reduced motion, tab navigation, no page errors/overflow. CMS PASS four layouts390/1440 light/dark and editor open/cancel, no records created. Results product `output/playwright/{mobile-release,cms-production}/`. Physical low-end hardware not tested.
+
+## Original SVG icon release20261128T113621Z
+
+PASS `npx tsc --noEmit` locally. Local Next dev/browser attempt failed from memory exhaustion; stopped only its process. Server verification PASS optimized build/TypeScript,160 tests/43 files and locale contracts. Original glyph gallery rendered with React static markup and browser-screenshot, visually inspected (`output/playwright/icon-review/before-after.png`). Production command from workspace root:
+
+```powershell
+node scripts/verify-icon-release.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright
+```
+
+PASS owned QA signed-in Today390px English/Myanmar light/dark, SVG geometry/stroke and press inner-flame response, reduced-motion detail transitions off, photo response, four-tab navigation. Responsive checks320/390/1280 Myanmar dark:20 custom SVG instances,4 nav icons, no overflow in this QA account. No page errors/new test records/paid provider calls. Results/screenshots `output/playwright/icon-release/`; release/backup/integrity receipts workspace `evidence/icon-release-{deployment,before,live}.json`. Physical-device feel and low-end CPU/memory profiling NOT TESTED. Local CLI script `scripts/qa/icon-review.js` is provided but NOT PASSED locally.
+
+## Full-page billing2026-11-30 (local)
+
+PASS `npx tsc --noEmit`; disposable browser DB `output/player-modes-browser.db`, localhost3100, LOCAL_REVIEW_DIST=.next-ui-billing, PERSISTENCE_MODE=test, LLM/TTS provider env blank, VOICE_WARMUP=0. No production calls.
+
+```powershell
+node scripts/qa/billing-route-review.cjs
+node scripts/qa/billing-purchase-review.cjs
+```
+
+Scripts use the existing disposable player-modes-local account and existing installed Playwright path in the script. Route review PASS anonymous auth, signed-in full page, independent package/top-up selections, both confirmation panels,12 layouts320/390/1280 ? en/my-MM ? light/dark, no overflow/page errors. Purchase review PASS actual local demo top-up, subscription, then home-sheet top-up; celebration close restores choices. No real payments. Screenshots `output/playwright/billing-route/`. Google provider/MyID/phone verification and production NOT TESTED. Shared single-item endpoint unchanged. No deployment.
+
+Owner correction follow-up: `node scripts/qa/billing-route-review.cjs` PASS home badge -> `/billing`, no sheet mounted, independent selections, both confirmation panels and12 responsive layouts with0 page errors. Updated purchase harness follows home -> `/billing` rather than the removed sheet; purchase writes were already verified in the preceding review, not rerun for this navigation-only correction. Google provider roundtrip NOT TESTED.
+
+## Billing production release20261130T035636Z
+
+PASS server build/TypeScript,160 tests/43 files, locales, web/scheduler health. Browser from workspace root:
+
+```powershell
+node scripts/verify-billing-release.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright
+```
+
+Existing owned QA session loaded privately in memory through SSH; no tokens logged or persisted. PASS anonymous `/billing` existing auth, signed-in page,12 layouts320/390/1280 ? English/Myanmar ? light/dark, independent package/top-up choices, both confirmation panels, home badge navigates `/billing` with no sheet, no page errors. No production purchases/new records; local purchase checks above cover demo writes. Screenshots visually reviewed; results `output/playwright/billing-release/results.json`. Release/backup/preservation receipts workspace `evidence/billing-release-{deployment,before,live}.json`. Google provider roundtrip, MyID auto-login, SMS verification and real payments NOT TESTED. No changes to private production config.
+
+## Billing toggle/total local follow-up
+
+PASS `npx tsc --noEmit`, `npm run check:locales`, `node scripts/qa/billing-total-review.cjs` on existing disposable DB/account and localhost3100 settings above. Browser checks press/unpress credit, clearing subscription, calculated totals for subscription/both/none/credit-only;12 layouts320/390/1280 ? en/my-MM ? light/dark,0 page errors/overflow. Screenshots `output/playwright/billing-total/`. No purchase writes in this test; successful-purchase selection clearing source-inspected only. Production not tested/deployed for this follow-up.
+
+## CMS price edit regression/deploy20261130T042309Z
+
+PASS local `npm exec -- vitest run tests/billing-cms-edit.test.ts` using DATABASE_URL=file:D:/workout_fitness/myanmar-fitness-coach/output/player-modes-unit.db, PERSISTENCE_MODE=test; `npx tsc --noEmit`. Test reproduces strict-schema rejection of original read model then saves/reloads changed price and credits through projection. Own disposable record cleaned up.
+
+Server PASS build/TypeScript,161 tests/44 files/locales; healthy web/scheduler. Production commands from workspace root:
+
+```powershell
+node scripts/verify-cms-price-save.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright
+node scripts/verify-billing-release.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright
+```
+
+CMS private credentials loaded without logging. Saves one existing top-up with its unchanged current price through real UI; POST200, no read-only metadata in payload, reload/price/count/no-page-errors PASS. Initial harness timeout was a nonexistent explicit submit selector, corrected to button label; app change not needed. Actual changed-price persistence verified in disposable regression, no production price changed. Billing read-only PASS12 responsive language/theme layouts, credit second-tap deselection, selected-price sum, independent confirmations, home -> full-page route. Evidence `output/playwright/{cms-price-save,billing-release}/results.json`, workspace `evidence/cms-price-{before,deployment}.json`. Real payments/MyID/SMS and physical devices NOT TESTED.

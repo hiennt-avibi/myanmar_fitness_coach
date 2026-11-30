@@ -1,4 +1,6 @@
+import { requireTrainingPlace, resolveTrainingPlace, requireModeExercises } from './training-modes';
 import { activeCatalog } from './catalog';
+import { libraryFilter, planMovesFor } from './billing';
 import { mirrorsSides } from '@/shared/sides';
 import { civilDay } from './streak';
 import { isAdminUser } from './admin-auth';
@@ -22,8 +24,10 @@ const TOLERANCE_MS = 1000, MIN_REP_PHASE_MS = 3000, MS_PER_LOGGED_REP = 1000;
 export async function previewRoutine(userId: string, raw: unknown) {
   const input = sequenceInput.parse(raw), profile = await prisma.fitnessProfile.findUnique({ where: { userId } });
   if (!profile?.onboarded) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
+  if (input.location === 'any') input.location = await resolveTrainingPlace(profile.trainingLocation === 'gym' ? 'gym' : 'home');
+  await requireTrainingPlace(input.location);
   // Location is the user's explicit statement of what is available right now (e.g. at the gym today).
-  const allowed = new Set([...(profile.equipment as string[]), 'body weight', ...(input.location === 'any' ? [] : LOCATION_EQUIPMENT[input.location])]);
+  const allowed = new Set([...(profile.equipment as string[]), 'body weight', ...LOCATION_EQUIPMENT[input.location]]);
   const missing = input.equipment.filter(e => !allowed.has(e));
   if (missing.length) throw new ApiError(400, 'EQUIPMENT_UNAVAILABLE', { missing });
   // Never generate above the user's stated experience level.
@@ -46,11 +50,17 @@ export async function createTraining(userId: string, mode: 'free' | 'follow', ra
   const rows = input?.exercises ?? Object.values(routine!.phases.filter(p => p.kind === 'exercise').reduce((all, p) => {
     const key = p.exerciseId!; all[key] ??= { exerciseId: key, sets: 0, reps: p.reps || 1, restSeconds: routine!.settings.restSeconds, targetKg: 0 }; all[key].sets++; return all;
   }, {} as Record<string, { exerciseId: string; sets: number; reps: number; restSeconds: number; targetKg: number }>));
+  await requireModeExercises(rows.map(r => r.exerciseId));
   const profile=await prisma.fitnessProfile.findUnique({where:{userId}});
-  const location=input?.location??(profile?.intakeVersion===1?(profile.trainingLocation==='gym'?'gym':'home'):null);
+  const requested = input?.location ?? (mode === 'follow' ? sequenceInput.parse(raw).location : undefined);
+  const location = requested === 'home' || requested === 'gym' ? requested : profile?.intakeVersion===1 ? await resolveTrainingPlace(profile.trainingLocation==='gym'?'gym':'home') : null;
+  if (location) await requireTrainingPlace(location);
   // timed one-sided clips (bird dog, heel digs…) alternate sides, so it needs an even number of sets (player integrity, not a restriction)
   if(input&&rows.some(r=>mirrorsSides(r.exerciseId)&&(r as {timed?:boolean}).timed&&r.sets%2!==0))throw new ApiError(400,'INVALID_SET');
+  // Premium moves (CMS) need the package's full library in every session; nothing else limits free workouts.
+  if(input){const allowedMove=await libraryFilter(userId);if(!(await prisma.exercise.findMany({where:{id:{in:rows.map(r=>r.exerciseId)}},select:{tags:true}})).every(allowedMove))throw new ApiError(403,'PREMIUM_REQUIRED',{feature:'full_library'});}
   // Free workouts are fully open (any move, any place); only plan sessions are checked.
+  if (input && input.program) { const limit = await planMovesFor(userId); if (limit > 0 && new Set(rows.map(r => r.exerciseId)).size > limit) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'plan' }); }
   if (input && location && input.program) {
     const allowedRows=await prisma.exercise.findMany({where:{id:{in:rows.map(r=>r.exerciseId)}}});
     // Plan days may include over-level moves (the coach warns instead of blocking), so only place + video are checked.

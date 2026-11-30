@@ -1,6 +1,7 @@
 'use client';
+import { Bell } from '@/shared/app-icons';
 import { useEffect,useState,type FormEvent } from 'react';
-import { Bell,Check,Shield,CalendarDays,Trophy } from 'lucide-react';
+import { Check, Shield, CalendarDays, Trophy } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
 import { useGameLanguage } from '@/shared/game-language';

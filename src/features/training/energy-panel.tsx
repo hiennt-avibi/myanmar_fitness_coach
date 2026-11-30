@@ -1,6 +1,7 @@
 'use client';
+import { Flame } from '@/shared/app-icons';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Flame, Plus, Trash2, Utensils } from 'lucide-react';
+import { Plus, Trash2, Utensils } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';

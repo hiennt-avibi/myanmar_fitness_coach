@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { prisma } from '../src/shared/lib/prisma';
-import { activeCatalog, archiveCatalogVideo, createCatalogExercise, saveCatalogVideo, saveTrainer } from '../src/server/catalog';
+import { activeCatalog, archiveCatalogVideo, saveCatalogExercise, deleteCatalogVideo, saveCatalogVideo, saveTrainer } from '../src/server/catalog';
 import { createPlan, exerciseList, startSession } from '../src/server/services';
 import { compactCatalog } from '../src/server/ai-plan';
 import { availableAt, hasCollectionVideo } from '../src/shared/exercise-place';
@@ -14,8 +14,8 @@ import { createTraining } from '../src/server/training';
 
 const exercises: string[] = [], trainers: string[] = [];
 let directory: string;
-const metadata = { name: 'Local catalog review', instructions: 'Keep movement controlled.', primaryMuscles: ['chest'], equipment: ['body weight'], difficulty: 'beginner', tracking: 'timed', location: 'home' };
-async function exercise() { const row = await createCatalogExercise(metadata); exercises.push(row.id); return row; }
+const metadata = { name: 'Local catalog review', primaryMuscles: ['chest'], equipment: ['body weight'], places: ['home'] };
+async function exercise() { const row = await saveCatalogExercise(metadata); exercises.push(row.id); return row; }
 const video = (exerciseId: string, extra = {}) => ({ exerciseId, title: 'Review video', url: '/media/video/vid-arm-circles.mp4', status: 'published', rightsConfirmed: true, ...extra });
 beforeAll(async () => {
   await mkdir(path.resolve('output'), { recursive: true });
@@ -99,7 +99,7 @@ test('catalog metadata and URLs reject unsupported fields and protocols', async 
   const e = await exercise();
   await expect(saveCatalogVideo(video(e.id, { url: 'javascript:alert(1)' }))).rejects.toThrow();
   await expect(saveCatalogVideo(video(e.id, { exerciseId: 'unknown' }))).rejects.toMatchObject({ code: 'UNKNOWN_EXERCISE' });
-  await expect(createCatalogExercise({ ...metadata, equipment: ['barbell'] })).rejects.toMatchObject({ code: 'HOME_BODYWEIGHT_ONLY' });
+  await expect(saveCatalogExercise({ ...metadata, equipment: ['barbell'] })).rejects.toMatchObject({ code: 'HOME_EQUIPMENT_ONLY' });
 });
 
 test('release seed preserves a CMS-managed published recording', async () => {
@@ -112,7 +112,7 @@ test('release seed preserves a CMS-managed published recording', async () => {
     await prisma.catalogVideo.delete({ where: { id: clip.id } });
     await prisma.exercise.update({ where: { id: original.id }, data: { cmsManaged: original.cmsManaged, videoUrl: original.videoUrl, thumbnailUrl: original.thumbnailUrl, mediaType: original.mediaType, mediaStatus: original.mediaStatus, mediaSource: original.mediaSource, mediaLicenseStatus: original.mediaLicenseStatus } });
   }
-});
+}, 60000); // runs the full seed in a child process (its own 60 s limit); the 5 s default is too short on slower hosts
 
 test('an archived recording cannot start through an older saved plan; its references remain intact', async () => {
   const e = await exercise(), clip = await saveCatalogVideo(video(e.id)), userId = `catalog-session-${Date.now()}`;
@@ -123,4 +123,51 @@ test('an archived recording cannot start through an older saved plan; its refere
     await expect(startSession(userId, plan.days[0].id)).rejects.toMatchObject({ code: 'UNKNOWN_EXERCISE' });
     expect(await prisma.planExercise.count({ where: { exerciseId: e.id } })).toBe(1);
   } finally { await prisma.user.delete({ where: { id: userId } }); }
+});
+
+test('muscles set in the video editor update the exercise; delete is permanent, falls back and removes the unused upload', async () => {
+  const e = await exercise();
+  await saveCatalogVideo(video(e.id, { primaryMuscles: ['triceps', 'chest', 'triceps'] }));
+  expect((await prisma.exercise.findUniqueOrThrow({ where: { id: e.id } })).primaryMuscles).toEqual(['triceps', 'chest']);
+  await expect(saveCatalogVideo(video(e.id, { primaryMuscles: ['wings'] }))).rejects.toThrow();
+  await expect(saveCatalogVideo(video(e.id, { primaryMuscles: [] }))).rejects.toThrow();
+
+  const bytes = Buffer.alloc(64); bytes.write('ftyp', 4);
+  const up = await uploadMedia(new Request('http://localhost/api/admin/media/upload', { method: 'POST', headers: { 'content-type': 'video/mp4' }, body: bytes }));
+  const older = await saveCatalogVideo(video(e.id));
+  const newest = await saveCatalogVideo(video(e.id, { url: up.url }));
+  expect((await prisma.exercise.findUniqueOrThrow({ where: { id: e.id } })).videoUrl).toBe(up.url);
+  await expect(deleteCatalogVideo({ id: newest.id })).rejects.toThrow();
+  await deleteCatalogVideo({ id: newest.id, confirm: true });
+  expect(await prisma.catalogVideo.count({ where: { id: newest.id } })).toBe(0);
+  expect((await prisma.exercise.findUniqueOrThrow({ where: { id: e.id } })).videoUrl).toBe(older.url);
+  expect(await readdir(directory)).not.toContain(up.url.split('/').pop());
+  await expect(deleteCatalogVideo({ id: newest.id, confirm: true })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+});
+
+const at = (e: { id: string; equipment: unknown; tags: unknown }, l: 'home' | 'gym') => availableAt({ id: e.id, equipment: e.equipment as string[], tags: e.tags }, l);
+test('CMS place checklist: home, gym or both; home allows band/dumbbell; editing a seed move keeps other tags and survives seeds', async () => {
+  const both = await saveCatalogExercise({ ...metadata, places: ['home', 'gym'] }); exercises.push(both.id);
+  expect(at(both, 'home')).toBe(true); expect(at(both, 'gym')).toBe(true);
+  const bells = await saveCatalogExercise({ ...metadata, equipment: ['dumbbell', 'band'] }); exercises.push(bells.id);
+  expect(at(bells, 'home')).toBe(true); expect(at(bells, 'gym')).toBe(false);
+  await expect(saveCatalogExercise({ ...metadata, places: [] })).rejects.toThrow();
+  await expect(saveCatalogExercise({ ...metadata, places: ['home', 'gym'], equipment: ['machine'] })).rejects.toMatchObject({ code: 'HOME_EQUIPMENT_ONLY' });
+
+  const original = await prisma.exercise.findUniqueOrThrow({ where: { id: 'curated-squat' } });
+  try {
+    const edited = await saveCatalogExercise({ ...metadata, id: original.id, name: original.name, places: ['home', 'gym'], primaryMuscles: ['quadriceps', 'gluteal'] });
+    expect(edited.cmsManaged).toBe(true); expect(edited.instructions).toBe(original.instructions);
+    expect(edited.tags).toEqual(expect.arrayContaining(['catalog:home', 'catalog:gym', ...(original.tags as string[]).filter(t => !t.startsWith('catalog:'))]));
+    expect(edited).toMatchObject({ difficulty: original.difficulty, tracking: original.tracking });
+    const flagged = await saveCatalogExercise({ ...metadata, id: original.id, name: original.name, places: ['home'], primaryMuscles: ['quadriceps'], tags: ['jumping', 'cardio'] });
+    expect(flagged.tags).toEqual(expect.arrayContaining(['jumping', 'cardio', ...(original.tags as string[]).filter(t => !t.startsWith('catalog:'))]));
+    const cleared = await saveCatalogExercise({ ...metadata, id: original.id, name: original.name, places: ['home'], primaryMuscles: ['quadriceps'], tags: [] });
+    expect(cleared.tags).not.toContain('cardio'); expect(cleared.tags).toEqual(expect.arrayContaining((original.tags as string[]).filter(t => !t.startsWith('catalog:') && t !== 'jumping' && t !== 'cardio')));
+    await expect(saveCatalogExercise({ ...metadata, tags: ['knee-loaded'] })).rejects.toThrow();
+    expect(at(edited, 'gym')).toBe(true);
+    await expect(saveCatalogExercise({ ...metadata, id: 'no-such-move' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  } finally {
+    await prisma.exercise.update({ where: { id: original.id }, data: { name: original.name, instructions: original.instructions, muscles: original.muscles ?? [], primaryMuscles: original.primaryMuscles ?? [], equipment: original.equipment ?? [], difficulty: original.difficulty, tracking: original.tracking, tags: original.tags ?? [], guidance: original.guidance ?? {}, cmsManaged: original.cmsManaged } });
+  }
 });

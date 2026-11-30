@@ -1,5 +1,6 @@
 'use client';
-import { Apple, ChevronDown, Clock3, Droplets, Lightbulb, Pill, ShieldAlert, UtensilsCrossed } from 'lucide-react';
+import { Droplets } from '@/shared/app-icons';
+import { Apple, ChevronDown, Clock3, Lightbulb, Pill, ShieldAlert, UtensilsCrossed } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { fill, useTrainingLanguage } from '@/shared/training-language';
 import { NUTRITION_EVIDENCE, nutritionGuidance, type Goal } from '@/shared/program';

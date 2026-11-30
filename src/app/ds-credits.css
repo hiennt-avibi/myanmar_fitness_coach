@@ -1,0 +1,62 @@
+/* ---- Credits (Mytel proposal model): badge count, wallet, per-package matrix, credit packs, cost line, CMS ---- */
+.ds-plan-badge-credits{display:inline-flex;align-items:center;gap:2px;margin-left:2px;padding:2px 7px;border-radius:999px;background:var(--ds-primary-soft);color:var(--ds-primary);font:700 12px/1.3 var(--ds-font);font-variant-numeric:tabular-nums}
+.ds-plan-badge.premium .ds-plan-badge-credits{background:var(--ds-surface)}
+.ds-plan-badge-credits svg{fill:currentColor}
+.ds-plans-current .ds-plans-wallet{margin-left:auto;text-align:right}
+.ds-plans-wallet strong{display:inline-flex;align-items:center;gap:4px;font:700 20px/1.2 var(--ds-head);color:var(--ds-primary);font-variant-numeric:tabular-nums}
+.ds-plans-wallet strong svg{fill:currentColor}
+.ds-wallet-split{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:8px 0 0;padding:0}
+.ds-wallet-split li{padding:4px 10px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-muted)}
+.ds-wallet-split small{font:500 12.5px/1.4 var(--ds-font)}
+.ds-matrix-wrap{border:1px solid var(--ds-line);border-radius:var(--ds-r-lg);overflow:hidden}
+.ds-matrix{width:100%;border-collapse:collapse;table-layout:fixed;font:400 13.5px/1.45 var(--ds-font)}
+.ds-matrix th,.ds-matrix td{padding:9px 6px;border-top:1px solid var(--ds-line);text-align:center;vertical-align:middle}
+.ds-matrix thead th{border-top:0;background:var(--ds-surface-2);color:var(--ds-muted);font:600 12px/1.35 var(--ds-font)}
+.ds-matrix thead th.rec{color:var(--ds-primary)}
+.ds-matrix th:first-child{width:42%;padding-left:12px;text-align:left;font-weight:500;color:var(--ds-ink)}
+.ds-matrix tbody th{font:500 13px/1.45 var(--ds-font)}
+.ds-matrix td b{display:block;font:700 15px/1.2 var(--ds-head);color:var(--ds-ink);font-variant-numeric:tabular-nums}
+.ds-matrix td small{display:block;color:var(--ds-muted);font:400 10.5px/1.3 var(--ds-font)}
+.ds-matrix-credits{background:var(--ds-primary-soft)}
+.ds-matrix tr.focus{background:var(--ds-primary-soft)}
+.ds-matrix .yes{display:block;color:var(--ds-success);margin:auto}
+.ds-matrix .no{display:block;color:var(--ds-muted);opacity:.45;margin:auto}
+.ds-matrix-always th{color:var(--ds-muted)!important;font-size:12px!important}
+.ds-plans-rule{display:flex;gap:6px;align-items:flex-start;margin:10px 2px 0;color:var(--ds-muted);font:400 12.5px/1.55 var(--ds-font)}
+.ds-plans-rule svg{flex:none;margin-top:2px;color:var(--ds-primary)}
+.ds-plans-hint{margin:-4px 0 8px;color:var(--ds-muted);font:400 13px/1.5 var(--ds-font)}
+.ds-pkg-credits{display:inline-flex;align-items:center;gap:3px;color:var(--ds-primary)!important;font-weight:600!important}
+.ds-pkg-credits svg{fill:currentColor}
+.ds-topups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ds-topup{display:grid;gap:2px;justify-items:center;min-height:64px;padding:10px 6px;border:1.5px solid var(--ds-line);border-radius:var(--ds-r-md);background:var(--ds-surface);color:var(--ds-ink);cursor:pointer;transition:border-color var(--ds-motion-press) var(--ds-ease),background-color var(--ds-motion-press) var(--ds-ease)}
+.ds-topup b{display:inline-flex;align-items:center;gap:3px;font:700 16px/1.3 var(--ds-head);font-variant-numeric:tabular-nums}
+.ds-topup b svg{color:var(--ds-primary);fill:currentColor}
+.ds-topup span{color:var(--ds-muted);font:500 12.5px/1.3 var(--ds-font);font-variant-numeric:tabular-nums}
+.ds-topup.on{border-color:var(--ds-primary);background:var(--ds-primary-soft)}
+.ds-topup:focus-visible{outline:3px solid color-mix(in srgb,var(--ds-primary) 45%,transparent);outline-offset:2px}
+.ds-credit-cost{display:flex;align-items:center;gap:5px;margin:6px 2px;color:var(--ds-muted);font:500 12.5px/1.4 var(--ds-font);font-variant-numeric:tabular-nums}
+.ds-credit-cost svg{color:var(--ds-primary);fill:currentColor}
+:lang(my) .ds-matrix,:lang(my) .ds-matrix tbody th{line-height:1.7}
+@media(max-width:380px){.ds-matrix th:first-child{width:38%}.ds-matrix{font-size:12.5px}}
+@media(prefers-reduced-motion:no-preference){.ds-matrix tbody tr{animation:ds-rise var(--ds-motion-content) var(--ds-ease) both;animation-delay:calc(var(--i,0) * 35ms)}}
+@media(prefers-reduced-motion:reduce){.ds-matrix tbody tr,.ds-topup{animation:none!important;transition:none}}
+
+/* CMS: credit costs, feature chips, wallet modal */
+.ds-cost{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--ds-font);color:var(--ds-muted)}
+.ds-cost svg{color:var(--ds-primary);fill:currentColor}
+.ds-cost input{width:76px;min-height:44px;padding:0 10px;border:1px solid var(--ds-line);border-radius:var(--ds-r-md);background:var(--ds-surface);color:var(--ds-ink);font:600 15px/1 var(--ds-font);text-align:right}
+.ds-billing-costs-save{margin-top:10px}
+.ds-billing-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.ds-billing-chips i{padding:1px 8px;border-radius:var(--ds-r-sm);background:var(--ds-surface-2);color:var(--ds-ink);font:500 11.5px/1.6 var(--ds-font);font-style:normal}
+.ds-billing-chips i.none{color:var(--ds-muted)}
+.ds-billing-pkg-main em.off{background:var(--ds-surface-2);color:var(--ds-muted)}
+.admin-user-actions{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.admin-ledger{list-style:none;margin:0 0 8px;padding:0;max-height:220px;overflow:auto;font:400 13px/1.5 var(--ds-font)}
+.admin-ledger li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:4px 0;border-top:1px solid var(--ds-line)}
+.admin-ledger b{color:var(--ds-success);font-variant-numeric:tabular-nums}
+.admin-ledger b.neg{color:var(--ds-danger)}
+.ds-plan-badge.empty .ds-plan-badge-credits{background:color-mix(in srgb,var(--ds-danger) 14%,transparent);color:var(--ds-danger)}
+.ds-matrix-plan small.basic{color:var(--ds-muted);font-weight:500}
+.ds-matrix-plan small.full{color:var(--ds-success);font:700 12px/1.3 var(--ds-font)}
+@media(max-width:430px){.ds-plan-badge-name{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.ds-muted-inline{color:var(--ds-muted);font:400 12.5px/1.4 var(--ds-font)}

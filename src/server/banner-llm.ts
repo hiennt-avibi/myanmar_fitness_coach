@@ -21,10 +21,13 @@ export const FOCUS_RULES: Record<string, string> = {
 };
 
 const cache = new Map<string, string[] | null>();
+/** True when this banner/day/choice was already answered (no new LLM call, so no credit is spent). */
+export const bannerPickCached = (key: string) => cache.has(key);
 const calls = new Map<string, { day: number; n: number }>();
 const DAILY_CAP = 25;
 
-export type PoolItem = { id: string; fresh: boolean; muscle: string; compound: boolean };
+// muscles: worked muscles, main one first (set per exercise in the CMS); only the first 3 are sent to keep tokens low
+export type PoolItem = { id: string; fresh: boolean; muscles: string[]; compound: boolean };
 
 /** The LLM's pick as exercise ids (exactly `want`, `keep` included), or null to use the rule pick. */
 export async function llmBannerPick(o: { userId: string; key: string; day: number; focus: string; location: 'home' | 'gym'; pool: PoolItem[]; want: number; keep: string[] }) {
@@ -38,9 +41,9 @@ export async function llmBannerPick(o: { userId: string; key: string; day: numbe
   const n = used?.day === o.day ? used.n : 0;
   if (n >= DAILY_CAP) return null;
   calls.set(o.userId, { day: o.day, n: n + 1 });
-  // compact list: number, short id, main muscle, C(ompound)/I(solation)
-  const list = pool.map((p, i) => `${i + 1} ${p.id.replace(/^(gym|vid|curated|home)-/, '')} ${p.muscle} ${p.compound ? 'C' : 'I'}`).join('\n');
-  const prompt = `${o.location} workout. Pick ${free} different numbers and order them. ${FOCUS_RULES[o.focus]}\n${list}\nReply only a JSON array of numbers.`;
+  // compact list: number, short id, worked muscles (main first, "+"-joined), C(ompound)/I(solation)
+  const list = pool.map((p, i) => `${i + 1} ${p.id.replace(/^(gym|vid|curated|home)-/, '')} ${p.muscles.slice(0, 3).join('+') || '-'} ${p.compound ? 'C' : 'I'}`).join('\n');
+  const prompt = `${o.location} workout. Pick ${free} different numbers and order them. ${FOCUS_RULES[o.focus]} Muscles: main first; spread the work, avoid picks that hit the same muscles only.\n${list}\nReply only a JSON array of numbers.`;
   let pick: string[] | null = null;
   try {
     const base = process.env.LLM_BASE_URL!.replace(/\/$/, '');

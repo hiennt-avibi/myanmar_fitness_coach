@@ -1,4 +1,5 @@
 'use client';
+import { effectivePlace, enabledPlaces } from '@/shared/training-modes';
 import { useState } from 'react';
 import { ArrowLeft, Check, Loader2 } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
@@ -25,7 +26,7 @@ export function QuickOnboarding() {
   const [goal, setGoal] = useState<Goal|null>(p?.intakeVersion===1 ? p.weightGoal==='lose'?'lose':p.goal==='build_muscle'?'muscle':p.goal==='build_strength'?'strength':'fit' : null);
   const [level, setLevel] = useState<'beginner'|'intermediate'|'advanced'|null>(p?.experience ?? null);
   const [activity, setActivity] = useState<'sedentary'|'light'|'active'|null>(p?.activityLevel as 'sedentary'|'light'|'active' ?? null);
-  const [place, setPlace] = useState<'home'|'gym'|null>(p?.intakeVersion === 1 ? p.trainingLocation ?? null : null);
+  const [place, setPlace] = useState<'home'|'gym'|null>(enabledPlaces(data.trainingModes).length === 1 ? enabledPlaces(data.trainingModes)[0] : p?.intakeVersion === 1 ? effectivePlace(p.trainingLocation ?? 'home', data.trainingModes) : null);
   const [equipment,setEquipment]=useState<string[]>(p?.equipment?.filter(e=>e!=='body weight')??[]);
   const [preferences,setPreferences]=useState<string[]>(p?.limitations?.split(', ').filter(Boolean)??[]);
   const [days, setDays] = useState<number|null>(p?.intakeVersion === 1 ? p.daysPerWeek : null);
@@ -85,7 +86,7 @@ export function QuickOnboarding() {
       {step === 'goal' && choices(['lose','muscle','strength','fit'] as const,goal,setGoal,v=>q.goals[v])}
       {step === 'level' && choices(['beginner','intermediate','advanced'] as const,level,setLevel,v=>q.levels[v])}
       {step === 'activity' && choices(['sedentary','light','active'] as const,activity,setActivity,v=>u.activities[v])}
-      {step === 'place' && choices(['home','gym'] as const,place,setPlace,v=>q.places[v])}
+      {step === 'place' && choices(enabledPlaces(data.trainingModes),place,setPlace,v=>q.places[v])}
       {step === 'equipment' && <div className="quiz-grid">{['machine','cable','dumbbell','barbell','bench','band'].map(e=><button type="button" key={e} className={`quiz-option tile ${equipment.includes(e)?'on':''}`} aria-pressed={equipment.includes(e)} onClick={()=>setEquipment(v=>v.includes(e)?v.filter(x=>x!==e):[...v,e])}><strong>{t.equipmentLabels[e as keyof typeof t.equipmentLabels]}</strong>{equipment.includes(e)&&<Check size={20}/>}</button>)}</div>}
       {step === 'preferences' && <div className="quiz-grid">{['no jumping','no floor'].map((e,index)=><button type="button" key={e} className={`quiz-option tile ${preferences.includes(e)?'on':''}`} aria-pressed={preferences.includes(e)} onClick={()=>setPreferences(v=>v.includes(e)?v.filter(x=>x!==e):[...v,e])}><strong>{locale==='en'?['No jumping','No floor work'][index]:['မခုန်ပါ','ကြမ်းပြင်ပေါ် မလေ့ကျင့်ပါ'][index]}</strong></button>)}<button type="button" className="text-button" onClick={()=>{setPreferences([]);next();}}>{u.none}</button></div>}
       {step === 'days' && choices([2,3,4,5,6],days,setDays,String)}

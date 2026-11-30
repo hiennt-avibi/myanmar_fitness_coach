@@ -42,6 +42,9 @@ model User {
   @@map("user")
   usageEvents UsageEvent[]
   waterLogs WaterLog[]
+  creditWallet CreditWallet?
+  creditLedger CreditLedger[]
+  supportLogs  SupportLog[]
 }
 
 model Session {
@@ -119,6 +122,7 @@ model FitnessProfile {
   nickname     String @default("")
   trainTime    String @default("evening")
   bodyPreferences Json @default("{}")
+  premiumUntil DateTime? // legacy (time-based model); package validity now lives in CreditWallet
   updatedAt    DateTime @updatedAt
   user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -610,4 +614,87 @@ model WaterLog {
 model AdminGrant {
   email     String   @id
   grantedAt DateTime @default(now())
+}
+
+// Packages shown to users and edited in the CMS (price, days, names). One "free" package describes the free tier.
+model BillingPackage {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  tier         String   @default("premium")
+  nameEn       String
+  nameMy       String
+  taglineEn    String   @default("") // short benefit line (proposal), shown on the package card
+  taglineMy    String   @default("")
+  price        Int      @default(0)
+  currency     String   @default("Ks")
+  durationDays Int      @default(0)
+  kind         String   @default("subscription") // free | subscription | topup (one-time credit pack)
+  credits      Int      @default(0)              // free: per day; subscription: for its whole period; topup: added once
+  planMoves    Int      @default(0)              // max moves per plan day (0 = full plan); Free = basic plan
+  features     Json                              // feature keys this package unlocks (CMS checklist)
+  autoRenew    Boolean  @default(true)
+  recommended  Boolean  @default(false)
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Single row "main": freeMode = everything open, no charging (default); premiumFeatures = feature keys that need Premium.
+model TrainingSetting {
+  id   String  @id @default("main")
+  home Boolean @default(true)
+  gym  Boolean @default(true)
+}
+
+model BillingSetting {
+  id              String   @id @default("main")
+  freeMode        Boolean  @default(true)
+  premiumFeatures Json     // legacy (time-based flags); replaced by BillingPackage.features
+  demoPurchase    Boolean  @default(true)  // preview: confirming a package activates it without payment (turn OFF when Mytel billing is live)
+  prizeEnabled    Boolean  @default(false) // monthly cash prize for paid subscribers (proposal; OFF until budget is confirmed)
+  prizeAmounts    Json     // Ks per rank, e.g. [500000,400000,300000,200000,100000]
+  prizeCurrency   String   @default("Ks")
+  xpRules         Json     // {workout, water, streak7, monthlyPackage}
+  creditCosts     Json     // credits per AI action, e.g. {"ai_coach":1,"ai_plan":1,"progress_review":1}
+  updatedAt       DateTime @updatedAt
+}
+
+// Per-user credits: daily free credits reset each Asia/Yangon day; package credits expire with the package;
+// top-up credits stay until used. Spend order: free, package, top-up.
+model CreditWallet {
+  userId         String    @id
+  packageId      String?
+  packageUntil   DateTime?
+  packageCredits Int       @default(0)
+  topupCredits   Int       @default(0)
+  freeDay        String    @default("")
+  freeUsed       Int       @default(0)
+  updatedAt      DateTime  @updatedAt
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Every credit change (grant or spend). ref is unique for grants so a billing callback is applied once.
+model CreditLedger {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  action    String
+  ref       String?  @unique
+  note      String   @default("") // reason for CMS grants/adjustments
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+// Per-account support trail shown in the CMS: purchases, billing refusals, AI failures, server errors.
+model SupportLog {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  code      String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
 }

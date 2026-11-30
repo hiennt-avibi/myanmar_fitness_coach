@@ -15,7 +15,7 @@ beforeAll(async () => {
 });
 afterAll(() => { server.close(); delete process.env.LLM_BASE_URL; });
 
-const pool = ['a', 'b', 'c', 'd'].map((id, i) => ({ id: `gym-${id}`, fresh: i > 0, muscle: 'chest', compound: i < 2 }));
+const pool = ['a', 'b', 'c', 'd'].map((id, i) => ({ id: `gym-${id}`, fresh: i > 0, muscles: ['chest', 'triceps'], compound: i < 2 }));
 const base = { userId: 'u1', day: 1, focus: 'chest', location: 'gym' as const, pool, keep: [] as string[] };
 
 test('the LLM pick is used in its order, cached, and the prompt stays short', async () => {
@@ -24,6 +24,7 @@ test('the LLM pick is used in its order, cached, and the prompt stays short', as
   expect(pick).toEqual(['gym-d', 'gym-b']);
   expect(lastPrompt).not.toContain(' R');
   expect(lastPrompt.length).toBeLessThan(400);
+  expect(lastPrompt).toContain('chest+triceps');
   const before = requests;
   expect(await llmBannerPick({ ...base, key: 'k1', want: 2 })).toEqual(['gym-d', 'gym-b']);
   expect(requests).toBe(before);

@@ -1,6 +1,7 @@
 'use client';
+import { CalendarCheck } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { CalendarCheck, PlayCircle, Sparkles } from 'lucide-react';
+import { PlayCircle, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/shared/language';
 import { welcome } from '@/locales/workout-voice';
 import { BeeMessage } from '../gamification/mascot';

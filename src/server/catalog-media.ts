@@ -38,6 +38,11 @@ export async function uploadMedia(request: Request) {
     return { url: `/api/media/${filename}`, bytes: size };
   } catch (error) { await unlink(temporary).catch(() => {}); throw error; }
 }
+/** Deletes a CMS upload (/api/media/<uuid>.<ext>) from the media directory; other URLs are left alone. */
+export async function deleteUploadedMedia(url: string) {
+  const name = /^\/api\/media\/([a-f0-9-]{36}\.(?:mp4|webm|jpg|png|webp))$/.exec(url)?.[1];
+  if (name) await unlink(path.join(mediaDirectory(), name)).catch(() => {});
+}
 export async function serveMedia(request: Request, filename: string) {
   if (!/^[a-f0-9-]{36}\.(mp4|webm|jpg|png|webp)$/.test(filename)) return new Response(null, { status: 404 });
   const target = path.join(mediaDirectory(), filename);

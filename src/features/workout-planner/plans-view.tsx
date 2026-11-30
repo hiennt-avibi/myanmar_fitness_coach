@@ -1,6 +1,7 @@
 'use client';
+import { Play } from '@/shared/app-icons';
 import { useEffect, useState, type FormEvent } from 'react';
-import { CalendarDays, Check, ChevronDown, Play, Plus } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, Plus } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { api, localExercise } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';

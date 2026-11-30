@@ -1,6 +1,7 @@
 'use client';
+import { Droplets, Dumbbell, Flame } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { Award, Camera, Droplets, Dumbbell, Flame, Target, Utensils } from 'lucide-react';
+import { Award, Camera, Target, Utensils } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';

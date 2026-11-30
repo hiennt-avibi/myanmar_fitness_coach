@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { refundCredits, reserveCredits } from './billing';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { gatewayConfigured } from './agent';
@@ -43,13 +44,16 @@ export async function weeklyReport(userId: string, now = new Date()) {
 }
 export async function weeklyNarrative(userId: string, locale: string) {
   const r = await weeklyReport(userId);
-  if (r.narrative) return r;
+  if (r.narrative) return r; // already written this week: no credit spent
+  const hold = await reserveCredits(userId, 'progress_review');
+  try {
   const out = z.object({ bullets: z.array(z.string().min(1).max(220)).min(2).max(6) }).parse(await llmJson(
     `You are a supportive personal trainer writing a weekly review in ${language(locale)}. Use ONLY the numbers given. 4-5 short bullets: what went well, one thing to improve, the plan for next week, one nutrition tip. Never invent numbers, never give medical advice, never push intensity for streaks. Return JSON {"bullets": string[]}.`,
     JSON.stringify({ week: r.week, previousWeek: r.previous, newRecords: r.prs, setsPerMuscle: r.muscles, lowVolumeMuscles: r.lowVolumeMuscles, weightChangeKg: r.weightChangeKg, avgIntakeKcal: r.avgIntake, targetIntakeKcal: r.targetIntake })));
   const content = out.bullets.map(b => `• ${b.normalize('NFC')}`).join('\n');
   await prisma.aiMemory.upsert({ where: { userId_key: { userId, key: r.key } }, create: { userId, key: r.key, content }, update: { content } });
   return { ...r, narrative: content };
+  } catch (e) { await refundCredits(hold); throw e; }
 }
 
 // ---------- Natural-language logging (always previewed; the user confirms before anything is saved) ----------

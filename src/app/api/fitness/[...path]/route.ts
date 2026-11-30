@@ -7,12 +7,14 @@ import { persistDatabase } from '@/server/durability';
 import { ApiError, toKg } from '@/server/validation';
 import { approveProposal, createPlan, dashboard, exerciseList, finishSession, getSession, logSet, plansForUser, saveProfile, sessionInclude, startSession } from '@/server/services';
 import { chat, gatewayConfigured } from '@/server/agent';
+import { withCredits } from '@/server/billing';
+import { logRouteError } from '@/server/support-log';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function handler(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const write = request.method !== 'GET';
-  let authenticated = false;
+  let authenticated = false, uid: string | null = null, routeName = '';
   try {
     if (write) {
       const origin = request.headers.get('origin');
@@ -20,7 +22,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       if (Number(request.headers.get('content-length') ?? 0) > 65536) throw new ApiError(413, 'REQUEST_TOO_LARGE');
     }
     const user = await requiredUser(request);
-    authenticated = true;
+    authenticated = true; uid = user.id; routeName = (await context.params).path.join('/');
     const path = (await context.params).path;
     const route = path.join('/');
     const url = new URL(request.url);
@@ -57,7 +59,8 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       result = { configured: gatewayConfigured(), messages: conversation?.messages ?? [], proposals: await prisma.planProposal.findMany({ where: { userId: user.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 10 }), memories: await prisma.aiMemory.findMany({ where: { userId: user.id, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, take: 10 }) };
     } else if (request.method === 'POST' && route === 'coach/chat') {
       const input = z.object({ message: z.string().trim().min(1).max(2000), locale: z.enum(['my-MM', 'en']), exerciseId: z.string().max(100).optional() }).strict().parse(body);
-      result = await chat(user.id, input.message.normalize('NFC'), input.locale, input.exerciseId);
+      // package feature + credits held first (parallel requests cannot overspend), returned if the coach fails
+      result = await withCredits(user.id, 'ai_coach', () => chat(user.id, input.message.normalize('NFC'), input.locale, input.exerciseId));
     } else if (request.method === 'POST' && path[0] === 'proposals' && path[2] === 'approve' && path.length === 3) {
       z.object({ confirm: z.literal(true) }).strict().parse(body);
       result = await approveProposal(user.id, path[1]);
@@ -71,6 +74,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
     if (write||route==='bootstrap') await persistDatabase();
     return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    await logRouteError(uid, routeName, error); // support trail for the CMS
     // A gateway/tool error may follow a durable proposal write; commit before exposing the result.
     if (write && authenticated) { try { await persistDatabase(); } catch { return Response.json({ error: 'STORAGE_UNAVAILABLE' }, { status: 503 }); } }
     if (error instanceof ApiError) return Response.json({ error: error.code }, { status: error.status });

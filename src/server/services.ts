@@ -1,3 +1,4 @@
+import { modeExerciseFilter, requireModeExercises } from './training-modes';
 import { activeCatalog } from './catalog';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
@@ -10,10 +11,12 @@ const planInclude = { days: { orderBy: { order: 'asc' as const }, include: { exe
 export const sessionInclude = { prescriptions:{orderBy:{order:'asc' as const},include:{exercise:{include:{translations:true}}}},phaseLogs:true, plan: { select: { id: true, name: true } }, day: { include: { exercises: { orderBy: { order: 'asc' as const }, include: { exercise: { include: { translations: true } } } } } }, sets: { orderBy: { setIndex: 'asc' as const }, include: { exercise: { select: { id: true, name: true } } } } };
 
 export async function exerciseList(search = '') {
-  return prisma.exercise.findMany({
+  const allowed = await modeExerciseFilter();
+  const rows = await prisma.exercise.findMany({
     where: { AND: [activeCatalog, search ? { OR: [{ name: { contains: search } }, { normalizedName: { contains: search.toLowerCase() } }, { translations: { some: { name: { contains: search } } } }] } : {}] },
     include: { translations: true, catalogVideos: { where: { status: 'published' }, include: { trainer: true } } }, orderBy: { name: 'asc' }, take: 1000,
   });
+  return rows.filter(e => allowed({...e, equipment: e.equipment as string[]}));
 }
 export async function plansForUser(userId: string) {
   return prisma.workoutPlan.findMany({ where: { userId,status:'active' }, include: planInclude, orderBy: { createdAt: 'desc' } });
@@ -60,6 +63,9 @@ export async function approveProposal(userId: string, proposalId: string) {
 }
 
 export async function startSession(userId: string, dayId: string) {
+  const ownedDay = await prisma.planDay.findFirst({where:{id:dayId,plan:{userId}},include:{exercises:true}});
+  if (!ownedDay) throw new ApiError(404, 'NOT_FOUND');
+  await requireModeExercises(ownedDay.exercises.map(e => e.exerciseId));
   return prisma.$transaction(async tx => {
     const day = await tx.planDay.findFirst({ where: { id: dayId, plan: { userId } } });
     if (!day) throw new ApiError(404, 'NOT_FOUND');
@@ -122,6 +128,8 @@ export async function finishSession(userId: string, id: string, note: string) {
   });
 }
 export async function dashboard(userId: string) {
+  const { trainingModes } = await import('./training-modes');
+  const modes = await trainingModes();
   const [sessions, profile, planCount, exerciseCount, activeSession, measurements] = await Promise.all([
     prisma.workoutSession.findMany({ where: { userId, status: 'completed' }, include: { sets: true }, orderBy: { startedAt: 'desc' }, take: 1000 }),
     prisma.fitnessProfile.findUnique({ where: { userId } }), prisma.workoutPlan.count({ where: { userId } }), prisma.exercise.count(),
@@ -136,7 +144,7 @@ export async function dashboard(userId: string) {
     const key = d.toISOString().slice(0, 10);
     return { date: key, count: sessions.filter(session => civilDay(session.endedAt ?? session.startedAt,zone) === key).length };
   });
-  return { profile, activeSession, measurements, stats: {
+  return { trainingModes: modes, profile: profile ? { ...profile, trainingLocation: (await import('@/shared/training-modes')).effectivePlace(profile.trainingLocation === 'gym' ? 'gym' : 'home', modes) } : null, activeSession, measurements, stats: {
     completed: sessions.length, planCount, exerciseCount, streak: game?.streak.current??0,
     sets: sessions.reduce((sum, session) => sum + session.sets.length, 0),
     volumeKg: sessions.reduce((sum, session) => sum + session.sets.reduce((n, set) => n + set.reps * set.weightKg, 0), 0), week,

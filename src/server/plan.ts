@@ -1,4 +1,6 @@
+import { requireTrainingPlace, resolveTrainingPlace } from './training-modes';
 import { activeCatalog } from './catalog';
+import { planAccess } from './billing';
 import { eligibleExercises } from '@/shared/workout-policy';
 import { z } from 'zod';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
@@ -36,10 +38,10 @@ export async function getPlan(userId: string, rawLocation: unknown) {
     prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }), library(),
     prisma.gameState.findUnique({ where: { userId }, select: { weekdays: true } })]);
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
-  const location = requestedLocation ?? (profile.trainingLocation === 'gym' ? 'gym' : 'home');
+  const location = await resolveTrainingPlace(requestedLocation ?? (profile.trainingLocation === 'gym' ? 'gym' : 'home'));
   const health = profile.screening as Record<string,boolean>;
   // health answers do not block the plan (owner decision); low-impact selection + a coach safety note apply instead
-  const program = (PROGRAMS as readonly string[]).includes(profile.program) ? profile.program as ProgramKey : 'personal';
+  const program = location === 'home' && profile.program === 'gym_beginner' ? 'personal' : (PROGRAMS as readonly string[]).includes(profile.program) ? profile.program as ProgramKey : 'personal';
   const screened = Object.values((profile.screening ?? {}) as Record<string, boolean>).some(Boolean);
   const level: Level = screened ? 'beginner' : profile.experience as Level;
   let week = profile.planWeek;
@@ -68,7 +70,8 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   // The home programme must never require equipment the account did not select.
   const protectedTags: Record<string, string[]> = { knees: ['knee-loaded', 'jumping'], back: ['back-loaded'], shoulders: ['overhead'], wrists: ['wrist-loaded'] };
   const avoided = new Set(bodyPreferences.protectedAreas.flatMap(a => protectedTags[a] ?? []));
-  const eligible = eligibleExercises(lib,profile,location);
+  const access = await planAccess(userId), allowed = access.allowed; // Premium moves need the package's full exercise library
+  const eligible = eligibleExercises(lib,profile,location).filter(allowed);
   const recentSets=await prisma.workoutSet.findMany({where:{session:{userId,status:'completed',endedAt:{gte:new Date(Date.now()-7*86400000)}},completed:true},select:{exerciseId:true},orderBy:{loggedAt:'desc'},take:400});
   const days = buildWeek({ program, daysPerWeek: n, library: eligible, location, step: adaptive.todayChoice?.lighter ? Math.max(0, step - 1) : step, bmi, week, sessionMinutes: adaptive.todayChoice?.minutes ?? profile.sessionMinutes, lowImpact: screened || (age ?? 0) >= 65 || /knee|ဒူး/.test(limits), priorityMuscles: focusMuscles(bodyPreferences), factors, recentExerciseIds:recentSets.map(s=>s.exerciseId) });
   const byId = new Map(eligible.map(e => [e.id, e]));
@@ -120,6 +123,9 @@ export async function getPlan(userId: string, rawLocation: unknown) {
     if(minutesFor(day.items)<budget*0.75)day.items=topUpGym(day.items,day.split,budget);
     day.minutes=minutesFor(day.items);
   }
+  // Package plan level (CMS): a basic plan keeps the first N moves of each open day (warm-up and main moves first)
+  const planMoves = access.planMoves;
+  if (planMoves > 0) for (const day of days) if (!byDay.has(day.day) && day.items.length > planMoves) { day.items = day.items.slice(0, planMoves); day.minutes = minutesFor(day.items); }
   const current = days.find(d => !byDay.has(d.day))?.day ?? null;
   // Plan days open by calendar: day k opens (k - first) days after the first plan day was done. A missed day stays open,
   // so after skipping, both the missed day and today's day are available (catch-up). Free workouts are never locked.
@@ -141,7 +147,7 @@ export async function getPlan(userId: string, rawLocation: unknown) {
     program, location, level, bmi, band: bmiBand(bmi), heightCm: profile.heightCm, weightKg: weight?.weightKg ?? null, daysPerWeek: n,
     week, step, stage: stageOf(step), deload: week % 4 === 0 && step > 0, lastChange, pastWeeks, sessionMinutes: profile.sessionMinutes,
     nickname: profile.nickname, bodyPreferences, adaptive: { decision: adaptive.decision, data: adaptive.data, review: adaptive.review, todayChoice: adaptive.todayChoice }, balance, lastAdapt, readiness, tired, current, completed: days.filter(d => byDay.has(d.day)).length, total: days.length,
-    trainingWeekdays: (game?.weekdays as number[] | undefined) ?? [], lockedToday, admin, missed, source: ai ? 'ai' as const : 'rules' as const, aiRationale: ai?.rationale ?? null, aiRationaleMy: ai?.rationaleMy ?? null,
+    planMoves: planMoves || null, trainingWeekdays: (game?.weekdays as number[] | undefined) ?? [], lockedToday, admin, missed, source: ai ? 'ai' as const : 'rules' as const, aiRationale: ai?.rationale ?? null, aiRationaleMy: ai?.rationaleMy ?? null,
     days: days.map(d => ({ ...d, open: isOpen(d.day), opensOn: opensOn(d.day), kcal: workoutKcal(d.minutes, kg), done: byDay.has(d.day), pct: byDay.get(d.day)?.pct ?? null, doneOn: byDay.get(d.day)?.endedAt ?? null,
       thumb: d.items.map(i => byId.get(i.id)?.thumbnailUrl).find(Boolean) ?? null })),
   };
@@ -162,6 +168,7 @@ export async function swapExercise(userId: string, raw: unknown) {
     if (!e) throw new ApiError(404, 'NOT_FOUND');
     if (!availableAt({ id: e.id, equipment: strings(e.equipment) }, b.location) || !hasCollectionVideo({id:e.id,equipment:strings(e.equipment),videoUrl:e.videoUrl})) throw new ApiError(400, 'SWAP_NOT_ALLOWED');
   }
+  await requireTrainingPlace(b.location);
   const swaps = await readSwaps(userId, profile.program, b.location);
   if (b.to && b.to !== b.from) swaps[b.from] = b.to; else delete swaps[b.from];
   if (Object.keys(swaps).length > 40) throw new ApiError(400, 'TOO_MANY_SWAPS');
@@ -219,6 +226,7 @@ export async function savePrefs(userId: string, raw: unknown) {
 
 export async function setProgram(userId: string, raw: unknown) {
   const { program } = z.object({ program: z.enum(PROGRAMS) }).strict().parse(raw);
+  if (program === 'gym_beginner') await requireTrainingPlace('gym');
   await prisma.$transaction(async tx => {
     const p = await tx.fitnessProfile.findUniqueOrThrow({ where: { userId } });
     if (p.program === program) return;

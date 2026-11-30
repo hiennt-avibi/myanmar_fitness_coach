@@ -19,11 +19,16 @@ import {persistDatabase} from '@/server/durability';
 import {recordClientEvents,setAnalyticsOptOut,trackRoute} from '@/server/analytics';
 import {addWater,dayScores,getPlan,getPrefs,savePrefs,setProgram,streakBoard,undoWater,waterSummary,swapExercise} from '@/server/plan';
 import {ApiError} from '@/server/validation';
+import {billingFor,demoPurchase,requireFeature,withCredits} from '@/server/billing';
+import {logRouteError} from '@/server/support-log';
+import {prizeFor} from '@/server/prize';
 import {saveTodayChoice,saveWeekReview} from '@/server/adaptation';
-export const runtime='nodejs';export const dynamic='force-dynamic';
+export const runtime='nodejs';import { modeExerciseFilter } from '@/server/training-modes';
+export const dynamic='force-dynamic';
 async function handler(request:Request,context:{params:Promise<{path:string[]}>}){
+ let uid:string|null=null,route='';
  try{
-  const user=await requiredUser(request),path=(await context.params).path,key=path.join('/'),write=request.method==='POST';
+  const user=await requiredUser(request),path=(await context.params).path,key=path.join('/'),write=request.method==='POST';uid=user.id;route=key;
   if(write&&!allowedAppOrigin(request.headers.get('origin')))throw new ApiError(403,'INVALID_ORIGIN');
   let body:unknown;
   if(write){const raw=await request.text();if(raw.length>(key==='energy/photo'?1_500_000:65536))throw new ApiError(413,'REQUEST_TOO_LARGE');try{body=JSON.parse(raw);}catch{throw new ApiError(400,'INVALID_INPUT');}}
@@ -63,11 +68,15 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(write&&key==='plan/review')result=await saveWeekReview(user.id,body);
   else if(write&&key==='plan/swap')result=await swapExercise(user.id,body);
   else if(write&&key==='program')result=await setProgram(user.id,body);
+  else if(!write&&key==='billing')result=await billingFor(user.id);
+  else if(write&&key==='billing/demo-purchase'){result=await demoPurchase(user.id,body);await persistDatabase();}
+  else if(!write&&key==='billing/usage')result=await prisma.creditLedger.findMany({where:{userId:user.id},orderBy:{createdAt:'desc'},take:20,select:{id:true,delta:true,action:true,createdAt:true}});
+  else if(!write&&key==='prize')result=await prizeFor(user.id);
   else if(!write&&key==='day-scores')result=await dayScores(user.id);
   else if(!write&&key==='streaks')result=await streakBoard(user.id);
   else if(write&&key==='prefs')result=await savePrefs(user.id,body);
   else if(!write&&key==='prefs')result=await getPrefs(user.id);
-  else if(write&&key==='energy/photo')result=await parseMealPhoto(body);
+  else if(write&&key==='energy/photo')result=await withCredits(user.id,'meal_photo',()=>parseMealPhoto(body));
   else if(!write&&key==='water')result=await waterSummary(user.id);
   else if(write&&key==='water')result=await addWater(user.id,body);
   else if(write&&key==='water/undo')result=await undoWater(user.id);
@@ -75,9 +84,9 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(write&&key==='analytics-pref')result=await setAnalyticsOptOut(user.id,body);
   else if(!write&&key==='motivation'){const m=await dailyMotivation(user.id,new URL(request.url).searchParams.get('locale')??'my-MM');if(m.generated)await persistDatabase();result={line:m.line};}
   else if(write&&key==='report/narrative')result=await weeklyNarrative(user.id,z.object({locale:z.enum(['my-MM','en'])}).strict().parse(body).locale);
-  else if(write&&key==='parse/sets')result=await parseSets(user.id,body);
-  else if(write&&key==='energy/parse-food')result=await parseFood(user.id,body);
-  else if(!write&&key==='progress')result=await progressOverview(user.id);
+  else if(write&&key==='parse/sets')result=await withCredits(user.id,'sets_parse',()=>parseSets(user.id,body));
+  else if(write&&key==='energy/parse-food')result=await withCredits(user.id,'food_parse',()=>parseFood(user.id,body));
+  else if(!write&&key==='progress'){await requireFeature(user.id,'progress_charts');result=await progressOverview(user.id);}
   else if(write&&key==='readiness')result=await saveReadiness(user.id,body);
   else if(!write&&key==='energy')result=await energySummary(user.id);
   else if(!write&&key==='insights')result=await coachInsights(user.id);
@@ -88,7 +97,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&key==='today')result=await todaySession(user.id,place,new Date(),new URL(request.url).searchParams.get('anyway')==='1');
   else if(!write&&path[0]==='recommend'&&path.length===2)result=await exerciseRecommendations(user.id,path[1].slice(0,100),place);
   else if(!write&&key==='voice')result={configured:ttsConfigured(),locales:[...(ttsConfigured('my')?['my-MM']:[]),...(ttsConfigured('en')?['en']:[])]};
-  else if(!write&&key==='exercises')result=await prisma.exercise.findMany({where:activeCatalog,include:{translations:true,favorites:{where:{userId:user.id},select:{exerciseId:true}}},orderBy:{name:'asc'},take:1000});
+  else if(!write&&key==='exercises'){const allowed=await modeExerciseFilter();result=(await prisma.exercise.findMany({where:activeCatalog,include:{translations:true,favorites:{where:{userId:user.id},select:{exerciseId:true}}},orderBy:{name:'asc'},take:1000})).filter(e=>allowed({...e,equipment:e.equipment as string[]}));}
   else if(!write&&path[0]==='sessions'&&path.length===2)result={...await getSession(user.id,path[1]),serverNow:new Date().toISOString()};
   else if(!write&&key==='recommendation')result=await recommendTrainingFocus(user.id,{location:new URL(request.url).searchParams.get('location')??'home'});
   else if(write&&path[0]==='sessions'&&path[2]==='feedback'&&path.length===3)result=await saveFeedback(user.id,path[1],body);
@@ -109,7 +118,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   if(write)await trackRoute(user.id,'training',path,request);
   if(write)await persistDatabase();
   return Response.json(result,{headers:{'Cache-Control':'private, no-store'}});
- }catch(error){if(error instanceof ApiError)return Response.json({error:error.code,details:error.details},{status:error.status});if(error instanceof z.ZodError)return Response.json({error:'INVALID_INPUT'},{status:400});return Response.json({error:'REQUEST_FAILED'},{status:503});}
+ }catch(error){if(await logRouteError(uid,route,error))await persistDatabase().catch(()=>{});if(error instanceof ApiError)return Response.json({error:error.code,details:error.details},{status:error.status});if(error instanceof z.ZodError)return Response.json({error:'INVALID_INPUT'},{status:400});return Response.json({error:'REQUEST_FAILED'},{status:503});}
 }
 export const GET=handler;export const POST=handler;
 import { activeCatalog } from '@/server/catalog';

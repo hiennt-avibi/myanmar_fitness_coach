@@ -1,9 +1,12 @@
+import { saveTrainingModes, trainingModes } from '@/server/training-modes';
 import { ApiError } from '@/server/validation';
 import { analyticsCsv, analyticsInsights } from '@/server/analytics';
 import { cmsConfigured, cmsLogin, cmsLogout, grantAdmin, hasCms, listGrants, requireCms, requireSameOrigin, revokeAdmin } from '@/server/admin-auth';
 import { persistDatabase } from '@/server/durability';
 import { deleteUser, listUsers } from '@/server/admin-users';
-import { archiveCatalogVideo, catalogContents, createCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
+import { prizeAdmin, savePrizeSettings } from '@/server/prize';
+import { adjustWallet, billingAdmin, deleteBillingPackage, grantPackage, saveBillingPackage, saveBillingSettings, walletAdmin } from '@/server/billing';
+import { archiveCatalogVideo, deleteCatalogVideo, catalogContents, saveCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
 import { uploadMedia } from '@/server/catalog-media';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store' };
@@ -17,7 +20,11 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     const key = (await context.params).path.join('/'); const q = new URL(request.url).searchParams;
     if (key === 'session') return Response.json({ configured: cmsConfigured(), signedIn: hasCms(request) }, { headers: noStore });
     requireCms(request);
+    if (key === 'training-modes') return Response.json(await trainingModes(), { headers: noStore });
     if (key === 'catalog') return Response.json(await catalogContents(), { headers: noStore });
+    if (key === 'billing') return Response.json(await billingAdmin(), { headers: noStore });
+    if (key === 'billing/prize') return Response.json(await prizeAdmin(q.get('month')), { headers: noStore });
+    if (key === 'billing/wallet') { const u = new URL(request.url).searchParams.get('userId') ?? ''; if (!u || u.length > 100) throw new ApiError(400, 'INVALID_INPUT'); return Response.json(await walletAdmin(u), { headers: noStore }); }
     if (key === 'analytics') return Response.json(await analyticsInsights(q.get('days')), { headers: noStore });
     if (key === 'analytics.csv') return new Response(await analyticsCsv(q.get('days')), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mingalar-fit-usage.csv"', ...noStore } });
     if (key === 'users') return Response.json(await listUsers(q.get('q')), { headers: noStore });
@@ -38,9 +45,17 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
     }
     if (key === 'logout') return Response.json({ ok: true }, { headers: { ...noStore, 'Set-Cookie': cmsLogout() } });
     requireCms(request);
+    if (key === 'training-modes') { const r = await saveTrainingModes(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/settings') { const r = await saveBillingSettings(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/package') { const r = await saveBillingPackage(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/prize') { const r = await savePrizeSettings(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/adjust') { const r = await adjustWallet(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/grant') { const r = await grantPackage(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/package/delete') { const r = await deleteBillingPackage(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'catalog/save') { const r = await saveCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'catalog/archive') { const r = await archiveCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
-    if (key === 'catalog/exercise') { const r = await createCatalogExercise(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'catalog/delete') { const r = await deleteCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'catalog/exercise') { const r = await saveCatalogExercise(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'trainers/save') { const r = await saveTrainer(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'admins/grant') { const r = await grantAdmin(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'users/delete') { const r = await deleteUser(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }

@@ -1,6 +1,7 @@
 'use client';
+import { Bell } from '@/shared/app-icons';
 import { useEffect,useState,type FormEvent } from 'react';
-import { ArrowUpRight, Award, Bell, Check, CheckCircle2, Moon, Settings2, Shield, Sparkles, Trophy } from 'lucide-react';
+import { ArrowUpRight, Award, Check, CheckCircle2, Moon, Settings2, Shield, Sparkles, Trophy } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
 import { useGameLanguage } from '@/shared/game-language';

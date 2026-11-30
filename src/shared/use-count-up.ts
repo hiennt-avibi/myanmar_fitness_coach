@@ -13,11 +13,13 @@ export function useCountUp(value: number, ms = 650) {
     let raf = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - t, 3);
-      setShown(a + (value - a) * e);
-      if (t < 1) raf = requestAnimationFrame(tick); else from.current = value;
+      const next = a + (value - a) * e;
+      from.current = next;
+      setShown(next);
+      if (t < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); from.current = value; };
+    return () => { cancelAnimationFrame(raf); };
   }, [value, ms]);
   return shown;
 }

@@ -1,0 +1,160 @@
+/* ---- Premium locks, Mytel confirm step, credit history, monthly prize (DESIGN.md tokens; motion off when reduced) ---- */
+
+/* Locked item: greyed content + a clear lock. The CMS decides what is locked (Premium move, feature limited by package). */
+.media-card.locked,.exercise-card.locked{position:relative}
+.media-card.locked .media-card-img{filter:grayscale(1) brightness(.92);opacity:.75}
+.exercise-card.locked .card-map{filter:grayscale(1);opacity:.55}
+.media-card.locked .media-card-text strong,.exercise-card.locked h3{color:var(--ds-muted)}
+.ds-cat.locked .ds-cat-img{filter:grayscale(1) brightness(.85)!important}
+.ds-cat.locked>span>strong{opacity:.85}
+.ds-lock-badge{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--ds-surface) 88%,transparent);color:var(--ds-ink);box-shadow:0 2px 8px rgb(16 24 40/.18)}
+.ds-lock-badge svg{fill:color-mix(in srgb,var(--ds-ink) 14%,transparent)}
+.ds-lock-badge.corner{inset:10px 10px auto auto;margin:0;width:36px;height:36px;z-index:1}
+.media-card-text .ds-premium-tag,.exercise-card .ds-premium-tag{margin-top:6px}
+.exercise-detail.locked .ds-locked{margin-top:8px}
+
+/* Package tagline (proposal) */
+.ds-pkg-tag{color:var(--ds-ink)!important;font-weight:500!important;opacity:.8}
+.ds-matrix thead th small{display:block;margin-top:2px;color:var(--ds-muted);font:400 10px/1.3 var(--ds-font)}
+.ds-billing-tag{color:var(--ds-ink)!important;opacity:.75}
+
+/* Prize promo inside the plans sheet */
+.ds-plans-prize{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;padding:12px 14px;border-radius:var(--ds-r-md);background:var(--ds-primary-soft);color:var(--ds-ink);font:500 14px/1.55 var(--ds-font)}
+.ds-plans-prize svg{flex:none;margin-top:2px;color:var(--ds-primary);fill:color-mix(in srgb,var(--ds-primary) 20%,transparent)}
+
+/* Credit history */
+.ds-plans-history{margin-top:18px;border-top:1px solid var(--ds-line);padding-top:12px}
+.ds-plans-history summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:700 15px/1.4 var(--ds-head);color:var(--ds-ink);list-style:none}
+.ds-plans-history summary::-webkit-details-marker{display:none}
+.ds-plans-history summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ds-muted);border-bottom:2px solid var(--ds-muted);transform:rotate(45deg);transition:transform var(--ds-motion-press) var(--ds-ease)}
+.ds-plans-history[open] summary::after{transform:rotate(-135deg)}
+.ds-plans-history ul{list-style:none;margin:0;padding:0}
+.ds-plans-history li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--ds-line);font:400 13.5px/1.4 var(--ds-font)}
+.ds-plans-history time{color:var(--ds-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.ds-plans-history b{min-width:44px;text-align:right;color:var(--ds-success);font-variant-numeric:tabular-nums}
+.ds-plans-history b.neg{color:var(--ds-ink)}
+
+/* Mytel one-tap confirm (step 2 of the proposal flow) */
+.ds-confirm{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:color-mix(in srgb,var(--ds-ink) 45%,transparent)}
+.ds-confirm-card{display:grid;gap:10px;width:min(420px,100%);padding:20px 20px calc(16px + env(safe-area-inset-bottom));border-radius:24px;background:var(--ds-surface);box-shadow:var(--ds-shadow);text-align:center}
+.ds-confirm-card button{width:100%}
+.ds-confirm-brand{justify-self:center;padding:4px 12px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-ink);font:800 13px/1.4 var(--ds-head);letter-spacing:.02em}
+.ds-confirm-card h3{margin:0;font:700 20px/1.35 var(--ds-head);color:var(--ds-ink)}
+.ds-confirm-pkg{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;font:600 15px/1.4 var(--ds-font)}
+.ds-confirm-pkg code{padding:2px 8px;border-radius:var(--ds-r-sm);background:var(--ds-surface-2);color:var(--ds-muted);font:600 12px/1.5 ui-monospace,monospace}
+.ds-confirm-price{margin:0;font:800 30px/1.2 var(--ds-head);color:var(--ds-ink);font-variant-numeric:tabular-nums}
+.ds-confirm-meta{display:flex;justify-content:center;align-items:center;gap:6px;margin:0;color:var(--ds-primary);font:600 13.5px/1.5 var(--ds-font)}
+.ds-confirm-meta svg{fill:currentColor}
+.ds-confirm-pay{margin:0 0 4px;color:var(--ds-muted);font:400 13px/1.55 var(--ds-font)}
+.ds-confirm-card small{color:var(--ds-muted);font:400 12px/1.45 var(--ds-font)}
+.ds-plans[class*=right-0] .ds-confirm{align-items:center}
+
+/* Monthly prize card (Progress tab) */
+.ds-prize{display:grid;gap:12px;margin:0 0 16px;padding:16px;border-radius:var(--ds-r-lg);background:var(--ds-surface);box-shadow:var(--ds-shadow)}
+.ds-prize-head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.ds-prize-head h2{margin:0;font:700 17px/1.4 var(--ds-head)}
+.ds-prize-head small{color:var(--ds-muted);font:400 12.5px/1.45 var(--ds-font)}
+.ds-prize-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--ds-r-md);background:var(--ds-primary-soft);color:var(--ds-primary)}
+.ds-prize-ico svg{fill:color-mix(in srgb,var(--ds-primary) 22%,transparent)}
+.ds-prize-pool{font:800 18px/1.2 var(--ds-head);color:var(--ds-primary);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ds-prize-pool small{font:600 11px/1 var(--ds-font);color:var(--ds-muted)}
+.ds-prize-board{list-style:none;margin:0;padding:0;border:1px solid var(--ds-line);border-radius:var(--ds-r-md);overflow:hidden}
+.ds-prize-board li{display:grid;grid-template-columns:32px 1fr auto auto;gap:10px;align-items:center;min-height:44px;padding:0 12px;border-top:1px solid var(--ds-line);font:400 14px/1.4 var(--ds-font)}
+.ds-prize-board li:first-child{border-top:0}
+.ds-prize-board li.me{background:var(--ds-primary-soft)}
+.ds-prize-rank{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ds-surface-2);font:700 13px/1 var(--ds-head)}
+.ds-prize-board li.top1 .ds-prize-rank{background:var(--ds-primary);color:var(--ds-on-primary)}
+.ds-prize-board li.top2 .ds-prize-rank,.ds-prize-board li.top3 .ds-prize-rank{background:color-mix(in srgb,var(--ds-primary) 18%,var(--ds-surface))}
+.ds-prize-name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-prize-xp{color:var(--ds-muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.ds-prize-amt{font:700 13.5px/1 var(--ds-head);color:var(--ds-ink);font-variant-numeric:tabular-nums;text-align:right;min-width:64px}
+.ds-prize-me,.ds-prize-note{margin:0;color:var(--ds-ink);font:600 14px/1.5 var(--ds-font)}
+.ds-prize-note{color:var(--ds-muted);font-weight:400}
+.ds-prize-rules summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--ds-ink);font:600 14px/1.4 var(--ds-font);list-style:none}
+.ds-prize-rules summary::-webkit-details-marker{display:none}
+.ds-prize-rules[open] summary svg{transform:rotate(180deg)}
+.ds-prize-rules ul{list-style:none;margin:0 0 6px;padding:0}
+.ds-prize-rules li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--ds-line);font:400 13.5px/1.45 var(--ds-font)}
+.ds-prize-rules li b{color:var(--ds-success);white-space:nowrap}
+.ds-prize-rules small{color:var(--ds-muted);font:400 12px/1.4 var(--ds-font)}
+:lang(my) .ds-prize-board li,:lang(my) .ds-prize-rules li,:lang(my) .ds-plans-prize{line-height:1.7}
+
+/* CMS prize + leaderboard */
+.ds-billing-prize{margin-top:28px;padding-top:8px;border-top:1px solid var(--ds-line)}
+.ds-month{display:inline-flex;align-items:center;gap:8px;font:500 14px/1 var(--ds-font);color:var(--ds-muted)}
+.ds-month input{min-height:44px;padding:0 10px;border:1px solid var(--ds-line);border-radius:var(--ds-r-md);background:var(--ds-surface);color:var(--ds-ink)}
+.ds-board-wrap{overflow-x:auto;border:1px solid var(--ds-line);border-radius:var(--ds-r-lg);background:var(--ds-surface)}
+.ds-board{width:100%;min-width:640px;border-collapse:collapse;font:400 13.5px/1.45 var(--ds-font)}
+.ds-board th,.ds-board td{padding:10px 12px;border-top:1px solid var(--ds-line);text-align:left;font-variant-numeric:tabular-nums}
+.ds-board thead th{border-top:0;background:var(--ds-surface-2);color:var(--ds-muted);font-weight:600}
+.ds-board td small{display:block;color:var(--ds-muted);font-size:12px}
+.ds-board tr.win td:first-child{color:var(--ds-primary);font-weight:800}
+
+@media(prefers-reduced-motion:no-preference){.ds-confirm-card{animation:ds-sheet-in var(--ds-motion-sheet) var(--ds-ease)}.ds-prize-board li{animation:ds-rise var(--ds-motion-content) var(--ds-ease) both}}
+@media(prefers-reduced-motion:reduce){.ds-confirm-card,.ds-prize-board li{animation:none!important}.ds-plans-history summary::after{transition:none}}
+.ds-billing-chips i.inherited{background:transparent;border:1px dashed var(--ds-line);color:var(--ds-muted)}
+.ds-check.inherited{color:var(--ds-muted)}
+.ds-check.inherited input{accent-color:var(--ds-muted)}
+/* CMS wallet support tools */
+.admin-wallet-now{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.admin-wallet-now>span{display:grid;gap:2px;padding:12px;border-radius:var(--ds-r-md);background:var(--ds-surface-2)}
+.admin-wallet-now strong{font:700 18px/1.3 var(--ds-head);font-variant-numeric:tabular-nums}
+.admin-wallet-now small{color:var(--ds-muted);font:400 12px/1.45 var(--ds-font)}
+.admin-wallet-box{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid var(--ds-line);border-radius:var(--ds-r-md)}
+.admin-wallet-box legend{padding:0 6px;font:700 14px/1.4 var(--ds-head)}
+.admin-wallet-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.admin-ledger li small{color:var(--ds-muted)}
+@media(max-width:520px){.admin-wallet-now,.admin-wallet-row{grid-template-columns:1fr}}
+
+/* Coach congratulation after a package is activated */
+.ds-congrats{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--ds-ink) 55%,transparent)}
+.ds-congrats-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ds-congrats-confetti i{position:absolute;top:-16px;display:block;opacity:0}
+.ds-congrats-card{position:relative;display:grid;gap:12px;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:24px 20px 16px;border-radius:24px;background:var(--ds-surface);box-shadow:var(--ds-shadow);text-align:center}
+.ds-congrats-card h2{margin:0;font:800 24px/1.3 var(--ds-head);color:var(--ds-ink)}
+.ds-congrats-card button{width:100%}
+.ds-congrats-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ds-congrats-chips span{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-ink);font:600 13px/1.3 var(--ds-font);font-variant-numeric:tabular-nums}
+.ds-congrats-chips span.credits{background:var(--ds-primary-soft);color:var(--ds-primary)}
+.ds-congrats-chips svg{fill:currentColor}
+.ds-congrats-unlocked{display:grid;gap:6px;padding:12px 14px;border-radius:var(--ds-r-md);background:color-mix(in srgb,var(--ds-success) 10%,transparent);text-align:left}
+.ds-congrats-unlocked small{color:var(--ds-muted);font:600 12px/1.4 var(--ds-font)}
+.ds-congrats-unlocked ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ds-congrats-unlocked li{display:flex;align-items:flex-start;gap:8px;font:500 14px/1.5 var(--ds-font);color:var(--ds-ink)}
+.ds-congrats-unlocked li svg{flex:none;margin-top:3px;color:var(--ds-success)}
+.ds-congrats .bee-message{justify-content:center}
+:lang(my) .ds-congrats-card h2{line-height:1.6}:lang(my) .ds-congrats-unlocked li{line-height:1.7}
+@keyframes ds-confetti{0%{opacity:1;transform:translate3d(0,0,0) rotate(0)}100%{opacity:0;transform:translate3d(var(--drift),105vh,0) rotate(var(--spin))}}
+@keyframes ds-congrats-in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .ds-congrats-confetti i{animation:ds-confetti 2.6s cubic-bezier(.2,.6,.4,1) forwards}
+  .ds-congrats-card{animation:ds-congrats-in var(--ds-motion-sheet) var(--ds-ease)}
+  .ds-congrats-unlocked li{animation:ds-rise var(--ds-motion-content) var(--ds-ease) both;animation-delay:calc(200ms + var(--i,0) * 70ms)}
+}
+@media(prefers-reduced-motion:reduce){.ds-congrats-confetti{display:none}.ds-congrats-card,.ds-congrats-unlocked li{animation:none!important}}
+
+/* CMS account profile */
+.admin-profile{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:4px 0 12px}
+.admin-profile div{display:grid;gap:2px;min-width:0}
+.admin-profile dt{color:var(--ds-muted);font:500 12px/1.4 var(--ds-font)}
+.admin-profile dd{margin:0;font:500 14px/1.45 var(--ds-font);overflow-wrap:anywhere}
+.admin-profile code{font:600 12px/1.5 ui-monospace,monospace;padding:1px 6px;border-radius:var(--ds-r-sm);background:var(--ds-surface-2)}
+.admin-sub{margin:16px 0 6px;font:700 15px/1.4 var(--ds-head)}
+.admin-logs b{color:var(--ds-success)}
+@media(max-width:520px){.admin-profile{grid-template-columns:1fr}}
+
+/* fixes from production screenshots (2026-11-28) */
+.ds-congrats .bee-message{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--ds-r-lg);background:var(--ds-surface-2);border:0;text-align:left}
+.ds-congrats .bee-message p{margin:0;color:var(--ds-ink)!important;font:500 14.5px/1.55 var(--ds-font);opacity:1}
+:lang(my) .ds-congrats .bee-message p{line-height:1.75}
+.ds-plans-current>span:nth-child(2){display:grid;gap:2px;min-width:0}
+.ds-plans-current>.ds-plans-wallet{display:grid;gap:2px;justify-items:end;max-width:44%}
+.ds-confirm-meta{display:block;text-align:center}
+.ds-confirm-meta svg{display:inline;vertical-align:-2px;margin-right:4px}
+@media(max-width:480px){
+  .ds-matrix thead th small{display:none}
+  .ds-matrix th:first-child{width:34%;padding-left:10px}
+  .ds-matrix th,.ds-matrix td{padding:8px 2px}
+  .ds-matrix thead th{font-size:11px;overflow-wrap:anywhere}
+  .ds-matrix td b{font-size:13.5px}
+}

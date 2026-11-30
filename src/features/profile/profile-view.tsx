@@ -1,6 +1,7 @@
 'use client';
+import { UserRound } from '@/shared/app-icons';
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, Check, UserRound, LogOut } from 'lucide-react';
+import { ArrowRight, Check, LogOut } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { api, trainingApi } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';
