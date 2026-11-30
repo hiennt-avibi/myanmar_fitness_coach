@@ -20,7 +20,7 @@ export function CoachView() {
   const [extras, setExtras] = useState<CoachExtras | null>(null); const [memory, setMemory] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
   const [savedMemory, setSavedMemory] = useState<Record<string, string>>({}); const [savingMemory, setSavingMemory] = useState(false);
   const changedKeys = MEMORY_KEYS.filter(k => (memory[k] ?? '').trim() !== (savedMemory[k] ?? '').trim());
-  const coachLocked = useBilling().locked('ai_coach'); // Premium flag (open while the CMS free mode is on)
+  const coachLocked = useBilling().locked('ai_coach'); // Premium flag
   const [draft] = useState(coachDraft); const tt = useTrainingLanguage();
   const [insights, setInsights] = useState<{ code: string; values?: Record<string, string | number> }[]>([]);
   useEffect(() => { trainingApi<typeof insights>('insights').then(setInsights).catch(() => {}); }, []);

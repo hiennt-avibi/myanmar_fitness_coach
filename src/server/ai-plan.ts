@@ -4,6 +4,7 @@ import { canSpend, libraryFilter, refundCredits, reserveCredits, type CreditHold
 import { prisma } from '@/shared/lib/prisma';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { gatewayConfigured } from './agent';
+import { llmConfig, PLAN_PROMPT_DEFAULT } from './llm-config';
 import { mirrorsSides } from '@/shared/sides';
 import { DEMANDING_IDS } from '@/shared/workout-timing';
 import { itemsFromBlocks, minutesFor } from '@/shared/plan';
@@ -17,18 +18,6 @@ import { JOB_KEY, planKey, readJob, writeJob, type AiDay, type AiPlan, type Plan
 
 const running = new Set<string>();
 const SAFETY_RED = ['heart', 'chestPain', 'dizziness', 'pregnancy'];
-const GUIDELINES = `Guidelines (knowledge to weigh, not hard rules):
-- Beginners and inactive users start lighter; progress about 5-10% per week when sessions felt right and completion was high; hold or reduce after "too hard", low completion or pain.
-- Every 4th week can be a lighter (deload) week.
-- Balance muscle groups across the week; avoid two heavy moves for the same area back to back; start each day with an easy warm-up move and end with a calm move when the catalogue has one.
-- Session shape is yours to choose: 3-10 moves per day and 1-5 rounds, by session length, level and goal. Examples: 10 moves x 1 min x 3 rounds is about 30-35 min; 5 moves x 45 s x 4 rounds is about 20-25 min; a short beginner day can be 3-4 moves.
-- Work time can differ move by move. Use the catalogue "intensity": hard moves about 20-40 s, moderate about 30-45 s, light or warm-up moves about 45-60 s. Rest 10-30 s between home moves; rest can grow toward the end of a session; heavy gym lifts need longer rest (60-120 s) than isolation moves.
-- Two sides: when a move has "oneSidedVideo": true, workSec is PER SIDE. The app plays side one, gives a 5 s switch, then side two with the video mirrored (workSec 30 = 30 s left + 30 s right = about 1 min). Other timed moves already alternate sides inside the clip, so their workSec is the whole time. Rep moves with "perSide": true mean that many reps on each side.
-- Fit the user's chosen session length and days per week; within about 20% either way is fine. The app times the session itself: timed moves rest 10-45 s (growing with fatigue), so their restAfterSec is only a hint; rep sets (gym lifts) rest their restAfterSec, kept within 45-120 s (heavy compound lifts about 90-120 s, isolation moves about 45-75 s). A rep takes about 3 s. One timed set lasts about workSec + 25 s; one rep set about reps x 3 + restAfterSec. Example: a 45 min gym day is about 6-7 moves x 4 sets; a 20 min home day is about 6 moves x 4 rounds of 40 s.
-- The rationale must describe the plan you actually return (number of moves and real length); never claim a length you did not plan. It is shown to the user: write it for them (goal, structure, why), and never mention catalogue ids, corrections or these instructions.
-- Use each move at most once per day (pick a different warm-up and cool-down move).
-- Vary moves across the week: when the catalogue has other usable moves for the same muscles ("muscles" = worked muscles, main one first; "secondary" = helpers), give each day different moves instead of repeating the same ones; repeat a move on another day only when there is no good alternative. Also swap some moves versus previousWeekPlan while keeping the main lifts the user progresses on.
-- Respect protected areas, low-impact needs (age 65+, health answers) and the user's goal.`;
 
 const intensityOf = (id: string, tags: string[] = []) => DEMANDING_IDS.has(id) || tags.includes('jumping') ? 'hard' : tags.includes('warmup') ? 'light' : 'moderate';
 
@@ -70,9 +59,9 @@ const SCHEMA = `Return ONLY one JSON object, no markdown:
 Exactly ${'${days}'} days. At home every move is timed (give workSec, not reps); in the gym use reps for rep moves. Use only catalogue ids whose "place" includes the user's trainingLocation and "video" is true.`;
 
 async function callLlm(messages: { role: string; content: string }[], expectedChars: number, onProgress: (f: number) => Promise<void>) {
-  const base = process.env.LLM_BASE_URL!.replace(/\/$/, '');
-  const res = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.LLM_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: process.env.LLM_MODEL, messages, max_tokens: 4000, temperature: 0.3, stream: true }), signal: AbortSignal.timeout(180000), cache: 'no-store' });
+  const llm = await llmConfig();
+  const res = await fetch(`${llm.baseUrl}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${llm.apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: llm.model, messages, max_tokens: 4000, temperature: 0.3, stream: true }), signal: AbortSignal.timeout(180000), cache: 'no-store' });
   if (!res.ok || !res.body) throw new Error('GATEWAY_UNAVAILABLE');
   const type = res.headers.get('content-type') ?? '';
   if (!type.includes('event-stream')) { const out = readCompletion(await res.text(), type); await onProgress(1); return out; }
@@ -152,7 +141,7 @@ export function checkPlan(raw: { rationale?: string; rationaleMy?: string; days?
 export async function startPlanJob(userId: string, week: number, location: 'home' | 'gym', kind: 'first' | 'next') {
   location = await resolveTrainingPlace(location);
   // Package feature + credits: without them the rule plan stays (no LLM job); one plan update costs its credits when done.
-  if (!gatewayConfigured() || running.has(userId) || !await canSpend(userId, 'ai_plan')) return readJob(userId);
+  if (!await gatewayConfigured() || running.has(userId) || !await canSpend(userId, 'ai_plan')) return readJob(userId);
   const job: PlanJob = { week, location, status: 'running', progress: 2, stage: 'prepare', startedAt: new Date().toISOString(), kind };
   await writeJob(userId, job); running.add(userId);
   void runJob(userId, job).finally(() => running.delete(userId));
@@ -169,7 +158,9 @@ async function runJob(userId: string, job: PlanJob) {
     const days = programSplits(p.program as 'personal', p.daysPerWeek, job.location).length;
     const protectedTags = new Set((user.protectedAreas as string[]).flatMap(a => ({ knees: ['knee-loaded', 'jumping'], back: ['back-loaded'], shoulders: ['overhead'], wrists: ['wrist-loaded'] } as Record<string, string[]>)[a] ?? []));
     await set({ progress: 8, stage: 'thinking' });
-    const system = `You are an experienced personal trainer designing week ${job.week} of a home/gym training plan inside the Mingalar Fit app.\n${GUIDELINES}\n${SCHEMA.replace('${days}', String(days))}`;
+    // editable part from the CMS "AI" tab (empty = default); the week number and the JSON schema are always added
+    const llm = await llmConfig();
+    const system = `${llm.planPrompt.trim() || PLAN_PROMPT_DEFAULT}\nWeek to design: ${job.week}.\n${SCHEMA.replace('${days}', String(days))}`;
     const data = JSON.stringify({ user, week: job.week, lastWeekResults: lastWeek, previousWeekPlan: previous ? JSON.parse(previous).days : null, catalogue: catalog });
     const messages = [{ role: 'system', content: system }, { role: 'user', content: data }];
     const expected = 260 + days * Math.max(360, Math.round((p.sessionMinutes ?? 20) * 18)); // compact JSON day (~70 chars per move, more moves for longer sessions) + rationale
@@ -189,7 +180,7 @@ async function runJob(userId: string, job: PlanJob) {
     if (!usable) throw new Error(`PLAN_INVALID ${checked.plan.days.length}/${days} ${String(checked.problems[0] ?? '').slice(0, 40)}`);
     checked.plan.days = checked.plan.days.slice(0, days);
     await set({ progress: 97, stage: 'saving' });
-    const plan: AiPlan = { week: job.week, location: job.location, rationale: checked.plan.rationale, rationaleMy: checked.plan.rationaleMy || undefined, days: checked.plan.days as AiDay[], model: String(process.env.LLM_MODEL), createdAt: new Date().toISOString() };
+    const plan: AiPlan = { week: job.week, location: job.location, rationale: checked.plan.rationale, rationaleMy: checked.plan.rationaleMy || undefined, days: checked.plan.days as AiDay[], model: llm.model, createdAt: new Date().toISOString() };
     const key = planKey(p.program, job.location, job.week), content = JSON.stringify(plan);
     await prisma.aiMemory.upsert({ where: { userId_key: { userId, key } }, create: { userId, key, content }, update: { content } });
     await set({ progress: 100, stage: 'done', status: 'done', finishedAt: new Date().toISOString(), seen: false });

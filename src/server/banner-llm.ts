@@ -3,6 +3,7 @@
 // answers with list numbers, and every answer is validated; any problem falls back to the rule pick. Token use is kept
 // small: one short prompt per banner, results cached per user/banner/day/choice, and a daily cap per user.
 import { gatewayConfigured } from './agent';
+import { llmConfig } from './llm-config';
 import { readCompletion } from './ai-plan';
 
 // one line of coaching rules per banner (edit here to change how the LLM arranges a group)
@@ -35,7 +36,7 @@ export async function llmBannerPick(o: { userId: string; key: string; day: numbe
   // the LLM sees only moves not done lately / not just shown. If those are not more than the slots, there is nothing
   // to choose (the rules take them all first, then fill), so no call is made.
   const pool = o.pool.filter(p => p.fresh);
-  if (!gatewayConfigured() || !FOCUS_RULES[o.focus] || free <= 0 || pool.length <= free) return null;
+  if (!await gatewayConfigured() || !FOCUS_RULES[o.focus] || free <= 0 || pool.length <= free) return null;
   if (cache.has(o.key)) return cache.get(o.key) ?? null;
   const used = calls.get(o.userId);
   const n = used?.day === o.day ? used.n : 0;
@@ -46,9 +47,9 @@ export async function llmBannerPick(o: { userId: string; key: string; day: numbe
   const prompt = `${o.location} workout. Pick ${free} different numbers and order them. ${FOCUS_RULES[o.focus]} Muscles: main first; spread the work, avoid picks that hit the same muscles only.\n${list}\nReply only a JSON array of numbers.`;
   let pick: string[] | null = null;
   try {
-    const base = process.env.LLM_BASE_URL!.replace(/\/$/, '');
-    const res = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.LLM_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: process.env.LLM_MODEL, messages: [{ role: 'user', content: prompt }], max_tokens: 200, temperature: 0.8 }), signal: AbortSignal.timeout(6000), cache: 'no-store' });
+    const llm = await llmConfig();
+    const res = await fetch(`${llm.baseUrl}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${llm.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: llm.model, messages: [{ role: 'user', content: prompt }], max_tokens: 200, temperature: 0.8 }), signal: AbortSignal.timeout(6000), cache: 'no-store' });
     if (res.ok) {
       const text = readCompletion(await res.text(), res.headers.get('content-type') ?? '');
       const m = text.match(/\[[\d,\s]*\]/);

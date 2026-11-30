@@ -15,7 +15,7 @@ import { PrizeCard } from '../billing/prize-card';
 export function JourneyView() {
   const { data, go } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
-  const chartsLocked = useBilling().locked('progress_charts'); // Premium flag (open while the CMS free mode is on)
+  const chartsLocked = useBilling().locked('progress_charts'); // Premium flag
   const w = data.measurements[0]?.weightKg ?? null; const h = (data.profile as { heightCm?: number | null } | null)?.heightCm ?? null;
   const bmi = bmiOf(w, h), band = bmiBand(bmi);
   return <section className="ds-journey">

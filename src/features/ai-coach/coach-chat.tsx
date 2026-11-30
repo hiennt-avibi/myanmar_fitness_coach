@@ -9,6 +9,7 @@ import { useTrainingLanguage } from '@/shared/training-language';
 import { BeeAvatar } from '../gamification/mascot';
 import { loadBilling, openPlans } from '../billing/use-billing';
 import { CreditCost } from '../billing/plans-sheet';
+import { BillingCoachNotice } from '../billing/billing-notice';
 import { plansUi } from '@/locales/plans-ui';
 
 type Message = { id: string; role: string; content: string; pending?: boolean; failed?: boolean };
@@ -18,6 +19,7 @@ export type CoachState = { configured: boolean; messages: Message[] };
 // then the answer. Enter sends, Shift+Enter adds a line, IME composition never sends.
 export function CoachChat({ exerciseId, quickActions = [], compact = false, onAnswered, initialMessage = '' }: { exerciseId?: string; quickActions?: string[]; compact?: boolean; onAnswered?: () => void; initialMessage?: string }) {
   const { t, locale } = useLanguage(); const tt = useTrainingLanguage();
+  const [noCredits, setNoCredits] = useState(false);
   const [state, setState] = useState<CoachState | null>(null); const [message, setMessage] = useState(initialMessage); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const end = useRef<HTMLDivElement>(null);
   // Read coach answers aloud: Burmese answers use the server voice; English uses the device speech engine.
@@ -41,7 +43,7 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [state?.messages.length, busy]);
   async function send(text: string) {
     const content = text.trim(); if (busy || !state?.configured || !content) return;
-    setBusy(true); setError(''); setMessage('');
+    setBusy(true); setError(''); setNoCredits(false); setMessage('');
     const temp: Message = { id: `pending-${Date.now()}`, role: 'user', content, pending: true };
     setState(s => s && { ...s, messages: [...s.messages, temp] });
     try {
@@ -51,8 +53,10 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     } catch (e) {
       setState(s => s && { ...s, messages: s.messages.map(m => m.id === temp.id ? { ...m, pending: false, failed: true } : m) });
       const code = e instanceof Error ? e.message : '', pu = plansUi[locale === 'my-MM' ? 'my' : 'en'];
-      setMessage(content); setError(code === 'NO_CREDITS' ? pu.noCreditsBody : code === 'PREMIUM_REQUIRED' ? pu.lockedBody : errorText(e, t));
-      if (code === 'NO_CREDITS' || code === 'PREMIUM_REQUIRED') { void loadBilling(true); openPlans('ai_coach'); }
+      // out of credits: the coach says so in the chat with a Buy credits button (no jump to another page)
+      setMessage(content); setNoCredits(code === 'NO_CREDITS'); setError(code === 'NO_CREDITS' ? '' : code === 'PREMIUM_REQUIRED' ? pu.lockedBody : errorText(e, t));
+      if (code === 'NO_CREDITS') void loadBilling(true);
+      if (code === 'PREMIUM_REQUIRED') { void loadBilling(true); openPlans('ai_coach'); }
     } finally { setBusy(false); }
   }
   const submit = (event: FormEvent) => { event.preventDefault(); void send(message); };
@@ -68,6 +72,7 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     </div>
     {quickActions.length > 0 && state?.configured && <div className="quick-actions">{quickActions.map(q => <button key={q} type="button" className="filter" disabled={busy} onClick={() => void send(q)}>{q}</button>)}</div>}
     {error && <p className="error-text" role="alert">{error}</p>}
+    <BillingCoachNotice outOfCredits={noCredits}/>
     {state?.configured && <CreditCost action="ai_coach"/>}
     <form className="chat-compose" onSubmit={submit}>
       <textarea onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (state?.configured && !busy && message.trim()) event.currentTarget.form?.requestSubmit(); } }}

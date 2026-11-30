@@ -64,3 +64,11 @@ export async function listGrants() {
 const emailSchema = z.object({ email: z.string().trim().toLowerCase().email().max(200) }).strict();
 export async function grantAdmin(raw: unknown) { const { email } = emailSchema.parse(raw); await prisma.adminGrant.upsert({ where: { email }, create: { email }, update: {} }); return listGrants(); }
 export async function revokeAdmin(raw: unknown) { const { email } = emailSchema.parse(raw); await prisma.adminGrant.deleteMany({ where: { email } }); return listGrants(); }
+/** Who made a CMS change, for the ledger and purchase log. The CMS has one shared login, so this names the login
+ *  session (first characters of its signature) and the client IP; per-person CMS accounts would be needed for names. */
+export function cmsActor(request: Request) {
+  const raw = (request.headers.get('cookie') ?? '').split(';').map(s => s.trim()).find(s => s.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? '';
+  const session = raw.split('.')[1]?.slice(0, 6) ?? '?';
+  const ip = (request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'local').slice(0, 45);
+  return `CMS ${process.env.ADMIN_USERNAME ?? 'admin'} · phiên ${session} · IP ${ip}`;
+}

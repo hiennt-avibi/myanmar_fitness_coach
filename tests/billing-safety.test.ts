@@ -9,7 +9,7 @@ let before: Record<string, unknown> | null = null;
 beforeAll(async () => {
   before = await prisma.billingSetting.findUnique({ where: { id: 'main' } }) as Record<string, unknown> | null;
   await prisma.user.create({ data: { id, name: 'Disposable', email: `${id}@example.test` } });
-  await saveBillingSettings({ freeMode: false, gated: ['ai_plan', 'progress_review', 'progress_charts'], costs: COSTS });
+  await saveBillingSettings({ gated: ['ai_plan', 'progress_review', 'progress_charts'], costs: COSTS });
 });
 afterAll(async () => {
   if (before) await prisma.billingSetting.update({ where: { id: 'main' }, data: { freeMode: before.freeMode as boolean, premiumFeatures: before.premiumFeatures as never, creditCosts: before.creditCosts as never } });

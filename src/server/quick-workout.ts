@@ -28,7 +28,7 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   // Premium moves need the package's full library: an explicit Try is refused, automatic picks leave them out
   const allowed = await libraryFilter(userId);
   if (input.exerciseId) { const ex = all.find(e => e.id === input.exerciseId); if (ex && !allowed(ex)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'full_library' }); }
-  // Premium flags (open for everyone while the CMS free mode is on); an explicit "Try" of one exercise stays free
+  // Premium flags; an explicit "Try" of one exercise stays free
   if(!input.exerciseId&&!FREE_FOCUS.includes(input.focus))await requireFeature(userId,'workout_groups');
   if((input.shuffle??0)>0||input.intensity==='light'||input.intensity==='hard')await requireFeature(userId,'workout_options');
   const main=await getPlan(userId,input.location);

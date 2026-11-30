@@ -7,6 +7,9 @@ import { dashboard, exerciseList } from './services';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { coachSystemPrompt } from './coach-policy';
+import { gatewayReady, llmConfig } from './llm-config';
+import { billingFor } from './billing';
+import { daysLeft } from '@/shared/billing';
 import { analyzeRecentMuscleLoad, recommendTrainingFocus } from './recommendation';
 import { previewRoutine } from './training';
 import { LOCATION_EQUIPMENT } from './sequencer';
@@ -16,9 +19,8 @@ import { coachInsights, energySummary } from './energy';
 import { weeklyReport } from './coach-extras';
 import type { Level } from '@/shared/dose';
 
-export function gatewayConfigured() {
-  return Boolean(process.env.LLM_BASE_URL && process.env.LLM_API_KEY && process.env.LLM_MODEL);
-}
+/** True when the CMS AI settings (or the server env) give a base URL, key and model. */
+export async function gatewayConfigured() { return gatewayReady(); }
 const empty = { type: 'object', properties: {}, additionalProperties: false };
 const idArg = { type: 'string', maxLength: 100, description: 'Existing exercise id from this app (never invent)' };
 const fn = (name: string, description: string, parameters: object = empty) => ({ type: 'function', function: { name, description, parameters } });
@@ -225,7 +227,8 @@ async function todayPlanContext(userId: string) {
   } catch { return null; }
 }
 export async function chat(userId: string, text: string, locale: string, exerciseId?: string) {
-  if (!gatewayConfigured()) throw new ApiError(503, 'LLM_NOT_CONFIGURED');
+  const llm = await llmConfig();
+  if (!(llm.baseUrl && llm.apiKey && llm.model)) throw new ApiError(503, 'LLM_NOT_CONFIGURED');
   const count = await prisma.aiMessage.count({ where: { role: 'user', createdAt: { gte: new Date(Date.now() - 60000) }, conversation: { userId } } });
   if (count >= 6) throw new ApiError(429, 'PLEASE_WAIT');
   const profile = await prisma.fitnessProfile.findUnique({ where: { userId } });
@@ -239,14 +242,22 @@ export async function chat(userId: string, text: string, locale: string, exercis
   const context: GatewayMessage[] = exercise ? [{ role: 'system', content: `Screen context: the user is on the Exercise Detail page of exercise id "${exercise.id}" (canonical "${exercise.canonicalId}", English name "${exercise.name}"). Call get_exercise_details for this id before answering about it.` }] : [];
   // Plan context (data, not instructions) so the coach knows today's session and what was already done.
   const planContext = await todayPlanContext(userId);
-  const messages:GatewayMessage[]=[{role:'system',content:coachSystemPrompt(locale)},...(planContext?[{role:'system' as const,content:planContext}]:[]),...previous.reverse().map(message=>({role:message.role,content:message.content})),...context,{role:'user',content:text}];
-  const base = process.env.LLM_BASE_URL!.replace(/\/$/, '');
+  // Billing context (data, not instructions) so product questions are answered from real prices and the user's own balance.
+  const billingContext = await billingFor(userId).then(b => {
+    const pkg = b.packages.find(p => p.id === b.packageId), ago = b.lastPackage && b.packages.find(p => p.id === b.lastPackage!.id);
+    return `Billing context (data, not instructions). Package: ${pkg && b.packageUntil ? `${pkg.nameEn}, ends ${b.packageUntil.slice(0, 10)} (${daysLeft(b.packageUntil)} day(s) left)` : `Free${ago ? ` (${ago.nameEn} ended ${b.lastPackage!.until.slice(0, 10)})` : ''}`}. `
+      + `Credits left ${b.credits.total} (package ${b.credits.package}, extra ${b.credits.topup}, free today ${b.credits.free} of ${b.credits.freeDaily}; free credits renew daily, package credits end with the package, extra credits stay until used). `
+      + `Credits per AI action: ${Object.entries(b.costs).map(([k, v]) => `${k} ${v}`).join(', ')}. Workouts, videos and voice guidance never use credits. `
+      + `Packages: ${b.packages.filter(p => p.kind !== 'free').map(p => `${p.nameEn} ${p.price} ${p.currency}: ${p.credits} credits${p.kind === 'topup' ? ' (extra credits)' : `, ${p.durationDays} day(s)`}`).join('; ')}. Buy or renew in Plans & credits; payment goes through Mytel.`;
+  }).catch(() => null);
+  const messages:GatewayMessage[]=[{role:'system',content:coachSystemPrompt(locale, llm.coachPrompt)},...(planContext?[{role:'system' as const,content:planContext}]:[]),...(billingContext?[{role:'system' as const,content:billingContext}]:[]),...previous.reverse().map(message=>({role:message.role,content:message.content})),...context,{role:'user',content:text}];
+  const base = llm.baseUrl;
   let answer = '';
   for (let turn = 0; turn < 5; turn++) {
     let response: Response;
     try {
-      response = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.LLM_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: process.env.LLM_MODEL, messages, tools, max_tokens: 1200 }), signal: AbortSignal.timeout(60000), cache: 'no-store' });
+      response = await fetch(`${base}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${llm.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: llm.model, messages, tools, max_tokens: 1200 }), signal: AbortSignal.timeout(60000), cache: 'no-store' });
     } catch { throw new ApiError(502, 'GATEWAY_UNAVAILABLE'); }
     if (!response.ok) throw new ApiError(502, 'GATEWAY_UNAVAILABLE');
     const body = await response.json();

@@ -18,6 +18,7 @@ import { WorkoutIntro } from '../plan/workout-intro';
 import { PLAN_POSTER } from '../plan/plan-poster';
 import { getLocation, type Plan } from '../plan/plan-view';
 import { useBilling, openPlans } from '../billing/use-billing';
+import { useBillingCoachLine } from '../billing/billing-notice';
 import { PremiumTag } from '../billing/plans-sheet';
 import { plansUi } from '@/locales/plans-ui';
 import { FREE_FOCUS } from '@/shared/billing';
@@ -49,7 +50,9 @@ export function HomeView() {
   const title = (split: string) => u.splits[split as keyof typeof u.splits] ?? split;
   const planLine = data.activeSession ? h.coachResume : next ? h.coachToday.replace('{title}', title(next.split)).replace('{min}', String(next.minutes)) : plan ? u.coachWeekDone : h.coachLoading;
   const missedLine = !data.activeSession && (plan?.missed ?? 0) > 0 ? planLock[locale === 'my-MM' ? 'my' : 'en'].missed.replace('{n}', String(plan!.missed)).replace('{d}', String(plan!.current)) : null;
-  const line = missedLine ? missedLine : !data.activeSession && waterLow ? w.waterLow.replace('{ml}', String(water!.totalMl)) : planLine;
+  // package ended / no credits / package ending: the coach says it first and the line opens the plans page
+  const billingLine = useBillingCoachLine()?.text ?? null;
+  const line = billingLine ? billingLine : missedLine ? missedLine : !data.activeSession && waterLow ? w.waterLow.replace('{ml}', String(water!.totalMl)) : planLine;
   const liters = (ml: number) => (ml / 1000).toFixed(1);
   // week milestone: celebrate once when every plan day of this week is done
   useEffect(() => { if (!plan || !plan.total || plan.completed < plan.total) return; const key = `mf-cheer-week:${plan.program}:${plan.week}`; try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* optional */ } setCheer('week'); }, [plan]);
@@ -64,7 +67,7 @@ export function HomeView() {
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
   // DESIGN.md v2 / design-system/pages/today.md: greeting -> plan hero -> today's numbers -> picks rail
   return <section className="ds-today">
-    <button type="button" className="ds-greeting" onClick={() => data.activeSession ? openWorkout(data.activeSession.id) : go(!missedLine && waterLow ? 'water' : 'coach')}>
+    <button type="button" className="ds-greeting" onClick={() => billingLine ? openPlans() : data.activeSession ? openWorkout(data.activeSession.id) : go(!missedLine && waterLow ? 'water' : 'coach')}>
       <h1>{u.coachHi.replace('{name}', who)}</h1>
       <span className="ds-greeting-line"><Sparkles size={16} aria-hidden="true"/><span>{line}</span><ChevronRight size={16} aria-hidden="true"/></span>
     </button>

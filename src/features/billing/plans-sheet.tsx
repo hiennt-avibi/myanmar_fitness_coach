@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { AppContext } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
 import { plansUi } from '@/locales/plans-ui';
-import { FEATURES, type BillingPackageView, type BillingView, type PublicBillingView, type CreditAction, type FeatureKey } from '@/shared/billing';
+import { BillingCoachNotice } from './billing-notice';
+import { FEATURES, daysLeft, type BillingPackageView, type BillingView, type PublicBillingView, type CreditAction, type FeatureKey } from '@/shared/billing';
 import { loadBilling, openPlans, useBilling } from './use-billing';
 
 const money = (n: number, currency: string) => `${new Intl.NumberFormat('en-US').format(n)} ${currency}`;
@@ -21,9 +22,9 @@ export function PlanBadge() {
   const { billing } = useBilling(), { x, L } = useText();
   const pkg = billing?.packages.find(p => p.id === billing.packageId);
   const label = pkg ? nameOf(pkg, L) : x.free;
-  // credits are always visible: the live balance, or ∞ while the CMS free mode is on (nothing is spent)
-  const credits = billing ? (billing.freeMode ? '∞' : num(billing.credits.total)) : null;
-  return <button type="button" className={`ds-plan-badge ${pkg ? 'premium' : ''} ${billing && !billing.freeMode && billing.credits.total === 0 ? 'empty' : ''}`} onClick={() => openPlans()} aria-label={`${x.yourPlan}: ${label}${billing ? ` · ${billing.freeMode ? x.unlimited : `${billing.credits.total} ${x.credits}`}` : ''}`}>
+  // the live credit balance is always visible
+  const credits = billing ? num(billing.credits.total) : null;
+  return <button type="button" className={`ds-plan-badge ${pkg ? 'premium' : ''} ${billing && billing.credits.total === 0 ? 'empty' : ''}`} onClick={() => openPlans()} aria-label={`${x.yourPlan}: ${label}${billing ? ` · ${billing.credits.total} ${x.credits}` : ''}`}>
     <Crown size={16} aria-hidden="true"/><span className="ds-plan-badge-name">{label}</span>
     {credits && <b className="ds-plan-badge-credits" aria-hidden="true"><Zap size={12}/>{credits}</b>}
   </button>;
@@ -46,13 +47,14 @@ export function LockedPanel({ feature, noCredits }: { feature: FeatureKey; noCre
   </section>;
 }
 
-/** "Uses 1 credit · 18 left" line under an AI action (hidden in free mode). */
+/** "Uses 1 credit · 18 left" line under an AI action. */
 export function CreditCost({ action }: { action: CreditAction }) {
   const { billing } = useBilling(), { x } = useText();
-  if (!billing || billing.freeMode || !billing.costs[action]) return null;
+  if (!billing || !billing.costs[action]) return null;
   return <small className="ds-credit-cost"><Zap size={13} aria-hidden="true"/>{x.costLine(billing.costs[action])} · {num(billing.credits.total)} {x.creditsLeft.toLowerCase()}</small>;
 }
 
+const SHOW_TOPUPS = true; // owner 2026-11-30: credit packs stay below the packages; one total price
 /** Full-page package and credit wallet. Uses the existing preview/demo purchase flow. */
 export function PlansSheet({ catalog, signIn }: { catalog?: PublicBillingView; signIn?: () => void }) {
   const [focus, setFocus] = useState<FeatureKey | null>(null), [pick, setPick] = useState<string | null | undefined>(undefined), [topupPick, setTopupPick] = useState<string | null>(null), [cartIds, setCartIds] = useState<string[]>([]);
@@ -69,7 +71,7 @@ export function PlansSheet({ catalog, signIn }: { catalog?: PublicBillingView; s
   // own request id, so a retry never applies an item twice and a failure keeps the items not yet bought selected
   async function confirmBuy() {
     if (!cart.length || buying) return;
-    if (!billing?.demoPurchase) { notify(billing?.freeMode ? x.demoFree : x.demo); setStep('choose'); return; }
+    if (!billing?.demoPurchase) { notify(x.demo); setStep('choose'); return; }
     setBuying(true);
     try { let last: BillingView | null = null;
       for (const item of cart) {
@@ -85,7 +87,7 @@ export function PlansSheet({ catalog, signIn }: { catalog?: PublicBillingView; s
   const free = billing?.packages.find(p => p.kind === 'free'), subs = billing?.packages.filter(p => p.kind === 'subscription') ?? [], topups = billing?.packages.filter(p => p.kind === 'topup') ?? [];
   const columns = [...(free ? [free] : []), ...subs];
   const selectedSub = pick === undefined ? subs.find(p => p.recommended) ?? subs[0] : subs.find(p => p.id === pick);
-  const selectedTopup = topups.find(p => p.id === topupPick);
+  const selectedTopup = SHOW_TOPUPS ? topups.find(p => p.id === topupPick) : undefined;
   // Group by currency rather than adding unlike currencies configured in CMS.
   const totals = [selectedSub, selectedTopup].filter((p): p is BillingPackageView => !!p).reduce<Record<string, number>>((sum, p) => {
     sum[p.currency] = (sum[p.currency] ?? 0) + p.price; return sum;
@@ -113,53 +115,35 @@ export function PlansSheet({ catalog, signIn }: { catalog?: PublicBillingView; s
   const content = <>
       <header className="ds-plans-head"><a className="icon-button" href="/" aria-label={x.back}><ArrowLeft size={20}/></a><h1>{x.title}</h1><p id="plans-sub">{x.subtitle}</p></header>
       <div className="ds-plans-body">
-        {!catalog && <div className={`ds-plans-current ${current ? 'premium' : ''}`}>
-          <span className="ds-plans-crown" aria-hidden="true"><Crown size={22}/></span>
-          <span><small>{x.yourPlan}</small><strong>{current ? nameOf(current, L) : x.free}</strong>{current && account?.packageUntil && <small>{x.until} {new Date(account.packageUntil).toLocaleDateString(L === 'my' ? 'my-MM' : 'en-GB')}</small>}</span>
-          {c && <span className="ds-plans-wallet"><strong><Zap size={16} aria-hidden="true"/>{!!billing?.freeMode ? '∞' : num(c.total)}</strong><small>{!!billing?.freeMode ? x.unlimited : x.creditsLeft}</small></span>}
-        </div>}
-        {catalog && <div className="ds-public-billing-note"><strong>{x.publicTitle}</strong><p>{x.publicBody}</p><Button variant="outline" onClick={requestSignIn}>{x.signIn}</Button></div>}
-        {c && !!!billing?.freeMode && <ul className="ds-wallet-split" aria-label={x.credits}>
-          <li><small>{x.freeToday(c.free, c.freeDaily)}</small></li>{c.package > 0 && <li><small>{x.fromPackage}: {num(c.package)}</small></li>}{c.topup > 0 && <li><small>{x.fromTopup}: {num(c.topup)}</small></li>}
-        </ul>}
-        {billing?.freeMode && <p className="ds-plans-free" role="note"><Sparkles size={18} aria-hidden="true"/><span>{x.freeMode}</span></p>}
-        {billing?.prize.enabled && <p className="ds-plans-prize" role="note"><Trophy size={18} aria-hidden="true"/><span>{x.prizeBanner(money(billing.prize.pool, billing.prize.currency))}</span></p>}
-
-        <h3>{x.compare}</h3>
-        <div className="ds-matrix-wrap"><table className="ds-matrix" style={{ ['--cols' as string]: columns.length }}>
-          <thead><tr><th scope="col"><span className="sr-only">{x.compare}</span></th>{columns.map(p => <th key={p.id} scope="col" className={p.recommended ? 'rec' : ''}>{nameOf(p, L)}{tagOf(p, L) && <small>{tagOf(p, L)}</small>}</th>)}</tr></thead>
-          <tbody>
-            <tr className="ds-matrix-credits"><th scope="row">{x.credits}</th>{columns.map(p => <td key={p.id}><b>{num(p.credits)}</b><small>{p.kind === 'free' ? x.perPeriod(1) : x.perPeriod(p.durationDays)}</small></td>)}</tr>
-            <tr className="ds-matrix-plan"><th scope="row">{x.planRow}</th>{columns.map(p => <td key={p.id}>{p.planMoves > 0 ? <small className="basic">{x.planBasic(p.planMoves)}</small> : <small className="full">{x.planFull}</small>}</td>)}</tr>
-            {FEATURES.filter(f => gated.includes(f)).map((f, i) => <tr key={f} className={focus === f ? 'focus' : ''} style={{ ['--i' as string]: i }}>
-              <th scope="row">{x.features[f]}</th>{columns.map(p => <td key={p.id}>{p.features.includes(f) ? <Check size={18} className="yes" aria-label="✓"/> : <Minus size={16} className="no" aria-label="—"/>}</td>)}
-            </tr>)}
-            <tr className="ds-matrix-always"><th scope="row"><span className="ds-matrix-always-label">{x.alwaysFree}</span>{[...x.freeItems, ...FEATURES.filter(f => !gated.includes(f)).map(f => x.features[f])].join(' · ')}</th>{columns.map(p => <td key={p.id}><Check size={18} className="yes" aria-label="✓"/></td>)}</tr>
-          </tbody>
-        </table></div>
-        <p className="ds-plans-rule"><Zap size={14} aria-hidden="true"/>{x.creditRule}</p>
-
-        <h3>{x.choose}</h3>
-        <div className="ds-pkgs" role="group" aria-label={x.choose}>
-          {subs.map(p => { const on = selectedSub?.id === p.id; return <button key={p.id} type="button" aria-pressed={on} className={`ds-pkg ${on ? 'on' : ''}`} onClick={() => setPick(on ? null : p.id)}>
-            {p.recommended && <em>{x.recommended}</em>}
-            <span className="ds-pkg-name">{nameOf(p, L)}</span>
-            {tagOf(p, L) && <small className="ds-pkg-tag">{tagOf(p, L)}</small>}
-            <strong>{money(p.price, p.currency)}</strong>
-            <small className="ds-pkg-credits"><Zap size={12} aria-hidden="true"/>{num(p.credits)} {x.perPeriod(p.durationDays)}</small>
-            <small>{x.day(p.durationDays)} · {p.autoRenew ? x.renews : x.oneTime}</small>
-            <i className="ds-pkg-check" aria-hidden="true"><Check size={14}/></i>
+        {/* Mytel feedback: subscription packages only. Comparison table, credit packs and history are not shown here. */}
+        {account && c && <section className="ds-my-plan" aria-label={x.myPlan}>
+          {/* package countdown + credit balance: the one place to see how long the package lasts and what is left */}
+          <div className="ds-my-plan-row">
+            <span className="ds-my-plan-name"><Crown size={16} aria-hidden="true"/><strong>{current ? nameOf(current, L) : x.free}</strong></span>
+            {current && account.packageUntil ? <span className="ds-my-plan-days">{x.daysLeft(daysLeft(account.packageUntil))}</span> : <small>{x.freeDaily(c.freeDaily)}</small>}
+          </div>
+          {current && account.packageUntil && <><div className="ds-my-plan-bar" role="progressbar" aria-label={x.daysLeft(daysLeft(account.packageUntil))} aria-valuemin={0} aria-valuemax={current.durationDays} aria-valuenow={Math.min(current.durationDays, daysLeft(account.packageUntil))}><i style={{ width: `${Math.min(100, daysLeft(account.packageUntil) / Math.max(1, current.durationDays) * 100)}%` }}/></div>
+            <small className="ds-my-plan-ends">{x.endsOn(new Date(account.packageUntil).toLocaleDateString('en-GB', { timeZone: 'Asia/Yangon' }))}</small></>}
+          <div className="ds-my-plan-credits">
+            <span><Zap size={16} aria-hidden="true"/><strong>{num(c.total)}</strong> {x.creditsLeft.toLowerCase()}</span>
+            <small>{current ? `${x.fromPackage} ${num(c.package)} · ` : ''}{x.fromTopup} {num(c.topup)} · {x.freeToday(c.free, c.freeDaily)}</small>
+          </div>
+        </section>}
+        <BillingCoachNotice/>
+        <div className="ds-simple-pkgs" role="radiogroup" aria-label={x.choose}>
+          {subs.map(p => { const on = selectedSub?.id === p.id; return <button key={p.id} type="button" role="radio" aria-checked={on} aria-pressed={on} className={`ds-simple-pkg ds-pkg ${on ? 'on' : ''}`} onClick={() => setPick(on ? null : p.id)}>
+            <i className="ds-simple-radio" aria-hidden="true">{on && <Check size={14}/>}</i>
+            <span className="ds-simple-main">
+              <span className="ds-simple-name">{nameOf(p, L)}{p.recommended && <em>{x.recommended}</em>}</span>
+              {tagOf(p, L) && <small className="ds-simple-tag">{tagOf(p, L)}</small>}
+              <small className="ds-simple-meta"><Zap size={12} aria-hidden="true"/>{num(p.credits)} {x.credits} · {x.day(p.durationDays)}</small>
+            </span>
+            <strong className="ds-simple-price">{money(p.price, p.currency)}</strong>
           </button>; })}
         </div>
-        {topups.length > 0 && <><h3>{x.topups}</h3><p className="ds-plans-hint">{x.topupHint}</p>
+        {topups.length > 0 && <section className="ds-simple-topups"><h3>{x.topups}</h3><p className="ds-plans-hint">{x.topupHint}</p>
           <div className="ds-topups" role="group" aria-label={x.topups}>{topups.map(p => { const on = selectedTopup?.id === p.id; return <button key={p.id} type="button" aria-pressed={on} className={`ds-topup ${on ? 'on' : ''}`} onClick={() => setTopupPick(on ? null : p.id)}>
-            <b><Zap size={14} aria-hidden="true"/>{num(p.credits)}</b><span>{money(p.price, p.currency)}</span></button>; })}</div></>}
-        {!catalog && <details className="ds-plans-history"><summary>{x.history}</summary>
-          {!usage ? <p className="ds-plans-hint">…</p> : !usage.length ? <p className="ds-plans-hint">{x.historyEmpty}</p> : <ul>{usage.map(u => <li key={u.id}>
-            <span>{u.action.startsWith('grant:') ? `${x.granted} ${u.action.slice(6)}` : x.actions[u.action as CreditAction] ?? u.action}</span>
-            <time dateTime={u.createdAt}>{new Date(u.createdAt).toLocaleString(L === 'my' ? 'my-MM' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>
-            <b className={u.delta < 0 ? 'neg' : ''}>{u.delta > 0 ? '+' : ''}{num(u.delta)}</b></li>)}</ul>}
-        </details>}
+            <b><Zap size={14} aria-hidden="true"/>{num(p.credits)}</b><span>{money(p.price, p.currency)}</span></button>; })}</div></section>}
       </div>
       {step === 'choose' && <div className="ds-plans-cta ds-plans-actions">
         {selected.length > 1 && <p className="ds-billing-items" aria-live="polite">{selected.map(p => nameOf(p, L)).join(' + ')}</p>}

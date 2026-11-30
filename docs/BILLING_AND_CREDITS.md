@@ -15,7 +15,8 @@ Status (2026-11-28): built and tested locally; no real payment provider is conne
 - **Free mode** (default ON): every feature is open and nothing is spent.
 - **Demo purchase** (default ON): confirming a package activates it without payment, and the ledger records it as `demo:`.
   - Only active (visible) packages can be bought this way.
-  - A purchase rebuilds the AI plan only when it newly unlocks AI plan updates, and never in free mode.
+  - A purchase rebuilds the AI plan (LLM) when it newly unlocks AI plan updates (Weekly/Monthly); Free and Daily keep the rule-engine plan.
+  - There is no free mode (owner 2026-11-30). The `BillingSetting.freeMode` column is ignored and always saved false; the CMS has no switch for it.
   - Turn this OFF when Mytel billing is live.
 
 ## Gated features and AI actions

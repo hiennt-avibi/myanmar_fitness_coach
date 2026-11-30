@@ -17,13 +17,13 @@ afterAll(async () => {
 });
 
 test('demo purchase (CMS switch) activates the package at once, once per request, and can be turned off', async () => {
-  await saveBillingSettings({ freeMode: false, demoPurchase: true, gated: ['ai_plan', 'progress_review', 'progress_charts'], costs: COSTS });
+  await saveBillingSettings({ demoPurchase: true, gated: ['ai_plan', 'progress_review', 'progress_charts'], costs: COSTS });
   expect((await billingFor(id)).locked).toContain('ai_plan');
   const r = await demoPurchase(id, { packageId: 'pkg-week', requestId: `${prefix}-req-1` });
   expect(r.applied).toBe(true); expect(r.billing.packageId).toBe('pkg-week'); expect(r.billing.locked).not.toContain('ai_plan');
   expect((await demoPurchase(id, { packageId: 'pkg-week', requestId: `${prefix}-req-1` })).applied).toBe(false); // double tap / retry
   expect((await billingFor(id)).credits.package).toBe(700);
-  await saveBillingSettings({ freeMode: false, demoPurchase: false, gated: ['ai_plan'], costs: COSTS });
+  await saveBillingSettings({ demoPurchase: false, gated: ['ai_plan'], costs: COSTS });
   await expect(demoPurchase(id, { packageId: 'pkg-week', requestId: `${prefix}-req-2` })).rejects.toMatchObject({ code: 'DEMO_PURCHASE_OFF' });
 });
 

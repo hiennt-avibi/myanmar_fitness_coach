@@ -33,7 +33,7 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
   // free-workout choices: intensity, and "Change moves" (up to 5 per banner visit; the moves just shown go to the back)
   const [intensity, setIntensity] = useState<'light'|'medium'|'hard'>(startIntensity ?? 'medium'), [shuffle, setShuffle] = useState(0), [exclude, setExclude] = useState<string[]>([]);
   const fc = freeChoice[locale==='my-MM'?'my':'en'];
-  // Premium flag: Light/Hard and Change moves (open for everyone while the CMS free mode is on)
+  // Premium flag: Light/Hard and Change moves
   const optionsLocked = useBilling().locked('workout_options');
   useEffect(()=>{if(optionsLocked){setIntensity('medium');setShuffle(0);setExclude([]);}},[optionsLocked]);
   useEffect(()=>{if(day)void prepareWorkoutAudio(day.items.slice(0,2).map(i=>i.id),locale==='my-MM'?'my':'en');},[day,locale]);

@@ -3,10 +3,12 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { prizeSettings } from './prize';
+import { channelOf, findPurchase, logPurchase } from './purchase-log';
 import { isPremiumMove, ACTION_FEATURE, CREDIT_ACTIONS, DEFAULT_COSTS, FEATURES, type PublicBillingView, type BillingView, type CreditAction, type FeatureKey, type PackageKind } from '@/shared/billing';
 
 // Credit model from the Mytel proposal. No charging happens here: Mytel billing will call activatePackage() once per
-// paid transaction (ref = their transaction id). Free mode (default) keeps every feature open and spends nothing.
+// paid transaction (ref = their transaction id). There is no free mode (owner 2026-11-30): every AI action spends credits,
+// an empty balance blocks it, and gated features follow the package. The old BillingSetting.freeMode column is ignored.
 type Tx = Prisma.TransactionClient;
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
 const keys = <T extends string>(v: unknown, all: readonly T[]) => all.filter(k => Array.isArray(v) && (v as string[]).includes(k));
@@ -16,7 +18,7 @@ async function settings(db: Tx | typeof prisma = prisma) {
   const raw = (row?.creditCosts ?? {}) as Record<string, unknown>;
   const costs = Object.fromEntries(CREDIT_ACTIONS.map(a => [a, Number.isInteger(raw[a]) && (raw[a] as number) >= 0 ? raw[a] as number : DEFAULT_COSTS[a]])) as Record<CreditAction, number>;
   // gated = features limited by package (stored in the former premiumFeatures column); anything else is open to everyone
-  return { freeMode: row?.freeMode ?? true, demoPurchase: row?.demoPurchase ?? true, costs, gated: keys(row?.premiumFeatures, FEATURES) };
+  return { demoPurchase: row?.demoPurchase ?? true, costs, gated: keys(row?.premiumFeatures, FEATURES) };
 }
 const kindOf = (k: string): PackageKind => k === 'free' || k === 'topup' ? k : 'subscription';
 type PkgRow = { id: string; kind: string; features: unknown; sortOrder: number; active: boolean };
@@ -38,7 +40,7 @@ async function state(db: Tx | typeof prisma, userId: string) {
   const freeDaily = free?.credits ?? 0, d = today();
   const credits = { free: Math.max(0, freeDaily - (wallet?.freeDay === d ? wallet.freeUsed : 0)), freeDaily, package: sub ? wallet!.packageCredits : 0, topup: wallet?.topupCredits ?? 0, total: 0 };
   credits.total = credits.free + credits.package + credits.topup;
-  const features = s.freeMode ? [...FEATURES] : FEATURES.filter(f => !s.gated.includes(f) || keys(free?.features, FEATURES).includes(f) || (!!sub && effectiveFeatures(sub, packages).includes(f)));
+  const features = FEATURES.filter(f => !s.gated.includes(f) || keys(free?.features, FEATURES).includes(f) || (!!sub && effectiveFeatures(sub, packages).includes(f)));
   return { s, wallet, packages, sub, credits, features };
 }
 
@@ -58,28 +60,28 @@ export async function billingFor(userId: string): Promise<BillingView> {
   const prize = await prizeSettings();
   return {
     prize: { enabled: prize.enabled, pool: prize.pool, currency: prize.currency },
-    freeMode: s.freeMode, demoPurchase: s.demoPurchase, packageId: sub?.id ?? null, packageUntil: sub ? wallet!.packageUntil!.toISOString() : null, credits, costs: s.costs,
+    demoPurchase: s.demoPurchase, packageId: sub?.id ?? null, packageUntil: sub ? wallet!.packageUntil!.toISOString() : null, credits, costs: s.costs,
+    lastPackage: !sub && wallet?.packageId && wallet.packageUntil && Date.now() - wallet.packageUntil.getTime() < 3 * 86400000 ? { id: wallet.packageId, until: wallet.packageUntil.toISOString() } : null,
     gated: s.gated, features, locked: FEATURES.filter(f => !features.includes(f)),
     packages: publicPackages(packages),
   };
 }
 
-/** Max moves per plan day for this user's package (0 = full plan; free mode: full plan). */
+/** Max moves per plan day for this user's package (0 = full plan). */
 export async function planMovesFor(userId: string) {
-  const { s, sub, packages } = await state(prisma, userId);
-  if (s.freeMode) return 0;
+  const { sub, packages } = await state(prisma, userId);
   const free = packages.find(p => kindOf(p.kind) === 'free' && p.active);
   return (sub ?? free)?.planMoves ?? 0;
 }
 
 /** Plan access in ONE billing read: basic-plan size and the Premium-move filter (used by getPlan). */
 export async function planAccess(userId: string) {
-  const { s, sub, packages, features } = await state(prisma, userId);
+  const { sub, packages, features } = await state(prisma, userId);
   const free = packages.find(p => kindOf(p.kind) === 'free' && p.active), open = features.includes('full_library');
-  return { planMoves: s.freeMode ? 0 : (sub ?? free)?.planMoves ?? 0, allowed: <T extends { tags?: unknown }>(e: T) => open || !isPremiumMove(e) };
+  return { planMoves: (sub ?? free)?.planMoves ?? 0, allowed: <T extends { tags?: unknown }>(e: T) => open || !isPremiumMove(e) };
 }
 
-/** Exercise filter for this user: Premium moves only with full_library (everything while free mode is on). */
+/** Exercise filter for this user: Premium moves only with full_library. */
 export async function libraryFilter(userId: string) {
   const open = await featureOpen(userId, 'full_library');
   return <T extends { tags?: unknown }>(e: T) => open || !isPremiumMove(e);
@@ -96,12 +98,12 @@ export async function requireCredits(userId: string, action: CreditAction) {
   const { s, features, credits } = await state(prisma, userId);
   const feature = ACTION_FEATURE[action];
   if (feature && !features.includes(feature)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature });
-  if (!s.freeMode && credits.total < s.costs[action]) throw new ApiError(402, 'NO_CREDITS', { action, cost: s.costs[action], left: credits.total });
+  if (credits.total < s.costs[action]) throw new ApiError(402, 'NO_CREDITS', { action, cost: s.costs[action], left: credits.total });
 }
 export async function canSpend(userId: string, action: CreditAction) { try { await requireCredits(userId, action); return true; } catch { return false; } }
 
 /** A credit hold taken BEFORE an AI action (so parallel requests cannot spend more than the balance), refunded if
- *  the action fails. null = nothing to hold (free mode or cost 0). */
+ *  the action fails. null = nothing to hold (cost 0). */
 export type CreditHold = { userId: string; action: CreditAction; day: string; free: number; package: number; topup: number } | null;
 
 /** Checks the feature, then takes the action's credits atomically (one conditional update per balance).
@@ -110,7 +112,7 @@ export async function reserveCredits(userId: string, action: CreditAction): Prom
   const { s, features, credits } = await state(prisma, userId);
   const feature = ACTION_FEATURE[action];
   if (feature && !features.includes(feature)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature });
-  const cost = s.freeMode ? 0 : s.costs[action];
+  const cost = s.costs[action];
   if (!cost) return null;
   const d = today(), now = new Date(), freeDaily = credits.freeDaily;
   await prisma.creditWallet.upsert({ where: { userId }, create: { userId }, update: {} });
@@ -157,11 +159,13 @@ export async function withCredits<T>(userId: string, action: CreditAction, run: 
  *  Subscription: credits for its days. Switching while a package is active never loses what was paid for: remaining
  *  package credits carry over, validity becomes the later end date, and the higher tier's features apply.
  *  Top-up: adds credits that stay until used. */
-export async function activatePackage(userId: string, packageId: string, ref: string, note = '') {
-  const hadAiPlan = await featureOpen(userId, 'ai_plan'), freeMode = (await settings()).freeMode;
-  let r: { applied: boolean; pkg?: Awaited<ReturnType<typeof prisma.billingPackage.findUnique>> };
+export async function activatePackage(userId: string, packageId: string, ref: string, note = '', actor = '') {
+  const hadAiPlan = await featureOpen(userId, 'ai_plan');
+  type Added = { packageCredits: number; topupCredits: number; seconds: number; from: string | null; until: string | null };
+  let r: { applied: boolean; pkg?: Awaited<ReturnType<typeof prisma.billingPackage.findUnique>>; added?: Added };
   try {
     r = await prisma.$transaction(async tx => {
+      let added: Added | undefined;
       if (await tx.creditLedger.findUnique({ where: { ref } })) return { applied: false };
       const pkg = await tx.billingPackage.findUnique({ where: { id: packageId } });
       if (!pkg || kindOf(pkg.kind) === 'free') throw new ApiError(400, 'UNKNOWN_PACKAGE');
@@ -169,6 +173,7 @@ export async function activatePackage(userId: string, packageId: string, ref: st
       const wallet = await tx.creditWallet.findUnique({ where: { userId } }), now = Date.now();
       if (kindOf(pkg.kind) === 'topup') {
         await tx.creditWallet.upsert({ where: { userId }, create: { userId, topupCredits: pkg.credits }, update: { topupCredits: { increment: pkg.credits } } });
+        added = { packageCredits: 0, topupCredits: pkg.credits, seconds: 0, from: null, until: null };
       } else {
         const active = !!wallet?.packageUntil && wallet.packageUntil.getTime() > now;
         const same = active && wallet!.packageId === pkg.id;
@@ -178,17 +183,22 @@ export async function activatePackage(userId: string, packageId: string, ref: st
         const keep = current && !same && current.sortOrder > pkg.sortOrder ? current.id : pkg.id; // higher tier wins
         const packageCredits = (active ? wallet!.packageCredits : 0) + pkg.credits;
         await tx.creditWallet.upsert({ where: { userId }, create: { userId, packageId: pkg.id, packageUntil: until, packageCredits }, update: { packageId: keep, packageUntil: until, packageCredits } });
+        // what this purchase really added (a lower tier inside a longer package adds credits but no time)
+        added = { packageCredits: pkg.credits, topupCredits: 0, seconds: Math.max(0, Math.round((until.getTime() - (active ? wallet!.packageUntil!.getTime() : now)) / 1000)), from: new Date(active ? Math.min(wallet!.packageUntil!.getTime(), until.getTime()) : now).toISOString(), until: until.toISOString() };
       }
-      await tx.creditLedger.create({ data: { userId, delta: pkg.credits, action: `grant:${pkg.code}`, ref, note: note.slice(0, 200) } });
-      return { applied: true, pkg };
+      await tx.creditLedger.create({ data: { userId, delta: pkg.credits, action: `grant:${pkg.code}`, ref, note: (actor ? `[${actor}] ${note}` : note).slice(0, 200) } });
+      return { applied: true, pkg, added };
     });
   } catch (e) {
     // two identical callbacks at the same moment: the unique ref lets only one through; the other is a no-op
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return { applied: false };
-    throw e;
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') r = { applied: false };
+    else throw e;
   }
+  const email = (await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }))?.email;
+  if (r.applied && r.pkg && r.added) await logPurchase({ status: 'ok', channel: channelOf(ref), ref, userId, email, packageId: r.pkg.id, code: r.pkg.code, name: r.pkg.nameEn, kind: kindOf(r.pkg.kind), price: r.pkg.price, currency: r.pkg.currency, ...r.added, actor, note });
+  else if (!r.applied) await logPurchase({ status: 'duplicate', channel: channelOf(ref), ref, userId, email, packageId, actor, note: 'same transaction already applied; nothing added' });
   // upgrade: a package with AI plan updates rebuilds this week's plan right away (spends the plan-update credits)
-  if (r.applied && r.pkg && !freeMode && !hadAiPlan && kindOf(r.pkg.kind) === 'subscription' && await featureOpen(userId, 'ai_plan')) {
+  if (r.applied && r.pkg && !hadAiPlan && kindOf(r.pkg.kind) === 'subscription' && await featureOpen(userId, 'ai_plan')) {
     const p = await prisma.fitnessProfile.findUnique({ where: { userId }, select: { onboarded: true, intakeVersion: true, planWeek: true, trainingLocation: true } });
     if (p?.onboarded && p.intakeVersion === 1) { const { startPlanJob } = await import('./ai-plan'); await startPlanJob(userId, p.planWeek, p.trainingLocation === 'gym' ? 'gym' : 'home', 'next').catch(() => null); }
   }
@@ -197,7 +207,7 @@ export async function activatePackage(userId: string, packageId: string, ref: st
 
 /** CMS support tool: add or remove credits (into the extra credits that never expire) and/or extend the current
  *  package by some days, with a required reason. Every change is written to the ledger. Never below zero. */
-export async function adjustWallet(raw: unknown) {
+export async function adjustWallet(raw: unknown, actor = '') {
   const d = z.object({ userId: z.string().min(1).max(100), credits: z.number().int().min(-1_000_000).max(1_000_000), days: z.number().int().min(0).max(366),
     reason: z.string().trim().min(3).max(200) }).strict().parse(raw);
   if (!d.credits && !d.days) throw new ApiError(400, 'NOTHING_TO_CHANGE');
@@ -209,7 +219,7 @@ export async function adjustWallet(raw: unknown) {
     const topup = Math.max(0, (w?.topupCredits ?? 0) + d.credits), delta = topup - (w?.topupCredits ?? 0);
     const until = d.days ? new Date(w!.packageUntil!.getTime() + d.days * 86400000) : undefined;
     await tx.creditWallet.upsert({ where: { userId: d.userId }, create: { userId: d.userId, topupCredits: topup }, update: { topupCredits: topup, ...(until ? { packageUntil: until } : {}) } });
-    await tx.creditLedger.create({ data: { userId: d.userId, delta, action: d.days ? `adjust:+${d.days}d` : 'adjust', note: d.reason } });
+    await tx.creditLedger.create({ data: { userId: d.userId, delta, action: d.days ? `adjust:+${d.days}d` : 'adjust', note: (actor ? `[${actor}] ${d.reason}` : d.reason).slice(0, 200) } });
     return { ok: true, delta, until: until?.toISOString() ?? null };
   });
 }
@@ -221,8 +231,8 @@ export async function billingAdmin() {
   return { ...s, library: { total: moves.length, premium: moves.filter(isPremiumMove).length }, features: FEATURES, actions: CREDIT_ACTIONS, actionFeature: ACTION_FEATURE, packages: packages.map(p => ({ ...p, kind: kindOf(p.kind), features: keys(p.features, FEATURES), inherited: inheritedFeatures(p, packages) })) };
 }
 export async function saveBillingSettings(raw: unknown) {
-  const d = z.object({ freeMode: z.boolean(), demoPurchase: z.boolean().optional(), gated: z.array(z.enum(FEATURES)).max(FEATURES.length), costs: z.object(Object.fromEntries(CREDIT_ACTIONS.map(a => [a, z.number().int().min(0).max(100)])) as Record<CreditAction, z.ZodNumber>).strict() }).strict().parse(raw);
-  await prisma.billingSetting.upsert({ where: { id: 'main' }, create: { id: 'main', freeMode: d.freeMode, premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs, prizeAmounts: [500000, 400000, 300000, 200000, 100000], xpRules: {} }, update: { freeMode: d.freeMode, ...(d.demoPurchase === undefined ? {} : { demoPurchase: d.demoPurchase }), premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs } });
+  const d = z.object({ demoPurchase: z.boolean().optional(), gated: z.array(z.enum(FEATURES)).max(FEATURES.length), costs: z.object(Object.fromEntries(CREDIT_ACTIONS.map(a => [a, z.number().int().min(0).max(100)])) as Record<CreditAction, z.ZodNumber>).strict() }).strict().parse(raw);
+  await prisma.billingSetting.upsert({ where: { id: 'main' }, create: { id: 'main', freeMode: false, premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs, prizeAmounts: [500000, 400000, 300000, 200000, 100000], xpRules: {} }, update: { freeMode: false, ...(d.demoPurchase === undefined ? {} : { demoPurchase: d.demoPurchase }), premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs } });
   return settings();
 }
 const packageInput = z.object({
@@ -265,23 +275,50 @@ export async function deleteBillingPackage(raw: unknown) {
   return { ok: true };
 }
 /** CMS: give a package to an account (testing, promotions, support). */
-export async function grantPackage(raw: unknown) {
+export async function grantPackage(raw: unknown, actor = '') {
   const d = z.object({ userId: z.string().min(1).max(100), packageId: z.string().min(1).max(100), mytelTx: z.string().trim().max(100).regex(/^[\w.:-]*$/).default(''),
     reason: z.string().trim().min(3).max(200), requestId: z.string().trim().min(8).max(100) }).strict().parse(raw);
   // with a Mytel transaction id the ref matches the billing callback, so the same payment can never be applied twice;
   // without one, requestId (one per form opening) stops a double click from granting twice
-  const r = await activatePackage(d.userId, d.packageId, d.mytelTx ? `mytel:${d.mytelTx}` : `cms:${d.requestId}`, d.reason);
+  const ref = d.mytelTx ? `mytel:${d.mytelTx}` : `cms:${d.requestId}`;
+  const r = await activatePackage(d.userId, d.packageId, ref, d.reason, actor).catch(async e => { await logPurchase({ status: 'failed', channel: channelOf(ref), ref, userId: d.userId, packageId: d.packageId, actor, note: d.reason, error: e instanceof ApiError ? e.code : 'REQUEST_FAILED' }); throw e; });
   if (!r.applied) throw new ApiError(409, 'ALREADY_APPLIED');
   return r;
 }
+/** CMS: take back exactly what one logged purchase added (double charge, refund done at Mytel, wrong grant).
+ *  Package credits and extra credits come back only as far as they are still unspent; package time is shortened by
+ *  the time that purchase added. Once per purchase (unique ledger ref), with a reason; written to ledger and log. */
+export async function reversePurchase(raw: unknown, actor = '') {
+  const d = z.object({ id: z.string().min(8).max(100), reason: z.string().trim().min(3).max(200) }).strict().parse(raw);
+  const entry = await findPurchase(d.id);
+  if (!entry || entry.status !== 'ok') throw new ApiError(404, 'NOT_FOUND');
+  if (entry.reversedBy) throw new ApiError(409, 'ALREADY_REVERSED');
+  const taken = await prisma.$transaction(async tx => {
+    if (await tx.creditLedger.findUnique({ where: { ref: `reverse:${entry.id}` } })) throw new ApiError(409, 'ALREADY_REVERSED');
+    const w = await tx.creditWallet.findUnique({ where: { userId: entry.userId } });
+    if (!w) throw new ApiError(404, 'NOT_FOUND');
+    const packageCredits = Math.min(entry.packageCredits ?? 0, w.packageCredits), topupCredits = Math.min(entry.topupCredits ?? 0, w.topupCredits);
+    const seconds = w.packageUntil ? entry.seconds ?? 0 : 0;
+    await tx.creditWallet.update({ where: { userId: entry.userId }, data: { packageCredits: w.packageCredits - packageCredits, topupCredits: w.topupCredits - topupCredits,
+      ...(seconds ? { packageUntil: new Date(w.packageUntil!.getTime() - seconds * 1000) } : {}) } });
+    await tx.creditLedger.create({ data: { userId: entry.userId, delta: -(packageCredits + topupCredits), action: `reverse:${entry.code ?? 'purchase'}`, ref: `reverse:${entry.id}`, note: `[${actor}] ${d.reason}`.slice(0, 200) } });
+    return { packageCredits, topupCredits, seconds };
+  });
+  await logPurchase({ status: 'reversed', channel: entry.channel, ref: `reverse:${entry.id}`, reverses: entry.id, userId: entry.userId, email: entry.email, packageId: entry.packageId, code: entry.code, name: entry.name, taken, actor, note: d.reason });
+  return { ok: true, taken, asked: { packageCredits: entry.packageCredits ?? 0, topupCredits: entry.topupCredits ?? 0, seconds: entry.seconds ?? 0 } };
+}
+
 /** Preview purchase (CMS "demo purchase" ON): confirming activates the package at once, without payment. One per
  *  request id, so a double tap or a network retry never applies it twice. Turn the switch off when Mytel is live. */
 export async function demoPurchase(userId: string, raw: unknown) {
   const d = z.object({ packageId: z.string().min(1).max(100), requestId: z.string().min(8).max(100).regex(/^[\w-]+$/) }).strict().parse(raw);
-  if (!(await settings()).demoPurchase) throw new ApiError(403, 'DEMO_PURCHASE_OFF');
-  const pkg = await prisma.billingPackage.findUnique({ where: { id: d.packageId } });
-  if (!pkg || !pkg.active || kindOf(pkg.kind) === 'free') throw new ApiError(400, 'UNKNOWN_PACKAGE'); // hidden packages cannot be bought
-  const r = await activatePackage(userId, d.packageId, `demo:${userId}:${d.requestId}`, 'demo purchase (no payment)');
+  const ref = `demo:${userId}:${d.requestId}`;
+  const r = await (async () => {
+    if (!(await settings()).demoPurchase) throw new ApiError(403, 'DEMO_PURCHASE_OFF');
+    const pkg = await prisma.billingPackage.findUnique({ where: { id: d.packageId } });
+    if (!pkg || !pkg.active || kindOf(pkg.kind) === 'free') throw new ApiError(400, 'UNKNOWN_PACKAGE'); // hidden packages cannot be bought
+    return activatePackage(userId, d.packageId, ref, 'demo purchase (no payment)');
+  })().catch(async e => { await logPurchase({ status: 'failed', channel: 'demo', ref, userId, packageId: d.packageId, error: e instanceof ApiError ? e.code : 'REQUEST_FAILED' }); throw e; });
   if (r.applied) { const { logSupport } = await import('./support-log'); await logSupport(userId, 'purchase', 'DEMO_PURCHASE', d.packageId); }
   return { applied: r.applied, billing: await billingFor(userId) };
 }

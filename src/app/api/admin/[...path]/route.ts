@@ -1,11 +1,13 @@
 import { saveTrainingModes, trainingModes } from '@/server/training-modes';
 import { ApiError } from '@/server/validation';
 import { analyticsCsv, analyticsInsights } from '@/server/analytics';
-import { cmsConfigured, cmsLogin, cmsLogout, grantAdmin, hasCms, listGrants, requireCms, requireSameOrigin, revokeAdmin } from '@/server/admin-auth';
+import { cmsActor, cmsConfigured, cmsLogin, cmsLogout, grantAdmin, hasCms, listGrants, requireCms, requireSameOrigin, revokeAdmin } from '@/server/admin-auth';
+import { readPurchases } from '@/server/purchase-log';
+import { aiAdmin, saveAiSettings, testAiConnection } from '@/server/llm-config';
 import { persistDatabase } from '@/server/durability';
 import { deleteUser, listUsers } from '@/server/admin-users';
 import { prizeAdmin, savePrizeSettings } from '@/server/prize';
-import { adjustWallet, billingAdmin, deleteBillingPackage, grantPackage, saveBillingPackage, saveBillingSettings, walletAdmin } from '@/server/billing';
+import { adjustWallet, billingAdmin, deleteBillingPackage, grantPackage, reversePurchase, saveBillingPackage, saveBillingSettings, walletAdmin } from '@/server/billing';
 import { archiveCatalogVideo, deleteCatalogVideo, catalogContents, saveCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
 import { uploadMedia } from '@/server/catalog-media';
 export const dynamic = 'force-dynamic';
@@ -28,6 +30,8 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     if (key === 'analytics') return Response.json(await analyticsInsights(q.get('days')), { headers: noStore });
     if (key === 'analytics.csv') return new Response(await analyticsCsv(q.get('days')), { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="mingalar-fit-usage.csv"', ...noStore } });
     if (key === 'users') return Response.json(await listUsers(q.get('q')), { headers: noStore });
+    if (key === 'billing/purchases') return Response.json(await readPurchases({ q: q.get('q')?.slice(0, 100), status: q.get('status'), limit: 300 }), { headers: noStore });
+    if (key === 'ai') return Response.json(await aiAdmin(), { headers: noStore });
     if (key === 'admins') return Response.json(await listGrants(), { headers: noStore });
     throw new ApiError(404, 'NOT_FOUND');
   } catch (error) { return fail(error); }
@@ -37,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
     requireSameOrigin(request);
     const key = (await context.params).path.join('/');
     if (key === 'media/upload') { requireCms(request); return Response.json(await uploadMedia(request), { headers: noStore }); }
-    const raw = await request.text(); if (raw.length > 16384) throw new ApiError(413, 'REQUEST_TOO_LARGE');
+    const raw = await request.text(); if (raw.length > (key === 'ai/settings' ? 65536 : 16384)) throw new ApiError(413, 'REQUEST_TOO_LARGE');
     let body: unknown = {}; try { body = raw ? JSON.parse(raw) : {}; } catch { throw new ApiError(400, 'INVALID_INPUT'); }
     if (key === 'login') {
       const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
@@ -49,8 +53,11 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
     if (key === 'billing/settings') { const r = await saveBillingSettings(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'billing/package') { const r = await saveBillingPackage(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'billing/prize') { const r = await savePrizeSettings(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
-    if (key === 'billing/adjust') { const r = await adjustWallet(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
-    if (key === 'billing/grant') { const r = await grantPackage(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/adjust') { const r = await adjustWallet(body, cmsActor(request)); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/grant') { const r = await grantPackage(body, cmsActor(request)); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'billing/reverse') { const r = await reversePurchase(body, cmsActor(request)); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'ai/settings') return Response.json(await saveAiSettings(body, cmsActor(request)), { headers: noStore });
+    if (key === 'ai/test') return Response.json(await testAiConnection(), { headers: noStore });
     if (key === 'billing/package/delete') { const r = await deleteBillingPackage(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'catalog/save') { const r = await saveCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'catalog/archive') { const r = await archiveCatalogVideo(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }

@@ -640,7 +640,7 @@ model BillingPackage {
   updatedAt    DateTime @updatedAt
 }
 
-// Single row "main": freeMode = everything open, no charging (default); premiumFeatures = feature keys that need Premium.
+// Single row "main": freeMode is retired (ignored by code since 2026-11-30, always saved false); premiumFeatures = feature keys that need Premium.
 model TrainingSetting {
   id   String  @id @default("main")
   home Boolean @default(true)

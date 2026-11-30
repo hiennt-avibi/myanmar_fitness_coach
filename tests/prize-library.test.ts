@@ -47,7 +47,7 @@ test('Premium moves: CMS-tagged moves leave plans and free workouts and cannot s
   const plan = await getPlan(c, 'home');
   const ids = [...new Set(plan.days.flatMap(d => d.items.map(i => i.id)))].slice(0, 2);
   for (const id of ids) { const e = await prisma.exercise.findUniqueOrThrow({ where: { id } }); premiumBefore.push({ id, tags: e.tags }); await prisma.exercise.update({ where: { id }, data: { tags: [...(e.tags as string[]), 'premium'] } }); }
-  await saveBillingSettings({ freeMode: false, gated: ['full_library'], costs: COSTS });
+  await saveBillingSettings({ gated: ['full_library'], costs: COSTS });
   const limited = await getPlan(c, 'home');
   expect(limited.days.flatMap(d => d.items.map(i => i.id)).some(id => ids.includes(id))).toBe(false);
   expect(limited.days.every(d => d.items.length > 0)).toBe(true); // still enough moves to train
@@ -55,6 +55,6 @@ test('Premium moves: CMS-tagged moves leave plans and free workouts and cannot s
   expect(quick.items.some(i => ids.includes(i.id))).toBe(false);
   await expect(previewQuickWorkout(c, { focus: 'all', minutes: 20, location: 'home', exerciseId: ids[0] })).rejects.toMatchObject({ code: 'PREMIUM_REQUIRED' });
   await expect(createTraining(c, 'free', { name: 'Try', location: 'home', exercises: [{ exerciseId: ids[0], sets: 2, reps: 30, restSeconds: 20, targetKg: 0, timed: true }] })).rejects.toMatchObject({ code: 'PREMIUM_REQUIRED' });
-  await saveBillingSettings({ freeMode: true, gated: ['full_library'], costs: COSTS }); // free mode: everything open
+  await saveBillingSettings({ gated: [], costs: COSTS }); // not limited by package: everything open
   await expect(previewQuickWorkout(c, { focus: 'all', minutes: 20, location: 'home', exerciseId: ids[0] })).resolves.toBeTruthy();
 });

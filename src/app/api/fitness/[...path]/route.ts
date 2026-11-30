@@ -33,7 +33,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       try { body = JSON.parse(raw || '{}'); } catch { throw new ApiError(400, 'INVALID_INPUT'); }
     }
     let result: unknown;
-    if (!write && route === 'bootstrap') result = { user: { id: user.id, name: user.name, email: user.email }, ...await dashboard(user.id), gatewayConfigured: gatewayConfigured() };
+    if (!write && route === 'bootstrap') result = { user: { id: user.id, name: user.name, email: user.email }, ...await dashboard(user.id), gatewayConfigured: await gatewayConfigured() };
     else if (!write && route === 'exercises') result = await exerciseList((url.searchParams.get('q') ?? '').slice(0, 100));
     else if (!write && route === 'plans') result = await plansForUser(user.id);
     else if (request.method === 'POST' && route === 'profile') result = await saveProfile(user.id, body);
@@ -56,7 +56,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       const exerciseId = url.searchParams.get('exerciseId')?.slice(0, 100) || undefined;
       const conversation = await prisma.aiConversation.findFirst({ where: { userId: user.id }, orderBy: { updatedAt: 'desc' }, include: { messages: { where: exerciseId ? { exerciseId } : {}, orderBy: { createdAt: 'desc' }, take: exerciseId ? 20 : 50 } } });
       if (conversation) conversation.messages.reverse();
-      result = { configured: gatewayConfigured(), messages: conversation?.messages ?? [], proposals: await prisma.planProposal.findMany({ where: { userId: user.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 10 }), memories: await prisma.aiMemory.findMany({ where: { userId: user.id, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, take: 10 }) };
+      result = { configured: await gatewayConfigured(), messages: conversation?.messages ?? [], proposals: await prisma.planProposal.findMany({ where: { userId: user.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 10 }), memories: await prisma.aiMemory.findMany({ where: { userId: user.id, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, take: 10 }) };
     } else if (request.method === 'POST' && route === 'coach/chat') {
       const input = z.object({ message: z.string().trim().min(1).max(2000), locale: z.enum(['my-MM', 'en']), exerciseId: z.string().max(100).optional() }).strict().parse(body);
       // package feature + credits held first (parallel requests cannot overspend), returned if the coach fails

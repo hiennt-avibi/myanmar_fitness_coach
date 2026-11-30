@@ -8,7 +8,7 @@ test('public prices follow CMS saves, hide inactive packages and never expose ac
   await prisma.billingPackage.create({ data: { id, code: id.replaceAll('-', '_').toUpperCase(), kind: 'topup', tier: 'premium', nameEn: 'Public test', nameMy: 'Public test', price: 349, currency: 'Ks', credits: 200, durationDays: 0, planMoves: 0, features: [], active: true, autoRenew: false, recommended: false, sortOrder: 990 } });
   try {
     const before = await publicBilling();
-    expect(Object.keys(before).sort()).toEqual(['costs','demoPurchase','freeMode','gated','packages','prize'].sort());
+    expect(Object.keys(before).sort()).toEqual(['costs','demoPurchase','gated','packages','prize'].sort());
     expect(before.packages.find(p => p.id === id)?.price).toBe(349);
     const row = (await billingAdmin()).packages.find(p => p.id === id)!;
     await saveBillingPackage(billingPackageInput({ ...row, price: 399 }));

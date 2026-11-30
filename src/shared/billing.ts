@@ -3,7 +3,7 @@
 //  1. Features (package benefits): a feature the CMS marks "limited by package" is available only in packages that tick it;
 //     a feature that is not limited is open to everyone.
 //  2. Credits: only AI actions that cost real money spend credits; the cost of each action is set in the CMS (0 = free).
-// While "free mode" is on (the default) every feature is open and nothing is spent. Myanmar voice guidance is never gated.
+// There is no free mode: AI actions always spend credits and gated features follow the package. Myanmar voice guidance is never gated.
 export const FEATURES = ['ai_coach', 'ai_plan', 'progress_review', 'progress_charts', 'workout_groups', 'workout_options', 'custom_workout', 'meal_ai', 'full_library'] as const;
 /** Exercise tag set in the CMS: a Premium move needs the full_library feature (when that feature is limited by package). */
 export const PREMIUM_TAG = 'premium';
@@ -23,13 +23,29 @@ export type BillingPackageView = { id: string; code: string; kind: PackageKind; 
 export type Credits = { free: number; freeDaily: number; package: number; topup: number; total: number };
 export type BillingView = {
   prize: { enabled: boolean; pool: number; currency: string };
-  freeMode: boolean; demoPurchase: boolean; packageId: string | null; packageUntil: string | null; credits: Credits; costs: Record<CreditAction, number>;
+  demoPurchase: boolean; packageId: string | null; packageUntil: string | null; credits: Credits;
+  /** The package that ended in the last 3 days (null while one is active), so the coach can say so. */
+  lastPackage: { id: string; until: string } | null; costs: Record<CreditAction, number>;
   gated: FeatureKey[]; features: FeatureKey[]; locked: FeatureKey[]; packages: BillingPackageView[];
 };
 
 /** App-side mirror of the server check; the server always re-checks. */
 export const isLocked = (b: BillingView | null | undefined, key: FeatureKey) => !!b && b.locked.includes(key);
-export const outOfCredits = (b: BillingView | null | undefined, action: CreditAction) => !!b && !b.freeMode && b.costs[action] > 0 && b.credits.total < b.costs[action];
+export const outOfCredits = (b: BillingView | null | undefined, action: CreditAction) => !!b && b.costs[action] > 0 && b.credits.total < b.costs[action];
 
 /** Public CMS catalogue only; never includes account, wallet, usage or expiry. */
-export type PublicBillingView = Pick<BillingView, 'prize' | 'freeMode' | 'demoPurchase' | 'costs' | 'gated' | 'packages'>;
+export type PublicBillingView = Pick<BillingView, 'prize' | 'demoPurchase' | 'costs' | 'gated' | 'packages'>;
+
+/** Whole days left until `until` (a part day counts as one). */
+export const daysLeft = (until: string, now = Date.now()) => Math.max(0, Math.ceil((new Date(until).getTime() - now) / 86400000));
+export type BillingAlert = { kind: 'expired' | 'noCredits' | 'ending'; packageId?: string; until?: string } | null;
+/** What the coach should tell the user about their package and credits, most important first:
+ *  a package that just ended, no credits left, then a multi-day package ending within a day. */
+export function billingAlert(b: BillingView | null | undefined, now = Date.now()): BillingAlert {
+  if (!b) return null;
+  if (!b.packageId && b.lastPackage) return { kind: 'expired', packageId: b.lastPackage.id, until: b.lastPackage.until };
+  if (b.credits.total <= 0) return { kind: 'noCredits' };
+  const pkg = b.packageId ? b.packages.find(p => p.id === b.packageId) : undefined;
+  if (pkg && b.packageUntil && pkg.durationDays > 1 && new Date(b.packageUntil).getTime() - now <= 86400000) return { kind: 'ending', packageId: pkg.id, until: b.packageUntil };
+  return null;
+}

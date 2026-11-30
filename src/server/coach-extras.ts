@@ -3,6 +3,7 @@ import { refundCredits, reserveCredits } from './billing';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { gatewayConfigured } from './agent';
+import { llmConfig } from './llm-config';
 import { energySummary } from './energy';
 import { progressOverview, e1rm } from './progression';
 import { gameSummary } from './gamification';
@@ -11,11 +12,12 @@ import { FLAME_LIT_AT } from './streak';
 
 // Plain JSON completion through the owner-configured gateway (no tools). Output is always validated before use.
 async function llmJson(system: string, user: string, maxTokens = 900, image?: string): Promise<unknown> {
-  if (!gatewayConfigured()) throw new ApiError(503, 'LLM_NOT_CONFIGURED');
+  const llm = await llmConfig();
+  if (!(llm.baseUrl && llm.apiKey && llm.model)) throw new ApiError(503, 'LLM_NOT_CONFIGURED');
   let response: Response;
   try {
-    response = await fetch(`${process.env.LLM_BASE_URL!.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.LLM_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: (image && process.env.LLM_VISION_MODEL) || process.env.LLM_MODEL, messages: [{ role: 'system', content: system }, { role: 'user', content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: image } }] : user }], temperature: 0.2, max_tokens: maxTokens, response_format: { type: 'json_object' } }), signal: AbortSignal.timeout(60000), cache: 'no-store' });
+    response = await fetch(`${llm.baseUrl}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${llm.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: (image && llm.visionModel) || llm.model, messages: [{ role: 'system', content: system }, { role: 'user', content: image ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: image } }] : user }], temperature: 0.2, max_tokens: maxTokens, response_format: { type: 'json_object' } }), signal: AbortSignal.timeout(60000), cache: 'no-store' });
   } catch { throw new ApiError(502, 'GATEWAY_UNAVAILABLE'); }
   if (!response.ok) throw new ApiError(image && response.status >= 400 && response.status < 500 ? 422 : 502, image && response.status >= 400 && response.status < 500 ? 'PHOTO_NOT_SUPPORTED' : 'GATEWAY_UNAVAILABLE');
   const text = (await response.json()).choices?.[0]?.message?.content ?? '';
@@ -97,7 +99,7 @@ export async function dailyMotivation(userId: string, rawLocale: string, now = n
   const hit = await prisma.aiMemory.findUnique({ where: { userId_key: { userId, key } } });
   if (hit) return { line: hit.content, generated: false };
   // Unconfigured gateway or a recent failure: the client shows its built-in slogan (no retries on every app open).
-  if (!gatewayConfigured() || now.getTime() - (failed.get(key) ?? 0) < 30 * 60000) return { line: null, generated: false };
+  if (!await gatewayConfigured() || now.getTime() - (failed.get(key) ?? 0) < 30 * 60000) return { line: null, generated: false };
   const [game, user] = await Promise.all([gameSummary(userId, now), prisma.user.findUnique({ where: { id: userId }, select: { name: true } })]);
   const facts = {
     date: day, firstName: (profile?.nickname || (user?.name ?? '').split(' ')[0]).slice(0, 30), goal: profile?.goal ?? 'general_fitness',

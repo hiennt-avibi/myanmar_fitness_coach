@@ -17,7 +17,7 @@ afterAll(async () => {
 });
 
 test('tier ladder: a feature added to Daily is in Weekly and Monthly without ticking it there', async () => {
-  await saveBillingSettings({ freeMode: false, gated: ['ai_plan', 'progress_review', 'progress_charts', 'meal_ai'], costs: COSTS });
+  await saveBillingSettings({ gated: ['ai_plan', 'progress_review', 'progress_charts', 'meal_ai'], costs: COSTS });
   const b = await billingFor(id), f = (code: string) => b.packages.find(p => p.code === code)!.features;
   expect(f('DAILY_FIT')).toEqual(expect.arrayContaining(['progress_review', 'progress_charts']));
   expect(f('DAILY_FIT')).not.toContain('ai_plan');

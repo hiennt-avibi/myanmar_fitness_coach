@@ -5,6 +5,7 @@ import { saveIntake } from '../src/server/intake';
 import { getPlan } from '../src/server/plan';
 import { startPlanJob, checkPlan } from '../src/server/ai-plan';
 import { readJob } from '../src/server/ai-plan-store';
+import { activatePackage } from '../src/server/billing';
 import { DEFAULT_BODY_PREFERENCES } from '../src/shared/body-preferences';
 
 // A fake OpenAI-compatible gateway that streams a plan (no paid model call).
@@ -26,6 +27,8 @@ const day = (ids: string[]) => ({ focus: 'full', blocks: [{ rounds: 3, restBetwe
 test('LLM plan: streamed, checked, saved, and used by the plan screen', async () => {
   reply = JSON.stringify({ rationale: 'Steady start for week 1.', days: [day(['vid-sumo-squat', 'vid-bicycle-crunch', 'curated-knee-push', 'vid-reverse-lunge', 'vid-high-knees']), day(['vid-jumping-jacks', 'curated-plank', 'vid-reverse-crunch', 'vid-mountain-climbers', 'vid-butt-kicks']), day(['vid-shadow-boxing', 'vid-knee-to-elbow', 'curated-squat', 'vid-arm-circles', 'not-a-real-id'])] });
   const id = `${prefix}-u`; await prisma.user.create({ data: { id, name: 'U', email: `${id}@example.test` } }); await saveIntake(id, intake);
+  // no free mode: a paid package unlocks AI plan updates and the full plan, as for a real user
+  await activatePackage(id, 'pkg-month', `${prefix}-month`);
   await startPlanJob(id, 1, 'home', 'first');
   for (let i = 0; i < 100 && (await readJob(id))?.status === 'running'; i++) await new Promise(r => setTimeout(r, 50));
   const job = await readJob(id); expect(job?.status).toBe('done'); expect(job?.progress).toBe(100);

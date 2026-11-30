@@ -21,11 +21,16 @@ afterAll(async () => {
 });
 const COSTS = { ai_coach: 1, ai_plan: 1, progress_review: 1, meal_photo: 1, food_parse: 1, sets_parse: 0, workout_pick: 0 };
 const GATED = ['ai_plan', 'progress_review', 'progress_charts'] as const;
-const off = (costs: Partial<typeof COSTS> = {}, gated: string[] = [...GATED]) => saveBillingSettings({ freeMode: false, gated, costs: { ...COSTS, ...costs } });
+const off = (costs: Partial<typeof COSTS> = {}, gated: string[] = [...GATED]) => saveBillingSettings({ gated, costs: { ...COSTS, ...costs } });
 
-test('proposal packages are seeded; free mode opens everything and spends nothing', async () => {
+test('proposal packages are seeded; there is no free mode (the old DB flag is ignored and cannot be saved)', async () => {
+  await prisma.billingSetting.update({ where: { id: 'main' }, data: { freeMode: true } });
+  await off();
+  expect((await prisma.billingSetting.findUniqueOrThrow({ where: { id: 'main' } })).freeMode).toBe(false);
+  await prisma.billingSetting.update({ where: { id: 'main' }, data: { freeMode: true } }); // a stale row still does not open anything
   const b = await billingFor(id);
-  expect(b.freeMode).toBe(true); expect(b.locked).toEqual([]);
+  expect('freeMode' in b).toBe(false); expect(b.locked).toEqual([...GATED]);
+  await expect(saveBillingSettings({ freeMode: true, gated: [], costs: COSTS })).rejects.toThrow();
   const byCode = Object.fromEntries(b.packages.map(p => [p.code, p]));
   expect(byCode.DAILY_FIT).toMatchObject({ kind: 'subscription', price: 179, durationDays: 1, credits: 100 });
   expect(byCode.WEEKLY_FIT).toMatchObject({ price: 1200, durationDays: 7, credits: 700, recommended: true });
@@ -34,7 +39,7 @@ test('proposal packages are seeded; free mode opens everything and spends nothin
   expect(byCode.TOPUP_2000).toMatchObject({ price: 3049, credits: 2000 });
   expect(b.packages.find(p => p.kind === 'free')).toMatchObject({ credits: 20 });
   expect(b.packages.some(p => ['FIT_QUARTERLY', 'FIT_YEARLY'].includes(p.code))).toBe(false);
-  expect(await reserveCredits(id, 'ai_coach')).toBe(null); // free mode: nothing held
+  await expect(requireCredits(id, 'ai_coach')).resolves.toBeUndefined(); // free daily credits cover it
 });
 
 test('credits: 20 free a day, then package, then top-up; out of credits is refused; one grant per transaction', async () => {
@@ -79,7 +84,7 @@ test('features follow the package; renewing the same package extends days and ad
 test('plan level: Free keeps a basic plan (first N moves); a paid package gets the full plan', async () => {
   const { getPlan } = await import('../src/server/plan');
   await prisma.creditWallet.deleteMany({ where: { userId: id } });
-  await prisma.billingSetting.update({ where: { id: 'main' }, data: { freeMode: true } });
+  await off(); await prisma.billingPackage.update({ where: { id: 'pkg-free' }, data: { planMoves: 0 } }); // 0 = full plan
   const full = await getPlan(id, 'home');
   const longest = Math.max(...full.days.map(d => d.items.length));
   expect(full.planMoves).toBe(null);
@@ -121,5 +126,5 @@ test('CMS packages: credits and features per package, unique code, kinds validat
   await expect(deleteBillingPackage({ id: 'pkg-free', confirm: true })).rejects.toMatchObject({ code: 'FREE_REQUIRED' });
   await expect(deleteBillingPackage({ id: a.id })).rejects.toThrow();
   await deleteBillingPackage({ id: a.id, confirm: true }); await deleteBillingPackage({ id: top.id, confirm: true });
-  await expect(saveBillingSettings({ freeMode: true, gated: [], costs: { ...COSTS, ai_coach: -1 } })).rejects.toThrow();
+  await expect(saveBillingSettings({ gated: [], costs: { ...COSTS, ai_coach: -1 } })).rejects.toThrow();
 });

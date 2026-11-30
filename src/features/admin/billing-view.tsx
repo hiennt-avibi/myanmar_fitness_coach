@@ -7,7 +7,7 @@ import type { CreditAction, FeatureKey, PackageKind } from '@/shared/billing';
 
 // CMS: packages (price, days, credits, features per package), credit cost per AI action and "Tạm miễn phí" (default ON).
 type Pkg = { id?: string; code: string; kind: PackageKind; nameEn: string; nameMy: string; taglineEn: string; taglineMy: string; price: number; currency: string; durationDays: number; credits: number; planMoves: number; features: FeatureKey[]; autoRenew: boolean; recommended: boolean; active: boolean; sortOrder: number };
-type Data = { freeMode: boolean; demoPurchase: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number>; features: FeatureKey[]; actions: CreditAction[]; actionFeature: Record<CreditAction, FeatureKey | null>; library: { total: number; premium: number }; packages: (Pkg & { id: string; inherited: FeatureKey[] })[] };
+type Data = { demoPurchase: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number>; features: FeatureKey[]; actions: CreditAction[]; actionFeature: Record<CreditAction, FeatureKey | null>; library: { total: number; premium: number }; packages: (Pkg & { id: string; inherited: FeatureKey[] })[] };
 export const FEATURE_VI: Record<FeatureKey, string> = {
   ai_coach: 'AI Coach (chat)', ai_plan: 'Cập nhật plan tuần bằng AI', progress_review: 'AI đánh giá tiến độ tuần',
   workout_groups: 'Tất cả nhóm "Bài tập dành cho bạn" (không có: chỉ Toàn thân)', workout_options: 'Đổi bài, mức Nhẹ / Nặng (không có: chỉ mức Vừa)', progress_charts: 'Biểu đồ tiến độ chi tiết',
@@ -35,7 +35,7 @@ export function BillingView() {
   const [edit, setEdit] = useState<Pkg | null>(null), [remove, setRemove] = useState<(Pkg & { id: string }) | null>(null), [costs, setCosts] = useState<Record<CreditAction, number> | null>(null);
   async function load() { try { const d = await request<Data>('billing'); setData(d); setCosts(d.costs); setError(''); } catch (e) { setError((e as Error).message); } }
   useEffect(() => { void load(); }, []);
-  async function saveSettings(next: { freeMode: boolean; demoPurchase?: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number> }) {
+  async function saveSettings(next: { demoPurchase?: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number> }) {
     if (!data) return; const before = data; setData({ ...data, ...next }); setBusy(true); setError('');
     try { await request('billing/settings', next); setNotice('Đã lưu. Ứng dụng cập nhật khi người dùng mở lại.'); } catch (e) { setData(before); setError((e as Error).message); } finally { setBusy(false); }
   }
@@ -51,23 +51,22 @@ export function BillingView() {
     {notice && <p className="ds-cms-success" role="status"><Check size={18}/>{notice}</p>}
     {error && !edit && !remove && <p className="ds-error" role="alert">{error}</p>}
 
-    <div className={`ds-billing-mode ${data.freeMode ? 'free' : 'paid'}`}>
-      <span className="ds-billing-mode-ico" aria-hidden="true">{data.freeMode ? <Sparkles size={22}/> : <Lock size={22}/>}</span>
-      <span><strong>{data.freeMode ? 'Đang tạm miễn phí' : 'Đang áp dụng gói và credit'}</strong><small>{data.freeMode ? 'Mọi người dùng được dùng tất cả tính năng, không trừ credit. Ứng dụng vẫn hiện bảng gói để xem trước.' : 'Tính năng theo gói của từng người, mỗi lượt AI trừ credit. Chưa có thanh toán Mytel: người dùng chưa tự mua được gói.'}</small></span>
-      <label className="ds-switch"><input type="checkbox" role="switch" checked={data.freeMode} disabled={busy} onChange={e => void saveSettings({ freeMode: e.target.checked, gated: data.gated, costs: data.costs })}/><i aria-hidden="true"/><span>Tạm miễn phí</span></label>
+    <div className="ds-billing-mode paid">
+      <span className="ds-billing-mode-ico" aria-hidden="true"><Lock size={22}/></span>
+      <span><strong>Đang áp dụng gói và credit</strong><small>Không có chế độ miễn phí: tính năng theo gói của từng người, mỗi lượt AI trừ credit, hết credit thì người dùng phải mua thêm.</small></span>
     </div>
 
     <div className="ds-billing-mode free">
       <span className="ds-billing-mode-ico" aria-hidden="true"><Crown size={22}/></span>
       <span><strong>Mua thử (demo)</strong><small>{data.demoPurchase ? 'Đang bật: người dùng bấm “Xác nhận” là gói được kích hoạt ngay, không thu tiền (ghi “demo” trong lịch sử). Tắt khi thanh toán Mytel chạy thật.' : 'Đang tắt: nút xác nhận chỉ hiện thông báo xem trước.'}</small></span>
-      <label className="ds-switch"><input type="checkbox" role="switch" checked={data.demoPurchase} disabled={busy} onChange={e => void saveSettings({ freeMode: data.freeMode, demoPurchase: e.target.checked, gated: data.gated, costs: data.costs })}/><i aria-hidden="true"/><span>Mua thử</span></label>
+      <label className="ds-switch"><input type="checkbox" role="switch" checked={data.demoPurchase} disabled={busy} onChange={e => void saveSettings({ demoPurchase: e.target.checked, gated: data.gated, costs: data.costs })}/><i aria-hidden="true"/><span>Mua thử</span></label>
     </div>
 
     <h2 className="ds-billing-h">Tính năng</h2>
     <p className="ds-support">Bật “Giới hạn theo gói” thì chỉ gói có tick tính năng đó mới dùng được. Tắt thì mọi người đều dùng được (lượt AI vẫn trừ credit nếu có đặt). Bài tập, video và giọng đọc luôn miễn phí.</p>
     <ul className="ds-billing-features">{data.features.map(f => { const on = data.gated.includes(f), inPkgs = data.packages.filter(p => p.kind !== 'topup' && p.active && p.features.includes(f)); return <li key={f}>
       <span><strong>{FEATURE_VI[f]}</strong><small>{on ? (inPkgs.length ? `Có trong: ${inPkgs.map(p => p.nameEn).join(', ')}` : 'Chưa gói nào có: không ai dùng được') : 'Mọi người dùng được'}{f === 'full_library' && ` · ${data.library.premium}/${data.library.total} bài đang là Premium (đánh dấu ở Kho video › Sửa thông tin bài tập)`}</small></span>
-      <label className="ds-switch"><input type="checkbox" role="switch" aria-label={`${FEATURE_VI[f]}: giới hạn theo gói`} checked={on} disabled={busy} onChange={e => void saveSettings({ freeMode: data.freeMode, gated: e.target.checked ? [...data.gated, f] : data.gated.filter(x => x !== f), costs: data.costs })}/><i aria-hidden="true"/><span>{on ? 'Theo gói' : 'Mọi người'}</span></label>
+      <label className="ds-switch"><input type="checkbox" role="switch" aria-label={`${FEATURE_VI[f]}: giới hạn theo gói`} checked={on} disabled={busy} onChange={e => void saveSettings({ gated: e.target.checked ? [...data.gated, f] : data.gated.filter(x => x !== f), costs: data.costs })}/><i aria-hidden="true"/><span>{on ? 'Theo gói' : 'Mọi người'}</span></label>
     </li>; })}</ul>
 
     <h2 className="ds-billing-h">Credit cho mỗi lượt AI</h2>
@@ -75,7 +74,7 @@ export function BillingView() {
     <ul className="ds-billing-features">{data.actions.map(a => <li key={a}><span><strong>{ACTION_VI[a]}</strong>{data.actionFeature[a] && <small>Thuộc tính năng: {FEATURE_VI[data.actionFeature[a]!].split(' (')[0]}</small>}</span>
       <label className="ds-cost"><Zap size={16} aria-hidden="true"/><input type="number" min={0} max={100} inputMode="numeric" aria-label={`${ACTION_VI[a]}: số credit`} value={costs[a]} onChange={e => setCosts({ ...costs, [a]: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}/><span>credit</span></label>
     </li>)}</ul>
-    {costsChanged && <div className="ds-cms-actions ds-billing-costs-save"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void saveSettings({ freeMode: data.freeMode, gated: data.gated, costs })}>Lưu số credit</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setCosts(data.costs)}>Huỷ</button></div>}
+    {costsChanged && <div className="ds-cms-actions ds-billing-costs-save"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void saveSettings({ gated: data.gated, costs })}>Lưu số credit</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setCosts(data.costs)}>Huỷ</button></div>}
 
     {groups.map(([kind, title]) => <div key={kind}>
       <div className="ds-billing-pkgs-head"><h2 className="ds-billing-h">{title}</h2>{kind !== 'free' && <button className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setEdit(empty(data.packages.length, kind)); }}><Plus size={18}/>Thêm gói</button>}</div>
