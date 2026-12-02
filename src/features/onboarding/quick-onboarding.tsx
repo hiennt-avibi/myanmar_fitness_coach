@@ -2,7 +2,7 @@
 import { effectivePlace, enabledPlaces } from '@/shared/training-modes';
 import { useState } from 'react';
 import { ArrowLeft, Check, Loader2 } from 'lucide-react';
-import { useApp } from '@/shared/app-context';
+import { useApp, type View } from '@/shared/app-context';
 import { trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
@@ -15,7 +15,7 @@ import { NumberPicker } from './number-picker';
 const BASE_STEPS = ['age', 'height', 'weight', 'sex', 'goal', 'level', 'activity', 'place', 'equipment', 'preferences', 'days', 'minutes', 'health', 'focus', 'waistNow', 'waistGoal', 'glutesNow', 'glutesGoal', 'review'] as const;
 type Goal = 'lose' | 'muscle' | 'strength' | 'fit';
 const EMPTY_HEALTH = { heart: false, chestPain: false, dizziness: false, joint: false, medication: false, pregnancy: false, other: false };
-export function QuickOnboarding() {
+export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const { data, refresh, go } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage(); const q = tt.quiz, u = useIntakeLanguage();
   const p = data.profile;
   const [i, setI] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -63,7 +63,7 @@ export function QuickOnboarding() {
         weightUnit: p?.weightUnit ?? 'kg', distanceUnit: p?.distanceUnit ?? 'km', timezone: p?.timezone ?? 'Asia/Yangon',
         screening, healthClearance: false, bodyPreferences });
       try { localStorage.setItem('mingalar-location', place!); } catch { /* optional */ }
-      await refresh(); go('home');
+      await refresh(); go(doneView);
     } catch (e) { setError(e instanceof Error ? e.message : 'REQUEST_FAILED'); }
     finally { setBusy(false); }
   }

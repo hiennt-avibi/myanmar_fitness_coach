@@ -1,4 +1,5 @@
 'use client';
+import { useCmsLanguage } from '@/shared/cms-language';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, BarChart3, Download, Lightbulb } from 'lucide-react';
 
@@ -93,9 +94,10 @@ const SCROLL = { overflowX: 'auto', maxWidth: '100%' } as const;
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 
 function Bars({ data, label, maxLabel }: { data: { key: string; label: string; value: number }[]; label: string; maxLabel: string }) {
+  const { tr, locale } = useCmsLanguage();
   const max = Math.max(1, ...data.map(d => d.value)), w = 100 / Math.max(1, data.length);
-  return <figure className="chart admin-chart" aria-label={label}><figcaption>{label}</figcaption>
-    <svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label={label}>
+  return <figure className="chart admin-chart" aria-label={tr(label)}><figcaption>{tr(label)}</figcaption>
+    <svg viewBox="0 0 100 60" preserveAspectRatio="none" role="img" aria-label={tr(label)}>
       <line x1="0" x2="100" y1="55" y2="55" stroke="var(--line)" strokeWidth="0.3"/>
       {data.map((d, i) => { const h = d.value ? Math.max(1.2, d.value / max * 50) : 0; return <g key={d.key}><title>{`${d.label}: ${d.value}`}</title>
         <rect x={i * w + w * 0.18} y={55 - h} width={w * 0.64} height={h} rx="0.6" fill={INK}/><rect x={i * w} y="0" width={w} height="60" fill="transparent"/></g>; })}
@@ -104,21 +106,21 @@ function Bars({ data, label, maxLabel }: { data: { key: string; label: string; v
   </figure>;
 }
 function HBars({ rows, unit = '' }: { rows: { label: string; value: number; note?: string }[]; unit?: string }) {
+  const { tr, locale } = useCmsLanguage();
   const max = Math.max(1, ...rows.map(r => r.value));
-  return <div className="muscle-bars">{rows.map(r => <div key={r.label} className="muscle-bar" title={`${r.label}: ${r.value}${unit}`}><span className="mb-label">{r.label}</span>
-    <span className="mb-track"><span className="mb-fill" style={{ width: `${r.value / max * 100}%` }}/></span><span className="mb-value">{r.value}{unit}{r.note ? ` · ${r.note}` : ''}</span></div>)}</div>;
+  return <div className="muscle-bars">{rows.map(r => <div key={r.label} className="muscle-bar" title={tr(`${r.label}: ${r.value}${unit}`)}><span className="mb-label">{tr(r.label)}</span>
+    <span className="mb-track"><span className="mb-fill" style={{ width: `${r.value / max * 100}%` }}/></span><span className="mb-value">{r.value}{tr(unit)}{tr(r.note ? ` · ${r.note}` : '')}</span></div>)}</div>;
 }
 const Tile = ({ v, l, hint }: { v: string | number; l: string; hint?: string }) => <div className="stat-tile" title={hint}><strong>{v}</strong><small>{l}</small></div>;
 
 export function AdminView() {
-  const [lang, setLang] = useState<Lang>('vi');
-  useEffect(() => { try { const v = localStorage.getItem('mingalar-admin-lang'); if (v === 'en' || v === 'vi') setLang(v); } catch { /* optional */ } }, []);
-  const t = T[lang], n = (k: string) => NAMES[lang][k] ?? k;
+  const { tr, locale } = useCmsLanguage();
+  const t = Object.fromEntries(Object.entries(T.vi).map(([key, value]) => [key, tr(value)])) as typeof T.vi, n = (k: string) => tr(NAMES.vi[k] ?? k);
   const [days, setDays] = useState(30); const [s, setS] = useState<Insights | null>(null); const [error, setError] = useState('');
   useEffect(() => { setS(null); setError(''); fetch(`/api/admin/analytics?days=${days}`, { cache: 'no-store' }).then(async r => {
     if (r.status === 401) throw new Error('signIn'); if (r.status === 403) throw new Error('denied'); if (!r.ok) throw new Error(String(r.status)); setS(await r.json()); }).catch(e => setError(e.message)); }, [days]);
   const errText = error === 'signIn' ? t.signIn : error === 'denied' ? t.denied : error ? fill(t.failed, { s: error }) : '';
-  const setL = (l: Lang) => { setLang(l); try { localStorage.setItem('mingalar-admin-lang', l); } catch { /* optional */ } };
+
   // Rule-based hints from the numbers (only when there is enough data to say something).
   const hints: string[] = [];
   if (s) {
@@ -132,86 +134,86 @@ export function AdminView() {
   }
   const r7 = s?.retention.find(r => r.day === 7);
   return <section className="admin-view" style={{ minWidth: 0, maxWidth: '100%', overflowX: 'clip' }}>
-    <div className="page-heading"><span className="overline"><BarChart3 size={14}/> Admin</span><h1>{t.title}</h1><p>{fill(t.intro, { n: s?.retentionDays ?? 90 })}</p></div>
+    <div className="page-heading"><span className="overline"><BarChart3 size={14}/>  {tr("Admin")}</span><h1>{tr(t.title)}</h1><p>{tr(fill(t.intro, { n: s?.retentionDays ?? 90 }))}</p></div>
     <div className="admin-toolbar">
-      <div className="seg-switch">{[7, 30, 90].map(d => <button key={d} type="button" className={days === d ? 'selected' : ''} aria-pressed={days === d} onClick={() => setDays(d)}>{fill(t.days, { n: d })}</button>)}</div>
+      <div className="seg-switch">{[7, 30, 90].map(d => <button key={d} type="button" className={days === d ? 'selected' : ''} aria-pressed={days === d} onClick={() => setDays(d)}>{tr(fill(t.days, { n: d }))}</button>)}</div>
       <div className="admin-toolbar-right">
-        <div className="seg-switch" aria-label="Language">{(['vi', 'en'] as const).map(l => <button key={l} type="button" className={lang === l ? 'selected' : ''} aria-pressed={lang === l} onClick={() => setL(l)}>{l === 'vi' ? 'Tiếng Việt' : 'English'}</button>)}</div>
-        <a className="button secondary" href={`/api/admin/analytics.csv?days=${days}`}><Download size={16}/>{t.csv}</a>
+
+        <a className="button secondary" href={`/api/admin/analytics.csv?days=${days}`}><Download size={16}/>{tr(t.csv)}</a>
       </div>
     </div>
-    {errText && <p className="error-text" role="alert">{errText}</p>}
-    {!s && !error && <div className="admin-skeleton" aria-label={t.loading}>{[0, 1, 2, 3].map(i => <span key={i} className="sk"/>)}</div>}
+    {errText && <p className="error-text" role="alert">{tr(errText)}</p>}
+    {!s && !error && <div className="admin-skeleton" aria-label={tr(t.loading)}>{[0, 1, 2, 3].map(i => <span key={i} className="sk"/>)}</div>}
     {s && <>
-      <section className="panel admin-hints"><h2><Lightbulb size={18}/> {t.attention}</h2>
-        {hints.length ? <ul>{hints.map(h => <li key={h}><AlertTriangle size={15}/> {h}</li>)}</ul> : <p className="muted">{t.allGood}</p>}</section>
+      <section className="panel admin-hints"><h2><Lightbulb size={18}/> {tr(t.attention)}</h2>
+        {hints.length ? <ul>{hints.map(h => <li key={h}><AlertTriangle size={15}/> {tr(h)}</li>)}</ul> : <p className="muted">{tr(t.allGood)}</p>}</section>
 
-      <h2 className="admin-section">{t.overview}</h2>
+      <h2 className="admin-section">{tr(t.overview)}</h2>
       <div className="admin-kpis">
-        <Tile v={s.totals.users} l={t.totalUsers}/><Tile v={s.totals.newUsers} l={fill(t.newUsers, { n: s.days })}/><Tile v={s.totals.activeToday} l={t.activeToday}/>
-        <Tile v={s.totals.active7} l={t.active7}/><Tile v={s.engagement.mau} l={t.active30}/><Tile v={s.engagement.stickiness === null ? '—' : `${s.engagement.stickiness}%`} l={t.stickiness} hint={t.stickinessHint}/>
+        <Tile v={s.totals.users} l={tr(t.totalUsers)}/><Tile v={s.totals.newUsers} l={tr(fill(t.newUsers, { n: s.days }))}/><Tile v={s.totals.activeToday} l={tr(t.activeToday)}/>
+        <Tile v={s.totals.active7} l={tr(t.active7)}/><Tile v={s.engagement.mau} l={tr(t.active30)}/><Tile v={s.engagement.stickiness === null ? '—' : `${s.engagement.stickiness}%`} l={tr(t.stickiness)} hint={tr(t.stickinessHint)}/>
       </div>
       <div className="chart-grid">
-        <section className="panel"><Bars label={t.growth} maxLabel="max" data={s.growth.map(d => ({ key: d.day, label: d.day.slice(5), value: d.users }))}/></section>
-        <section className="panel"><Bars label={t.dau} maxLabel="max" data={s.series.map(d => ({ key: d.day, label: d.day.slice(5), value: d.activeUsers }))}/></section>
+        <section className="panel"><Bars label={tr(t.growth)} maxLabel={tr("max")} data={s.growth.map(d => ({ key: d.day, label: d.day.slice(5), value: d.users }))}/></section>
+        <section className="panel"><Bars label={tr(t.dau)} maxLabel={tr("max")} data={s.series.map(d => ({ key: d.day, label: d.day.slice(5), value: d.activeUsers }))}/></section>
       </div>
 
-      <h2 className="admin-section">{t.like}</h2>
+      <h2 className="admin-section">{tr(t.like)}</h2>
       <div className="admin-kpis">
-        <Tile v={s.satisfaction.average === null ? '—' : `${s.satisfaction.average}/5`} l={`${t.avgRating} · ${fill(t.responses, { n: s.satisfaction.responses })}`}/>
-        <Tile v={r7?.rate === null || r7?.rate === undefined ? '—' : `${r7.rate}%`} l={t.back7}/>
-        <Tile v={s.engagement.activeDaysPerUser} l={t.activeDaysUser}/><Tile v={s.engagement.opensPerUser} l={t.opensUser}/>
+        <Tile v={s.satisfaction.average === null ? '—' : `${s.satisfaction.average}/5`} l={tr(`${t.avgRating} · ${fill(t.responses, { n: s.satisfaction.responses })}`)}/>
+        <Tile v={r7?.rate === null || r7?.rate === undefined ? '—' : `${r7.rate}%`} l={tr(t.back7)}/>
+        <Tile v={s.engagement.activeDaysPerUser} l={tr(t.activeDaysUser)}/><Tile v={s.engagement.opensPerUser} l={tr(t.opensUser)}/>
       </div>
       <div className="chart-grid">
-        <section className="panel"><h3>{t.ratingDist}</h3>{s.satisfaction.responses ? <HBars rows={s.satisfaction.distribution.map((v, i) => ({ label: `${i + 1} ★`, value: v }))}/> : <p className="muted">{t.noRatings}</p>}
-          {Object.keys(s.satisfaction.favorites).length > 0 && <><h3>{t.favTitle}</h3><HBars rows={Object.entries(s.satisfaction.favorites).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: n(k), value: v }))}/></>}</section>
-        <section className="panel"><h3>{t.cohorts}</h3><p className="muted small">{t.cohortHint}</p>
-          {s.cohorts.length ? <div className="table-scroll" style={SCROLL}><table className="admin-table cohort-table"><thead><tr><th>{t.week}</th><th>{t.size}</th>{[1, 2, 3, 4].map(k => <th key={k}>{fill(t.wk, { n: k })}</th>)}</tr></thead>
-            <tbody>{s.cohorts.map(c => <tr key={c.week}><td>{c.week}</td><td>{c.size}</td>{c.weeks.map((v, i) => <td key={i} style={v === null ? undefined : { background: `color-mix(in srgb, #2f6b52 ${Math.round(v * 0.6)}%, transparent)` }}>{v === null ? '·' : `${v}%`}</td>)}</tr>)}</tbody></table></div> : <p className="muted">{t.none}</p>}</section>
+        <section className="panel"><h3>{tr(t.ratingDist)}</h3>{s.satisfaction.responses ? <HBars rows={s.satisfaction.distribution.map((v, i) => ({ label: `${i + 1} ★`, value: v }))}/> : <p className="muted">{tr(t.noRatings)}</p>}
+          {Object.keys(s.satisfaction.favorites).length > 0 && <><h3>{tr(t.favTitle)}</h3><HBars rows={Object.entries(s.satisfaction.favorites).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: n(k), value: v }))}/></>}</section>
+        <section className="panel"><h3>{tr(t.cohorts)}</h3><p className="muted small">{tr(t.cohortHint)}</p>
+          {s.cohorts.length ? <div className="table-scroll" style={SCROLL}><table className="admin-table cohort-table"><thead><tr><th>{tr(t.week)}</th><th>{tr(t.size)}</th>{[1, 2, 3, 4].map(k => <th key={k}>{tr(fill(t.wk, { n: k }))}</th>)}</tr></thead>
+            <tbody>{s.cohorts.map(c => <tr key={c.week}><td>{c.week}</td><td>{c.size}</td>{c.weeks.map((v, i) => <td key={i} style={v === null ? undefined : { background: `color-mix(in srgb, #2f6b52 ${Math.round(v * 0.6)}%, transparent)` }}>{v === null ? '·' : `${v}%`}</td>)}</tr>)}</tbody></table></div> : <p className="muted">{tr(t.none)}</p>}</section>
       </div>
 
-      <h2 className="admin-section">{t.time}</h2>
-      <section className="panel"><p className="muted small">{t.timeHint}{s.engagement.minutesPerActiveDay !== null ? ` · ${t.minPerDay}: ${s.engagement.minutesPerActiveDay}` : ''}</p>
+      <h2 className="admin-section">{tr(t.time)}</h2>
+      <section className="panel"><p className="muted small">{tr(t.timeHint)}{s.engagement.minutesPerActiveDay !== null ? ` · ${t.minPerDay}: ${s.engagement.minutesPerActiveDay}` : ''}</p>
         {s.screens.length ? <><HBars rows={s.screens.map(x => ({ label: n(x.screen), value: x.minutes, note: x.share === null ? '' : `${x.share}%` }))} unit=" min"/>
-          <div className="table-scroll" style={SCROLL}><table className="admin-table"><thead><tr><th>{t.screen}</th><th>{t.minutes}</th><th>{t.share}</th><th>{t.avgVisit}</th><th>{t.users}</th></tr></thead>
-            <tbody>{s.screens.map(x => <tr key={x.screen}><td>{n(x.screen)}</td><td>{x.minutes}</td><td>{x.share ?? '—'}%</td><td>{x.avgVisitSec}s</td><td>{x.users}</td></tr>)}</tbody></table></div></> : <p className="muted">{t.noTime}</p>}</section>
+          <div className="table-scroll" style={SCROLL}><table className="admin-table"><thead><tr><th>{tr(t.screen)}</th><th>{tr(t.minutes)}</th><th>{tr(t.share)}</th><th>{tr(t.avgVisit)}</th><th>{tr(t.users)}</th></tr></thead>
+            <tbody>{s.screens.map(x => <tr key={x.screen}><td>{tr(n(x.screen))}</td><td>{x.minutes}</td><td>{x.share ?? '—'}%</td><td>{x.avgVisitSec}{tr("s")}</td><td>{x.users}</td></tr>)}</tbody></table></div></> : <p className="muted">{tr(t.noTime)}</p>}</section>
 
-      <h2 className="admin-section">{t.training}</h2>
+      <h2 className="admin-section">{tr(t.training)}</h2>
       <div className="admin-kpis">
-        <Tile v={s.workouts.started} l={t.started}/><Tile v={s.workouts.completed} l={t.completed}/><Tile v={s.workouts.completionRate === null ? '—' : `${s.workouts.completionRate}%`} l={t.completionRate}/>
-        <Tile v={s.workouts.avgMinutes ?? '—'} l={t.avgMinutes}/><Tile v={s.workouts.perActiveUserWeek} l={t.perWeek}/><Tile v={s.workouts.medianHoursToFirst ?? '—'} l={t.toFirst}/>
+        <Tile v={s.workouts.started} l={tr(t.started)}/><Tile v={s.workouts.completed} l={tr(t.completed)}/><Tile v={s.workouts.completionRate === null ? '—' : `${s.workouts.completionRate}%`} l={tr(t.completionRate)}/>
+        <Tile v={s.workouts.avgMinutes ?? '—'} l={tr(t.avgMinutes)}/><Tile v={s.workouts.perActiveUserWeek} l={tr(t.perWeek)}/><Tile v={s.workouts.medianHoursToFirst ?? '—'} l={tr(t.toFirst)}/>
       </div>
       <div className="chart-grid">
-        <section className="panel"><Bars label={t.workoutsDay} maxLabel="max" data={s.series.map(d => ({ key: d.day, label: d.day.slice(5), value: d.workouts }))}/></section>
-        <section className="panel"><h3>{t.modes}</h3>{Object.keys(s.workouts.modes).length ? <HBars rows={Object.entries(s.workouts.modes).map(([k, v]) => ({ label: n(k), value: v }))}/> : <p className="muted">{t.none}</p>}
-          <h3>{t.difficulty}</h3>{Object.keys(s.workouts.difficulty).length ? <HBars rows={Object.entries(s.workouts.difficulty).map(([k, v]) => ({ label: n(k), value: v }))}/> : <p className="muted">{t.none}</p>}
-          <p className="muted small">{fill(t.pain, { a: s.workouts.painReports, b: s.workouts.feedbackCount })}</p></section>
+        <section className="panel"><Bars label={tr(t.workoutsDay)} maxLabel={tr("max")} data={s.series.map(d => ({ key: d.day, label: d.day.slice(5), value: d.workouts }))}/></section>
+        <section className="panel"><h3>{tr(t.modes)}</h3>{Object.keys(s.workouts.modes).length ? <HBars rows={Object.entries(s.workouts.modes).map(([k, v]) => ({ label: n(k), value: v }))}/> : <p className="muted">{tr(t.none)}</p>}
+          <h3>{tr(t.difficulty)}</h3>{Object.keys(s.workouts.difficulty).length ? <HBars rows={Object.entries(s.workouts.difficulty).map(([k, v]) => ({ label: n(k), value: v }))}/> : <p className="muted">{tr(t.none)}</p>}
+          <p className="muted small">{tr(fill(t.pain, { a: s.workouts.painReports, b: s.workouts.feedbackCount }))}</p></section>
       </div>
       <div className="admin-three">
         {([[t.topEx, s.workouts.topExercises], [t.skippedEx, s.workouts.skipped], [t.replacedEx, s.workouts.replaced]] as [string, Count[]][]).map(([title, rows]) =>
-          <section key={title} className="panel"><h3>{title}</h3>{rows.length ? <table className="admin-table"><thead><tr><th>{t.exercise}</th><th>{t.times}</th><th>{t.users}</th></tr></thead>
-            <tbody>{rows.map(r => <tr key={r.exercise}><td>{r.exercise}</td><td>{r.count}</td><td>{r.users}</td></tr>)}</tbody></table> : <p className="muted">{t.none}</p>}</section>)}
+          <section key={title} className="panel"><h3>{tr(title)}</h3>{rows.length ? <table className="admin-table"><thead><tr><th>{tr(t.exercise)}</th><th>{tr(t.times)}</th><th>{tr(t.users)}</th></tr></thead>
+            <tbody>{rows.map(r => <tr key={r.exercise}><td>{r.exercise}</td><td>{r.count}</td><td>{r.users}</td></tr>)}</tbody></table> : <p className="muted">{tr(t.none)}</p>}</section>)}
       </div>
 
-      <h2 className="admin-section">{t.features}</h2>
+      <h2 className="admin-section">{tr(t.features)}</h2>
       <div className="chart-grid">
-        <section className="panel"><p className="muted small">{t.adoptionHint}</p><HBars rows={s.adoption.map(a => ({ label: n(a.name), value: a.share ?? 0, note: `${a.users}` }))} unit="%"/></section>
-        <section className="panel"><h3>{t.allEvents}</h3>{s.features.length ? <div className="table-scroll" style={SCROLL}><table className="admin-table"><thead><tr><th></th><th>{t.users}</th><th>{t.times}</th></tr></thead>
-          <tbody>{s.features.map(f => <tr key={f.name}><td>{n(f.name)}</td><td>{f.users}</td><td>{f.count}</td></tr>)}</tbody></table></div> : <p className="muted">{t.none}</p>}</section>
+        <section className="panel"><p className="muted small">{tr(t.adoptionHint)}</p><HBars rows={s.adoption.map(a => ({ label: n(a.name), value: a.share ?? 0, note: `${a.users}` }))} unit="%"/></section>
+        <section className="panel"><h3>{tr(t.allEvents)}</h3>{s.features.length ? <div className="table-scroll" style={SCROLL}><table className="admin-table"><thead><tr><th></th><th>{tr(t.users)}</th><th>{tr(t.times)}</th></tr></thead>
+          <tbody>{s.features.map(f => <tr key={f.name}><td>{tr(n(f.name))}</td><td>{f.users}</td><td>{f.count}</td></tr>)}</tbody></table></div> : <p className="muted">{tr(t.none)}</p>}</section>
       </div>
 
       <div className="chart-grid">
-        <section className="panel"><h2>{t.funnel}</h2><p className="muted small">{fill(t.funnelHint, { n: s.days })}</p>
+        <section className="panel"><h2>{tr(t.funnel)}</h2><p className="muted small">{tr(fill(t.funnelHint, { n: s.days }))}</p>
           <HBars rows={s.funnel.map(f => ({ label: n(f.step), value: f.users }))}/>
-          <h3>{t.retention}</h3><div className="admin-kpis three">{s.retention.map(r => <Tile key={r.day} v={r.rate === null ? '—' : `${r.rate}%`} l={`${r.day}d · ${r.returned}/${r.eligible}`}/>)}</div></section>
-        <section className="panel"><h2>{t.habits}</h2><p className="muted small">{fill(t.notif, { a: s.habits.notificationsSent, b: s.habits.notificationsRead })}</p>
-          <h3>{t.badges}</h3>{Object.keys(s.habits.achievements).length ? <HBars rows={Object.entries(s.habits.achievements).map(([k, v]) => ({ label: k, value: v }))}/> : <p className="muted">{t.none}</p>}
-          <h3>{t.audience}</h3><p className="muted small">{n('mobile')} {s.devices.mobile} · {n('desktop')} {s.devices.desktop}<br/>{Object.entries(s.locales).map(([k, v]) => `${n(k)} ${v}`).join(' · ')}</p></section>
+          <h3>{tr(t.retention)}</h3><div className="admin-kpis three">{s.retention.map(r => <Tile key={r.day} v={r.rate === null ? '—' : `${r.rate}%`} l={tr(`${r.day}d · ${r.returned}/${r.eligible}`)}/>)}</div></section>
+        <section className="panel"><h2>{tr(t.habits)}</h2><p className="muted small">{tr(fill(t.notif, { a: s.habits.notificationsSent, b: s.habits.notificationsRead }))}</p>
+          <h3>{tr(t.badges)}</h3>{Object.keys(s.habits.achievements).length ? <HBars rows={Object.entries(s.habits.achievements).map(([k, v]) => ({ label: k, value: v }))}/> : <p className="muted">{tr(t.none)}</p>}
+          <h3>{tr(t.audience)}</h3><p className="muted small">{tr(n('mobile'))} {s.devices.mobile} · {tr(n('desktop'))} {s.devices.desktop}<br/>{Object.entries(s.locales).map(([k, v]) => `${n(k)} ${v}`).join(' · ')}</p></section>
       </div>
 
-      <h2 className="admin-section">{t.people}</h2>
-      <section className="panel"><p className="muted small">{t.peopleHint}</p>
-        <div className="table-scroll" style={SCROLL}><table className="admin-table people-table"><thead><tr><th>{t.email}</th><th>{t.joined}</th><th>{t.last}</th><th>{t.activeDays}</th><th>{t.completed}</th><th>{t.rating}</th><th>{t.lang}</th><th>{t.device}</th></tr></thead>
+      <h2 className="admin-section">{tr(t.people)}</h2>
+      <section className="panel"><p className="muted small">{tr(t.peopleHint)}</p>
+        <div className="table-scroll" style={SCROLL}><table className="admin-table people-table"><thead><tr><th>{tr(t.email)}</th><th>{tr(t.joined)}</th><th>{tr(t.last)}</th><th>{tr(t.activeDays)}</th><th>{tr(t.completed)}</th><th>{tr(t.rating)}</th><th>{tr(t.lang)}</th><th>{tr(t.device)}</th></tr></thead>
           <tbody>{s.people.map((p, i) => <tr key={i}><td>{p.email}</td><td>{p.joined}</td><td>{p.lastActive ?? '—'}</td><td>{p.activeDays}</td><td>{p.workouts}</td><td>{p.rating ?? '—'}</td><td>{p.language ? n(p.language) : '—'}</td><td>{p.device ? n(p.device) : '—'}</td></tr>)}</tbody></table></div></section>
     </>}
   </section>;

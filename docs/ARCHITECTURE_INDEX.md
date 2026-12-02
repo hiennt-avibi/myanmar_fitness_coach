@@ -1,5 +1,7 @@
 # Application paths
 
+- `src/app/product-motion.css`, `src/shared/{fx,use-press-feedback}.ts`: DS-preserving mobile touch feedback and finite viewport banner sheen; shared observer/delegated press events, reduced-motion CSS. `features/billing/plans-sheet.tsx` exports the pure shared `PlanBadgeButton` for public/member headers; public Home does not mount the authenticated billing hook or a duplicate price footer.
+
 - `src/features/onboarding/{quiz,body-goal-fields,body-visual}.tsx`: illustrated intake/review. `shared/body-preferences.ts` validates choices; Profile reuses the editor.
 - `src/app/solaris.css`, `DESIGN.md`: final white/orange design and semantic chart tokens; loads after earlier theme layers.
 - `src/server/plan.ts`, `src/shared/{plan,program}.ts`: eligible movements, programme/day construction, balance, home/gym and stable IDs.

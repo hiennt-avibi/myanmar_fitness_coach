@@ -6,24 +6,21 @@ beforeAll(() => {
   vi.stubEnv('GOOGLE_CLIENT_SECRET', 'test-only-not-valid-at-google');
 });
 afterAll(async () => { vi.unstubAllEnvs(); await prisma.$disconnect(); });
-test('Google authorization uses state, PKCE and the application callback without exchanging tokens', async () => {
+test('legacy Google and email entry cannot authenticate or create accounts even with Google credentials configured', async () => {
   expect(googleConfigured()).toBe(true);
   const { auth } = await import('../src/server/auth');
-  const response = await auth.handler(new Request('http://localhost:3000/api/auth/sign-in/social', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' },
-    body: JSON.stringify({ provider: 'google', callbackURL: '/', errorCallbackURL: '/?authError=1', disableRedirect: true }),
-  }));
-  expect(response.status).toBe(200);
-  const url = new URL((await response.json()).url);
-  expect(url.hostname).toBe('accounts.google.com');
-  expect(url.searchParams.get('client_id')).toBe('test-only.apps.googleusercontent.com');
-  expect(url.searchParams.get('redirect_uri')).toBe('http://localhost:3000/api/auth/callback/google');
-  expect(url.searchParams.get('state')).toBeTruthy();
-  expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-  expect(url.searchParams.get('prompt')).toBe('select_account');
   const before = await prisma.user.count();
-  const invalid = await auth.handler(new Request('http://localhost:3000/api/auth/callback/google?state=invalid&code=invalid'));
-  expect(invalid.status).toBeGreaterThanOrEqual(300);
+  for (const [path, body] of [
+    ['sign-in/social', { provider: 'google', callbackURL: '/', disableRedirect: true }],
+    ['sign-up/email', { name: 'Blocked', email: 'blocked-auth@example.test', password: 'Never-create-2026' }],
+    ['sign-in/email', { email: 'blocked-auth@example.test', password: 'Never-create-2026' }],
+  ] as const) {
+    const response = await auth.handler(new Request('http://localhost:3000/api/auth/' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:3000' },
+      body: JSON.stringify(body),
+    }));
+    expect(response.status).toBeGreaterThanOrEqual(400);
+  }
   expect(await prisma.user.count()).toBe(before);
 });
 test('missing Google credentials keeps the provider unavailable', () => {

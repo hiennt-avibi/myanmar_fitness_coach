@@ -33,7 +33,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       try { body = JSON.parse(raw || '{}'); } catch { throw new ApiError(400, 'INVALID_INPUT'); }
     }
     let result: unknown;
-    if (!write && route === 'bootstrap') result = { user: { id: user.id, name: user.name, email: user.email }, ...await dashboard(user.id), gatewayConfigured: await gatewayConfigured() };
+    if (!write && route === 'bootstrap') result = { user: { id: user.id, name: user.name, email: user.isAnonymous || user.email.endsWith('@demo.mingalar.invalid') ? "" : user.email, isAnonymous: user.isAnonymous }, ...await dashboard(user.id), gatewayConfigured: await gatewayConfigured() };
     else if (!write && route === 'exercises') result = await exerciseList((url.searchParams.get('q') ?? '').slice(0, 100));
     else if (!write && route === 'plans') result = await plansForUser(user.id);
     else if (request.method === 'POST' && route === 'profile') result = await saveProfile(user.id, body);

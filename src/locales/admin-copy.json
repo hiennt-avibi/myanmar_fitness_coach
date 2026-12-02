@@ -1,0 +1,2270 @@
+{
+  "Không xác minh được nguồn đăng nhập. Hãy tải lại trang.": {
+    "en": "Unable to verify the login origin. Reload this page.",
+    "my-MM": "ဝင်ရောက်မှုရင်းမြစ်ကို မစစ်ဆေးနိုင်ပါ။ စာမျက်နှာကို ပြန်ဖွင့်ပါ။"
+  },
+  "Đăng nhập quản trị": {
+    "en": "Admin sign in",
+    "my-MM": "စီမံခန့်ခွဲသူ ဝင်ရောက်ရန်"
+  },
+  "Tên đăng nhập": {
+    "en": "Username",
+    "my-MM": "အသုံးပြုသူအမည်"
+  },
+  "Mật khẩu": {
+    "en": "Password",
+    "my-MM": "စကားဝှက်"
+  },
+  "Đăng nhập": {
+    "en": "Sign in",
+    "my-MM": "ဝင်ရောက်ရန်"
+  },
+  "Sai tên đăng nhập hoặc mật khẩu.": {
+    "en": "Incorrect username or password.",
+    "my-MM": "အမည် သို့မဟုတ် စကားဝှက် မှားနေပါသည်။"
+  },
+  "Thử lại sau ít phút.": {
+    "en": "Try again in a few minutes.",
+    "my-MM": "မိနစ်အနည်းငယ်ကြာပြီး ပြန်ကြိုးစားပါ။"
+  },
+  "Chưa cấu hình ADMIN_USERNAME / ADMIN_PASSWORD trên server.": {
+    "en": "ADMIN_USERNAME / ADMIN_PASSWORD are not configured on the server.",
+    "my-MM": "ဆာဗာတွင် ADMIN_USERNAME / ADMIN_PASSWORD မသတ်မှတ်ရသေးပါ။"
+  },
+  "Không kết nối được. Thử lại.": {
+    "en": "Unable to connect. Try again.",
+    "my-MM": "မချိတ်ဆက်နိုင်ပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Đăng xuất": {
+    "en": "Sign out",
+    "my-MM": "ထွက်ရန်"
+  },
+  "Tài khoản admin": {
+    "en": "Admin accounts",
+    "my-MM": "စီမံခန့်ခွဲသူ အကောင့်များ"
+  },
+  "Các email này đăng nhập app như bình thường và được mở toàn bộ tính năng (không khoá ngày, không giới hạn cấp độ).": {
+    "en": "These accounts have administrator access, including unlocked days and levels.",
+    "my-MM": "ဤအကောင့်များတွင် ရက်နှင့်အဆင့်များ ဖွင့်ပေးထားသည့် စီမံခန့်ခွဲသူအခွင့်အရေး ရှိပါသည်။"
+  },
+  "Tài khoản người dùng": {
+    "en": "User accounts",
+    "my-MM": "အသုံးပြုသူ အကောင့်များ"
+  },
+  "Xoá tài khoản sẽ xoá vĩnh viễn toàn bộ dữ liệu của người đó (hồ sơ, plan, buổi tập, tin nhắn coach, điểm thưởng). Không thể hoàn tác.": {
+    "en": "Deleting an account permanently removes its profile, plans, workouts, coach messages and rewards. This cannot be undone.",
+    "my-MM": "အကောင့်ဖျက်လျှင် ကိုယ်ရေးအချက်အလက်၊ အစီအစဉ်၊ လေ့ကျင့်မှု၊ coach စာများနှင့် ဆုမှတ်များ အပြီးဖျက်မည်။ ပြန်ယူ၍မရပါ။"
+  },
+  "Tìm theo email hoặc tên": {
+    "en": "Search by email or name",
+    "my-MM": "အီးမေးလ် သို့မဟုတ် အမည်ဖြင့် ရှာရန်"
+  },
+  "Không có tài khoản nào khớp.": {
+    "en": "No matching accounts.",
+    "my-MM": "ကိုက်ညီသော အကောင့် မရှိပါ။"
+  },
+  "buổi tập": {
+    "en": "workouts",
+    "my-MM": "လေ့ကျင့်မှုများ"
+  },
+  "Xoá": {
+    "en": "Delete",
+    "my-MM": "ဖျက်ရန်"
+  },
+  "Xoá tài khoản vĩnh viễn": {
+    "en": "Permanently delete account",
+    "my-MM": "အကောင့်ကို အပြီးဖျက်ရန်"
+  },
+  "Bạn chắc chắn muốn xoá tài khoản này?": {
+    "en": "Are you sure you want to delete this account?",
+    "my-MM": "ဤအကောင့်ကို ဖျက်မည်မှာ သေချာပါသလား။"
+  },
+  "Xoá vĩnh viễn": {
+    "en": "Delete permanently",
+    "my-MM": "အပြီးဖျက်ရန်"
+  },
+  "Huỷ": {
+    "en": "Cancel",
+    "my-MM": "ပယ်ဖျက်ရန်"
+  },
+  "Không xoá được. Thử lại.": {
+    "en": "Could not delete. Try again.",
+    "my-MM": "မဖျက်နိုင်ပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Email tài khoản": {
+    "en": "Account email",
+    "my-MM": "အကောင့် အီးမေးလ်"
+  },
+  "Cấp quyền": {
+    "en": "Grant access",
+    "my-MM": "အခွင့်အရေးပေးရန်"
+  },
+  "Thu hồi": {
+    "en": "Revoke",
+    "my-MM": "ပြန်ရုပ်သိမ်းရန်"
+  },
+  "Từ cấu hình server": {
+    "en": "From server configuration",
+    "my-MM": "ဆာဗာသတ်မှတ်ချက်မှ"
+  },
+  "Chưa cấp cho tài khoản nào.": {
+    "en": "No accounts granted access yet.",
+    "my-MM": "အခွင့်အရေးပေးထားသော အကောင့် မရှိသေးပါ။"
+  },
+  "Email không hợp lệ.": {
+    "en": "Invalid email.",
+    "my-MM": "အီးမေးလ် မမှန်ပါ။"
+  },
+  "Mingalar Fit": {
+    "en": "Mingalar Fit",
+    "my-MM": "Mingalar Fit"
+  },
+  "Admin": {
+    "en": "Admin",
+    "my-MM": "စီမံခန့်ခွဲမှု"
+  },
+  "Mở ứng dụng": {
+    "en": "Open app",
+    "my-MM": "အက်ပ်ဖွင့်ရန်"
+  },
+  "Quản trị": {
+    "en": "Administration",
+    "my-MM": "စီမံခန့်ခွဲမှု"
+  },
+  "Gói & tính năng": {
+    "en": "Packages & features",
+    "my-MM": "ပက်ကေ့ချ်နှင့် လုပ်ဆောင်ချက်များ"
+  },
+  "Lịch sử mua": {
+    "en": "Purchase history",
+    "my-MM": "ဝယ်ယူမှုမှတ်တမ်း"
+  },
+  "Thống kê": {
+    "en": "Analytics",
+    "my-MM": "စာရင်းအင်း"
+  },
+  "Tài khoản": {
+    "en": "Accounts",
+    "my-MM": "အကောင့်များ"
+  },
+  "Hồ sơ & gói": {
+    "en": "Profile & package",
+    "my-MM": "ကိုယ်ရေးအချက်အလက်နှင့် ပက်ကေ့ချ်"
+  },
+  "Mua gói": {
+    "en": "Package purchase",
+    "my-MM": "ပက်ကေ့ချ်ဝယ်ယူမှု"
+  },
+  "Bị chặn (gói/credit)": {
+    "en": "Blocked (package/credits)",
+    "my-MM": "ပိတ်ထားမှု (ပက်ကေ့ချ်/credit)"
+  },
+  "Lỗi AI": {
+    "en": "AI error",
+    "my-MM": "AI အမှား"
+  },
+  "Lỗi hệ thống": {
+    "en": "System error",
+    "my-MM": "စနစ်အမှား"
+  },
+  "Mua thử (demo)": {
+    "en": "Demo purchase",
+    "my-MM": "စမ်းသပ်ဝယ်ယူမှု"
+  },
+  "Cấp từ CMS": {
+    "en": "Granted from CMS",
+    "my-MM": "CMS မှ ပေးထားသည်"
+  },
+  "Giao dịch này đã được ghi nhận trước đó, không cộng lần nữa.": {
+    "en": "This transaction was already applied. It will not be applied again.",
+    "my-MM": "ဤငွေလွှဲမှတ်တမ်းကို ထည့်ပြီးဖြစ်၍ ထပ်မထည့်ပါ။"
+  },
+  "Tài khoản không có gói đang hoạt động để gia hạn.": {
+    "en": "There is no active package to extend.",
+    "my-MM": "သက်တမ်းတိုးရန် လက်ရှိပက်ကေ့ချ် မရှိပါ။"
+  },
+  "Nhập số credit hoặc số ngày.": {
+    "en": "Enter credits or days.",
+    "my-MM": "credit သို့မဟုတ် ရက်အရေအတွက် ထည့်ပါ။"
+  },
+  "Gói không hợp lệ.": {
+    "en": "Invalid package.",
+    "my-MM": "ပက်ကေ့ချ် မမှန်ပါ။"
+  },
+  "Cấp gói {0}": {
+    "en": "Grant package {0}",
+    "my-MM": "ပက်ကေ့ချ် {0} ပေးရန်"
+  },
+  "Điều chỉnh{0}": {
+    "en": "Adjustment{0}",
+    "my-MM": "ပြင်ဆင်မှု{0}"
+  },
+  " (gia hạn {0})": {
+    "en": " (extension {0})",
+    "my-MM": " (သက်တမ်းတိုး {0})"
+  },
+  " ngày": {
+    "en": " days",
+    "my-MM": " ရက်"
+  },
+  "Dùng AI: {0}": {
+    "en": "AI usage: {0}",
+    "my-MM": "AI အသုံးပြုမှု: {0}"
+  },
+  "Không lưu được. Kiểm tra nội dung.": {
+    "en": "Could not save. Check the details.",
+    "my-MM": "မသိမ်းနိုင်ပါ။ အချက်အလက် စစ်ဆေးပါ။"
+  },
+  "Hồ sơ, gói & credit": {
+    "en": "Profile, package & credits",
+    "my-MM": "ကိုယ်ရေးအချက်အလက်၊ ပက်ကေ့ချ်နှင့် credit"
+  },
+  "ID tài khoản": {
+    "en": "Account ID",
+    "my-MM": "အကောင့် ID"
+  },
+  "Sao chép": {
+    "en": "Copy",
+    "my-MM": "ကူးယူရန်"
+  },
+  "Tên": {
+    "en": "Name",
+    "my-MM": "အမည်"
+  },
+  "Tạo lúc": {
+    "en": "Created at",
+    "my-MM": "စတင်ဖန်တီးချိန်"
+  },
+  "Hoạt động gần nhất": {
+    "en": "Last active",
+    "my-MM": "နောက်ဆုံးအသုံးပြုချိန်"
+  },
+  "Buổi tập": {
+    "en": "Workouts",
+    "my-MM": "လေ့ကျင့်မှုများ"
+  },
+  "· gần nhất": {
+    "en": "· latest",
+    "my-MM": "· နောက်ဆုံး"
+  },
+  "Nơi tập · tuần plan": {
+    "en": "Location · plan week",
+    "my-MM": "နေရာ · အစီအစဉ်အပတ်"
+  },
+  "{0} · tuần {1}": {
+    "en": "{0} · week {1}",
+    "my-MM": "{0} · အပတ် {1}"
+  },
+  "Chưa onboarding": {
+    "en": "Setup not completed",
+    "my-MM": "ကနဦးသတ်မှတ်မှု မပြီးသေးပါ"
+  },
+  "Gói hiện tại": {
+    "en": "Current package",
+    "my-MM": "လက်ရှိပက်ကေ့ချ်"
+  },
+  "Miễn phí": {
+    "en": "Free",
+    "my-MM": "အခမဲ့"
+  },
+  "đến": {
+    "en": "until",
+    "my-MM": "အထိ"
+  },
+  "Credit còn": {
+    "en": "Credits remaining",
+    "my-MM": "လက်ကျန် credit"
+  },
+  "miễn phí hôm nay": {
+    "en": "free today",
+    "my-MM": "ယနေ့ အခမဲ့"
+  },
+  "· gói": {
+    "en": "· package",
+    "my-MM": "· ပက်ကေ့ချ်"
+  },
+  "· mua thêm": {
+    "en": "· top-up",
+    "my-MM": "· ထပ်ဖြည့်"
+  },
+  "Lý do (bắt buộc, lưu vào lịch sử)": {
+    "en": "Reason (required, saved in history)",
+    "my-MM": "အကြောင်းရင်း (လိုအပ်၊ မှတ်တမ်းတွင်သိမ်းမည်)"
+  },
+  "VD: khách bị trừ tiền nhưng chưa nhận gói, mã hỗ trợ #123": {
+    "en": "E.g. charged but package not received, support #123",
+    "my-MM": "ဥပမာ ငွေဖြတ်ပြီး ပက်ကေ့ချ်မရ၊ အကူအညီ #123"
+  },
+  "Cấp gói": {
+    "en": "Grant package",
+    "my-MM": "ပက်ကေ့ချ်ပေးရန်"
+  },
+  "Gói": {
+    "en": "Package",
+    "my-MM": "ပက်ကေ့ချ်"
+  },
+  "Chọn gói": {
+    "en": "Choose package",
+    "my-MM": "ပက်ကေ့ချ်ရွေးရန်"
+  },
+  "credit": {
+    "en": "credits",
+    "my-MM": "credit"
+  },
+  " · {0} ngày": {
+    "en": " · {0} days",
+    "my-MM": " · {0} ရက်"
+  },
+  "Mã giao dịch Mytel (nếu khách đã trả tiền)": {
+    "en": "Mytel transaction ID (if the customer paid)",
+    "my-MM": "Mytel ငွေလွှဲ ID (ဖောက်သည် ငွေပေးပြီးလျှင်)"
+  },
+  "Để trống nếu là tặng / bù": {
+    "en": "Leave blank for a gift or compensation",
+    "my-MM": "လက်ဆောင် သို့မဟုတ် လျော်ပေးမှုဆိုလျှင် ချန်ထားပါ"
+  },
+  "Có mã giao dịch: hệ thống không cộng trùng nếu Mytel cũng gửi lại giao dịch đó.": {
+    "en": "A transaction ID prevents duplicate credit if Mytel sends the same transaction again.",
+    "my-MM": "Mytel မှ တူညီသောငွေလွှဲကို ပြန်ပို့လျှင် ငွေလွှဲ ID ဖြင့် ထပ်ပေါင်းခြင်းကို တားဆီးပါသည်။"
+  },
+  "Đã cấp gói.": {
+    "en": "Package granted.",
+    "my-MM": "ပက်ကေ့ချ် ပေးပြီးပါပြီ။"
+  },
+  "Cấp gói (không thu tiền)": {
+    "en": "Grant package (no charge)",
+    "my-MM": "ပက်ကေ့ချ်ပေးရန် (ငွေမဖြတ်ပါ)"
+  },
+  "Bù / điều chỉnh": {
+    "en": "Compensation / adjustment",
+    "my-MM": "လျော်ပေးမှု / ပြင်ဆင်မှု"
+  },
+  "Credit (+ cộng, − trừ)": {
+    "en": "Credits (+ add, − subtract)",
+    "my-MM": "credit (+ ပေါင်း၊ − နုတ်)"
+  },
+  "Gia hạn gói thêm (ngày)": {
+    "en": "Extend package (days)",
+    "my-MM": "ပက်ကေ့ချ် သက်တမ်းတိုး (ရက်)"
+  },
+  "Credit cộng vào phần “mua thêm” (không hết hạn). Không trừ xuống dưới 0.": {
+    "en": "Credits go to the non-expiring top-up balance. The balance cannot go below zero.",
+    "my-MM": "credit ကို သက်တမ်းမကုန်သော ထပ်ဖြည့်လက်ကျန်သို့ ထည့်မည်။ သုညအောက် မနုတ်နိုင်ပါ။"
+  },
+  "Đã điều chỉnh.": {
+    "en": "Adjustment saved.",
+    "my-MM": "ပြင်ဆင်မှု သိမ်းပြီးပါပြီ။"
+  },
+  "Lưu điều chỉnh": {
+    "en": "Save adjustment",
+    "my-MM": "ပြင်ဆင်မှုသိမ်းရန်"
+  },
+  "Gói đã mua / được cấp (": {
+    "en": "Purchased / granted packages (",
+    "my-MM": "ဝယ်ထား / ပေးထားသော ပက်ကေ့ချ်များ ("
+  },
+  "Chưa có.": {
+    "en": "None yet.",
+    "my-MM": "မရှိသေးပါ။"
+  },
+  "Nhật ký hỗ trợ (lỗi, bị chặn, mua)": {
+    "en": "Support log (errors, blocks, purchases)",
+    "my-MM": "အကူအညီမှတ်တမ်း (အမှား၊ ပိတ်မှု၊ ဝယ်ယူမှု)"
+  },
+  "Không có sự cố nào được ghi.": {
+    "en": "No issues recorded.",
+    "my-MM": "ပြဿနာမှတ်တမ်း မရှိပါ။"
+  },
+  "Lịch sử credit (50 gần nhất)": {
+    "en": "Credit history (latest 50)",
+    "my-MM": "credit မှတ်တမ်း (နောက်ဆုံး 50)"
+  },
+  "Đóng": {
+    "en": "Close",
+    "my-MM": "ပိတ်ရန်"
+  },
+  "Thống kê sử dụng": {
+    "en": "Usage analytics",
+    "my-MM": "အသုံးပြုမှုစာရင်းအင်း"
+  },
+  "Chỉ số để hiểu người dùng và cải thiện app. Không có nội dung riêng tư (tin nhắn, bữa ăn, ghi chú, ảnh). Dữ liệu giữ {n} ngày; người dùng có thể tắt thống kê trong Hồ sơ.": {
+    "en": "Metrics to improve the app, without private messages, meals, notes or photos. Data is kept {n} days; users can opt out in Profile.",
+    "my-MM": "အက်ပ်တိုးတက်ရန် စာရင်းအင်းဖြစ်ပြီး ကိုယ်ပိုင်စာ၊ အစားအစာ၊ မှတ်စု၊ ဓာတ်ပုံ မပါဝင်ပါ။ ဒေတာကို {n} ရက် သိမ်းပြီး ကိုယ်ရေးအချက်အလက်တွင် ပိတ်နိုင်ပါသည်။"
+  },
+  "{n} ngày": {
+    "en": "{n} days",
+    "my-MM": "{n} ရက်"
+  },
+  "Xuất CSV": {
+    "en": "Export CSV",
+    "my-MM": "CSV ထုတ်ယူရန်"
+  },
+  "Đang tải…": {
+    "en": "Loading…",
+    "my-MM": "ဖွင့်နေသည်…"
+  },
+  "Hãy đăng nhập Mingalar Fit trước, rồi mở lại /admin.": {
+    "en": "Sign in to the CMS, then reopen /admin.",
+    "my-MM": "CMS သို့ဝင်ပြီး /admin ကို ပြန်ဖွင့်ပါ။"
+  },
+  "Tài khoản này không có quyền xem trang quản trị.": {
+    "en": "This account cannot access administration.",
+    "my-MM": "ဤအကောင့်တွင် စီမံခန့်ခွဲမှု အခွင့်အရေးမရှိပါ။"
+  },
+  "Không tải được dữ liệu ({s}).": {
+    "en": "Could not load data ({s}).",
+    "my-MM": "ဒေတာ မဖွင့်နိုင်ပါ ({s})။"
+  },
+  "Điểm cần chú ý": {
+    "en": "What needs attention",
+    "my-MM": "အာရုံစိုက်ရန်လိုသည့်အချက်များ"
+  },
+  "Chưa có điểm bất thường. Cần thêm dữ liệu để kết luận chắc chắn.": {
+    "en": "Nothing unusual yet. More data is needed for firm conclusions.",
+    "my-MM": "ထူးခြားမှု မတွေ့သေးပါ။ သေချာဆုံးဖြတ်ရန် ဒေတာထပ်လိုပါသည်။"
+  },
+  "Tổng quan": {
+    "en": "Overview",
+    "my-MM": "ခြုံငုံသုံးသပ်ချက်"
+  },
+  "Tổng người dùng": {
+    "en": "Total users",
+    "my-MM": "အသုံးပြုသူ စုစုပေါင်း"
+  },
+  "Người dùng mới ({n} ngày)": {
+    "en": "New users ({n} days)",
+    "my-MM": "အသုံးပြုသူအသစ် ({n} ရက်)"
+  },
+  "Hoạt động hôm nay": {
+    "en": "Active today",
+    "my-MM": "ယနေ့အသုံးပြုသူ"
+  },
+  "Hoạt động 7 ngày": {
+    "en": "Active in 7 days",
+    "my-MM": "7 ရက်အတွင်း အသုံးပြုသူ"
+  },
+  "Hoạt động 30 ngày (MAU)": {
+    "en": "Active in 30 days (MAU)",
+    "my-MM": "30 ရက်အတွင်း အသုံးပြုသူ (MAU)"
+  },
+  "Độ gắn bó (DAU/MAU)": {
+    "en": "Stickiness (DAU/MAU)",
+    "my-MM": "ပြန်လည်အသုံးပြုနှုန်း (DAU/MAU)"
+  },
+  "Tỉ lệ người dùng của tháng quay lại mỗi ngày. Khoảng 20% thường được xem là tốt.": {
+    "en": "Share of monthly users who return daily. Around 20% is commonly considered good.",
+    "my-MM": "လစဉ်အသုံးပြုသူများအနက် နေ့စဉ်ပြန်လာသူအချိုး။ 20% ဝန်းကျင်ကို များသောအားဖြင့် ကောင်းသည်ဟု ယူဆသည်။"
+  },
+  "Tổng người dùng theo ngày": {
+    "en": "Total users by day",
+    "my-MM": "နေ့အလိုက် စုစုပေါင်းအသုံးပြုသူ"
+  },
+  "Người dùng hoạt động mỗi ngày": {
+    "en": "Daily active users",
+    "my-MM": "နေ့စဉ်အသုံးပြုသူ"
+  },
+  "Người dùng có thích app không?": {
+    "en": "Do users like the app?",
+    "my-MM": "အသုံးပြုသူများ အက်ပ်ကို နှစ်သက်ပါသလား။"
+  },
+  "Điểm hài lòng trung bình": {
+    "en": "Average satisfaction",
+    "my-MM": "ပျမ်းမျှကျေနပ်မှု"
+  },
+  "{n} lượt đánh giá": {
+    "en": "{n} ratings",
+    "my-MM": "အဆင့်သတ်မှတ်မှု {n} ခု"
+  },
+  "Quay lại sau 7 ngày": {
+    "en": "Returned after 7 days",
+    "my-MM": "7 ရက်အကြာ ပြန်လာမှု"
+  },
+  "Số ngày hoạt động / người": {
+    "en": "Active days per user",
+    "my-MM": "တစ်ဦးလျှင် အသုံးပြုရက်"
+  },
+  "Lần mở app / người": {
+    "en": "App opens per user",
+    "my-MM": "တစ်ဦးလျှင် အက်ပ်ဖွင့်သည့်အကြိမ်"
+  },
+  "Phân bố điểm đánh giá (1 = không thích, 5 = rất thích)": {
+    "en": "Rating distribution (1 = dislike, 5 = love)",
+    "my-MM": "အမှတ်ခွဲဝေမှု (1 = မနှစ်သက်၊ 5 = အလွန်နှစ်သက်)"
+  },
+  "Phần người dùng thích nhất": {
+    "en": "Users' favorite part",
+    "my-MM": "အသုံးပြုသူများ အနှစ်သက်ဆုံးအပိုင်း"
+  },
+  "Chưa có đánh giá. Câu hỏi hiện sau buổi tập thứ 2 của mỗi người.": {
+    "en": "No ratings yet. The question appears after the second workout.",
+    "my-MM": "အဆင့်သတ်မှတ်မှု မရှိသေးပါ။ ဒုတိယအကြိမ် လေ့ကျင့်ပြီးလျှင် မေးခွန်းပေါ်မည်။"
+  },
+  "Giữ chân theo tuần đăng ký": {
+    "en": "Retention by signup week",
+    "my-MM": "စာရင်းသွင်းအပတ်အလိုက် ပြန်လာနှုန်း"
+  },
+  "% người trong nhóm còn quay lại ở tuần 1–4 sau khi đăng ký.": {
+    "en": "Share of each cohort returning in weeks 1–4 after signup.",
+    "my-MM": "စာရင်းသွင်းပြီး အပတ် 1–4 အတွင်း ပြန်လာသောအုပ်စု၏ အချိုး။"
+  },
+  "Tuần đăng ký": {
+    "en": "Signup week",
+    "my-MM": "စာရင်းသွင်းသည့်အပတ်"
+  },
+  "Số người": {
+    "en": "People",
+    "my-MM": "လူဦးရေ"
+  },
+  "Thời gian dùng ở mỗi màn hình": {
+    "en": "Time spent on each screen",
+    "my-MM": "မျက်နှာပြင်တစ်ခုစီတွင် သုံးစွဲချိန်"
+  },
+  "Tổng thời gian người dùng ở lại từng màn hình. Phần dùng lâu thường là phần có giá trị nhất.": {
+    "en": "Total time on each screen. Longer visits can indicate greater value.",
+    "my-MM": "မျက်နှာပြင်တစ်ခုစီတွင် စုစုပေါင်းသုံးစွဲချိန်။ ကြာကြာသုံးသည့်အပိုင်းသည် ပိုအသုံးဝင်နိုင်ပါသည်။"
+  },
+  "Phút / ngày hoạt động": {
+    "en": "Minutes per active day",
+    "my-MM": "အသုံးပြုရက်တစ်ရက်လျှင် မိနစ်"
+  },
+  "Màn hình": {
+    "en": "Screen",
+    "my-MM": "မျက်နှာပြင်"
+  },
+  "Phút": {
+    "en": "Minutes",
+    "my-MM": "မိနစ်"
+  },
+  "Tỉ lệ": {
+    "en": "Share",
+    "my-MM": "အချိုး"
+  },
+  "TB mỗi lần": {
+    "en": "Average visit",
+    "my-MM": "တစ်ကြိမ်ပျမ်းမျှ"
+  },
+  "Người dùng": {
+    "en": "Users",
+    "my-MM": "အသုံးပြုသူများ"
+  },
+  "Lượt": {
+    "en": "Times",
+    "my-MM": "အကြိမ်"
+  },
+  "Chưa có dữ liệu thời gian (ghi từ bản cập nhật này).": {
+    "en": "No timing data yet (recorded since this update).",
+    "my-MM": "သုံးစွဲချိန်ဒေတာ မရှိသေးပါ (ဤဗားရှင်းမှစ၍ မှတ်တမ်းတင်သည်)။"
+  },
+  "Tập luyện": {
+    "en": "Training",
+    "my-MM": "လေ့ကျင့်မှု"
+  },
+  "Buổi bắt đầu": {
+    "en": "Workouts started",
+    "my-MM": "စတင်သောလေ့ကျင့်မှု"
+  },
+  "Buổi hoàn thành": {
+    "en": "Workouts completed",
+    "my-MM": "ပြီးဆုံးသောလေ့ကျင့်မှု"
+  },
+  "Tỉ lệ hoàn thành": {
+    "en": "Completion rate",
+    "my-MM": "ပြီးဆုံးနှုန်း"
+  },
+  "Thời lượng TB (phút)": {
+    "en": "Average duration (minutes)",
+    "my-MM": "ပျမ်းမျှကြာချိန် (မိနစ်)"
+  },
+  "Buổi / người / tuần": {
+    "en": "Workouts per user per week",
+    "my-MM": "တစ်ဦးလျှင် တစ်ပတ်လေ့ကျင့်မှု"
+  },
+  "Thời gian tới buổi đầu (giờ, trung vị)": {
+    "en": "Time to first workout (median hours)",
+    "my-MM": "ပထမလေ့ကျင့်မှုအထိချိန် (အလယ်တန်ဖိုး နာရီ)"
+  },
+  "Buổi tập hoàn thành mỗi ngày": {
+    "en": "Daily completed workouts",
+    "my-MM": "နေ့စဉ်ပြီးဆုံးသောလေ့ကျင့်မှု"
+  },
+  "Chế độ tập": {
+    "en": "Training mode",
+    "my-MM": "လေ့ကျင့်မှုပုံစံ"
+  },
+  "Cảm nhận độ khó sau buổi tập": {
+    "en": "Difficulty feedback after workouts",
+    "my-MM": "လေ့ကျင့်ပြီးနောက် ခက်ခဲမှုတုံ့ပြန်ချက်"
+  },
+  "Báo đau: {a} / {b} phản hồi": {
+    "en": "Pain reports: {a} / {b} responses",
+    "my-MM": "နာကျင်မှုတင်ပြချက်: {a} / တုံ့ပြန်ချက် {b}"
+  },
+  "Bài được tập nhiều nhất": {
+    "en": "Most performed exercises",
+    "my-MM": "အများဆုံးလုပ်သော လေ့ကျင့်ခန်း"
+  },
+  "Bài hay bị bỏ qua": {
+    "en": "Most skipped exercises",
+    "my-MM": "အများဆုံးကျော်သော လေ့ကျင့်ခန်း"
+  },
+  "Bài hay bị thay thế": {
+    "en": "Most replaced exercises",
+    "my-MM": "အများဆုံးအစားထိုးသော လေ့ကျင့်ခန်း"
+  },
+  "Bài tập": {
+    "en": "Exercise",
+    "my-MM": "လေ့ကျင့်ခန်း"
+  },
+  "Chưa có dữ liệu.": {
+    "en": "No data yet.",
+    "my-MM": "ဒေတာ မရှိသေးပါ။"
+  },
+  "Mức độ dùng từng tính năng": {
+    "en": "Feature adoption",
+    "my-MM": "လုပ်ဆောင်ချက် အသုံးပြုနှုန်း"
+  },
+  "% người dùng hoạt động đã dùng tính năng ít nhất 1 lần. Dưới khoảng 5% là dấu hiệu tính năng chưa đúng nhu cầu hoặc khó tìm.": {
+    "en": "Share of active users who used a feature at least once. Below about 5% may indicate low relevance or discoverability.",
+    "my-MM": "အနည်းဆုံးတစ်ကြိမ် သုံးဖူးသောအသုံးပြုသူအချိုး။ 5% အောက်ဆိုလျှင် မလိုအပ်ခြင်း သို့မဟုတ် ရှာရခက်ခြင်း ဖြစ်နိုင်သည်။"
+  },
+  "Tất cả hành động": {
+    "en": "All events",
+    "my-MM": "လုပ်ဆောင်မှုအားလုံး"
+  },
+  "Phễu kích hoạt": {
+    "en": "Activation funnel",
+    "my-MM": "စတင်အသုံးပြုမှု အဆင့်များ"
+  },
+  "Người đăng ký trong {n} ngày qua.": {
+    "en": "Users who signed up in the last {n} days.",
+    "my-MM": "လွန်ခဲ့သော {n} ရက်အတွင်း စာရင်းသွင်းသူများ။"
+  },
+  "Quay lại sau N ngày": {
+    "en": "Returned after N days",
+    "my-MM": "N ရက်အကြာ ပြန်လာမှု"
+  },
+  "Thói quen và thông báo": {
+    "en": "Habits and notifications",
+    "my-MM": "အလေ့အထနှင့် အသိပေးချက်များ"
+  },
+  "Thông báo đã gửi {a}, đã đọc {b}": {
+    "en": "Notifications sent {a}, read {b}",
+    "my-MM": "အသိပေးချက် ပို့ပြီး {a}၊ ဖတ်ပြီး {b}"
+  },
+  "Huy hiệu đạt được": {
+    "en": "Badges earned",
+    "my-MM": "ရရှိသောတံဆိပ်များ"
+  },
+  "Thiết bị và ngôn ngữ": {
+    "en": "Devices and languages",
+    "my-MM": "စက်နှင့် ဘာသာစကားများ"
+  },
+  "Danh sách người dùng": {
+    "en": "User list",
+    "my-MM": "အသုံးပြုသူစာရင်း"
+  },
+  "Email đã che bớt; không có tên hay nội dung riêng tư.": {
+    "en": "Masked email; no names or private content.",
+    "my-MM": "အီးမေးလ် တစ်စိတ်တစ်ပိုင်းဖုံးထားပြီး အမည်နှင့် ကိုယ်ပိုင်အကြောင်းအရာ မပါပါ။"
+  },
+  "Đăng ký": {
+    "en": "Joined",
+    "my-MM": "စာရင်းသွင်းချိန်"
+  },
+  "Hoạt động cuối": {
+    "en": "Last activity",
+    "my-MM": "နောက်ဆုံးအသုံးပြုမှု"
+  },
+  "Ngày HĐ": {
+    "en": "Active days",
+    "my-MM": "အသုံးပြုရက်"
+  },
+  "Điểm": {
+    "en": "Rating",
+    "my-MM": "အမှတ်"
+  },
+  "Ngôn ngữ": {
+    "en": "Language",
+    "my-MM": "ဘာသာစကား"
+  },
+  "Thiết bị": {
+    "en": "Device",
+    "my-MM": "စက်"
+  },
+  "Điểm hài lòng trung bình chỉ {v}/5. Xem phần \"thích nhất\" và các bài bị bỏ qua để tìm nguyên nhân.": {
+    "en": "Average satisfaction is only {v}/5. Review favorite features and skipped exercises.",
+    "my-MM": "ပျမ်းမျှကျေနပ်မှု {v}/5 သာရှိသည်။ နှစ်သက်သည့်အပိုင်းနှင့် ကျော်ထားသောလေ့ကျင့်ခန်းများကို စစ်ဆေးပါ။"
+  },
+  "Chỉ {v}% buổi tập được hoàn thành. Có thể buổi quá dài hoặc quá khó.": {
+    "en": "Only {v}% of workouts are completed. Sessions may be too long or difficult.",
+    "my-MM": "လေ့ကျင့်မှု {v}% သာပြီးဆုံးသည်။ ကြာလွန်းခြင်း သို့မဟုတ် ခက်လွန်းခြင်း ဖြစ်နိုင်သည်။"
+  },
+  "\"{f}\" chỉ {v}% người dùng sử dụng — cân nhắc làm nổi bật hơn hoặc xem lại.": {
+    "en": "Only {v}% use \"{f}\" — consider improving visibility or reviewing it.",
+    "my-MM": "\"{f}\" ကို {v}% သာသုံးသည် — ပိုမြင်သာစေရန် သို့မဟုတ် ပြန်စစ်ရန် စဉ်းစားပါ။"
+  },
+  "\"{e}\" bị bỏ qua {v} lần — xem lại hướng dẫn hoặc thay bài dễ hơn.": {
+    "en": "\"{e}\" was skipped {v} times — review guidance or offer an easier exercise.",
+    "my-MM": "\"{e}\" ကို {v} ကြိမ်ကျော်ထားသည် — လမ်းညွှန်ချက်စစ်ပါ သို့မဟုတ် ပိုလွယ်သောလေ့ကျင့်ခန်းပေးပါ။"
+  },
+  "{v}% phản hồi sau tập có báo đau — rà soát độ khó và hướng dẫn an toàn.": {
+    "en": "{v}% reported pain — review difficulty and safety guidance.",
+    "my-MM": "{v}% က နာကျင်မှုတင်ပြသည် — ခက်ခဲမှုနှင့် ဘေးကင်းရေးလမ်းညွှန်ချက် စစ်ဆေးပါ။"
+  },
+  "Chỉ {v}% người dùng quay lại sau 7 ngày — cần nhắc nhở và lý do quay lại.": {
+    "en": "Only {v}% returned after 7 days — review reminders and reasons to return.",
+    "my-MM": "7 ရက်အကြာ {v}% သာပြန်လာသည် — သတိပေးချက်နှင့် ပြန်လာရန်အကြောင်းရင်းများ စစ်ဆေးပါ။"
+  },
+  "Người dùng ở lâu nhất tại \"{s}\" ({v}% thời gian).": {
+    "en": "Users spend the most time on \"{s}\" ({v}% of time).",
+    "my-MM": "အသုံးပြုသူများသည် \"{s}\" တွင် အချိန်အများဆုံးသုံးသည် ({v}%)။"
+  },
+  "Mở app": {
+    "en": "Open app",
+    "my-MM": "အက်ပ်ဖွင့်ရန်"
+  },
+  "Xem màn hình": {
+    "en": "Screen view",
+    "my-MM": "မျက်နှာပြင်ကြည့်မှု"
+  },
+  "Thời gian màn hình": {
+    "en": "Screen time",
+    "my-MM": "မျက်နှာပြင်သုံးချိန်"
+  },
+  "Đánh giá app": {
+    "en": "Rate app",
+    "my-MM": "အက်ပ်ကို အမှတ်ပေးမှု"
+  },
+  "Bắt đầu buổi tập": {
+    "en": "Start workout",
+    "my-MM": "လေ့ကျင့်မှုစတင်ရန်"
+  },
+  "Hoàn thành buổi tập": {
+    "en": "Complete workout",
+    "my-MM": "လေ့ကျင့်မှုပြီးဆုံးမှု"
+  },
+  "Hỏi AI coach": {
+    "en": "Ask AI coach",
+    "my-MM": "AI coach ကိုမေးရန်"
+  },
+  "Ghi bữa ăn": {
+    "en": "Log meal",
+    "my-MM": "အစားအစာမှတ်ရန်"
+  },
+  "AI đọc bữa ăn": {
+    "en": "AI meal recognition",
+    "my-MM": "AI အစားအစာဖတ်မှု"
+  },
+  "Check-in thể trạng": {
+    "en": "Readiness check-in",
+    "my-MM": "အဆင်သင့်ဖြစ်မှု စစ်ဆေးချက်"
+  },
+  "Ghi cân nặng": {
+    "en": "Log weight",
+    "my-MM": "ကိုယ်အလေးချိန်မှတ်ရန်"
+  },
+  "Lưu thông tin cơ thể": {
+    "en": "Save body details",
+    "my-MM": "ခန္ဓာကိုယ်အချက်အလက်သိမ်းရန်"
+  },
+  "Mở bài tập": {
+    "en": "Open exercise",
+    "my-MM": "လေ့ကျင့်ခန်းဖွင့်ရန်"
+  },
+  "Nghe giọng đọc": {
+    "en": "Play voice guidance",
+    "my-MM": "အသံလမ်းညွှန်ဖွင့်ရန်"
+  },
+  "Báo cáo tuần AI": {
+    "en": "AI weekly report",
+    "my-MM": "AI အပတ်စဉ်အစီရင်ခံစာ"
+  },
+  "Phản hồi sau tập": {
+    "en": "Post-workout feedback",
+    "my-MM": "လေ့ကျင့်ပြီးတုံ့ပြန်ချက်"
+  },
+  "Bỏ qua / thay / tạm dừng": {
+    "en": "Skip / replace / pause",
+    "my-MM": "ကျော် / အစားထိုး / ခဏရပ်"
+  },
+  "Lưu hồ sơ": {
+    "en": "Save profile",
+    "my-MM": "ကိုယ်ရေးအချက်အလက်သိမ်းရန်"
+  },
+  "Lưu ngôn ngữ": {
+    "en": "Save language",
+    "my-MM": "ဘာသာစကားသိမ်းရန်"
+  },
+  "Đổi ngôn ngữ": {
+    "en": "Change language",
+    "my-MM": "ဘာသာစကားပြောင်းရန်"
+  },
+  "Đổi giao diện": {
+    "en": "Change theme",
+    "my-MM": "အပြင်အဆင်ပြောင်းရန်"
+  },
+  "Chia sẻ buổi tập": {
+    "en": "Share workout",
+    "my-MM": "လေ့ကျင့်မှုမျှဝေရန်"
+  },
+  "Thêm ảnh tiến bộ": {
+    "en": "Add progress photo",
+    "my-MM": "တိုးတက်မှုဓာတ်ပုံထည့်ရန်"
+  },
+  "Tạo kế hoạch": {
+    "en": "Create plan",
+    "my-MM": "အစီအစဉ်ဖန်တီးရန်"
+  },
+  "Duyệt kế hoạch AI": {
+    "en": "Approve AI plan",
+    "my-MM": "AI အစီအစဉ် အတည်ပြုရန်"
+  },
+  "Lưu ghi nhớ coach": {
+    "en": "Save coach memory",
+    "my-MM": "coach မှတ်ဉာဏ်သိမ်းရန်"
+  },
+  "AI đọc set": {
+    "en": "AI set parsing",
+    "my-MM": "AI set ဖတ်မှု"
+  },
+  "Yêu thích bài tập": {
+    "en": "Favorite exercise",
+    "my-MM": "လေ့ကျင့်ခန်းကို အကြိုက်ဆုံးထားရန်"
+  },
+  "Trang chủ": {
+    "en": "Home",
+    "my-MM": "ပင်မစာမျက်နှာ"
+  },
+  "Thư viện bài tập": {
+    "en": "Exercise library",
+    "my-MM": "လေ့ကျင့်ခန်းစာကြည့်တိုက်"
+  },
+  "Tiến bộ": {
+    "en": "Progress",
+    "my-MM": "တိုးတက်မှု"
+  },
+  "Hồ sơ": {
+    "en": "Profile",
+    "my-MM": "ကိုယ်ရေးအချက်အလက်"
+  },
+  "Đang tập": {
+    "en": "Active workout",
+    "my-MM": "လက်ရှိလေ့ကျင့်မှု"
+  },
+  "Thành tích": {
+    "en": "Achievements",
+    "my-MM": "အောင်မြင်မှုများ"
+  },
+  "Hộp thư": {
+    "en": "Inbox",
+    "my-MM": "စာဝင်ပုံး"
+  },
+  "Nguồn tham khảo": {
+    "en": "References",
+    "my-MM": "ကိုးကားချက်များ"
+  },
+  "Kế hoạch": {
+    "en": "Plan",
+    "my-MM": "အစီအစဉ်"
+  },
+  "Theo kế hoạch": {
+    "en": "Follow plan",
+    "my-MM": "အစီအစဉ်အတိုင်း လေ့ကျင့်ရန်"
+  },
+  "Hoàn thành hồ sơ": {
+    "en": "Complete profile",
+    "my-MM": "ကိုယ်ရေးအချက်အလက် ဖြည့်စွက်ရန်"
+  },
+  "Bắt đầu tập": {
+    "en": "Start training",
+    "my-MM": "လေ့ကျင့်ရန်"
+  },
+  "Hoàn thành 1 buổi": {
+    "en": "Complete 1 workout",
+    "my-MM": "လေ့ကျင့်မှု 1 ကြိမ်ပြီးရန်"
+  },
+  "Hoàn thành 3 buổi": {
+    "en": "Complete 3 workouts",
+    "my-MM": "လေ့ကျင့်မှု 3 ကြိမ်ပြီးရန်"
+  },
+  "Giọng đọc": {
+    "en": "Voice guidance",
+    "my-MM": "အသံလမ်းညွှန်"
+  },
+  "Dinh dưỡng": {
+    "en": "Nutrition",
+    "my-MM": "အာဟာရ"
+  },
+  "Giao diện": {
+    "en": "Appearance",
+    "my-MM": "အပြင်အဆင်"
+  },
+  "Quá dễ": {
+    "en": "Too easy",
+    "my-MM": "အလွန်လွယ်သည်"
+  },
+  "Dễ": {
+    "en": "Easy",
+    "my-MM": "လွယ်သည်"
+  },
+  "Vừa sức": {
+    "en": "Moderate",
+    "my-MM": "သင့်တော်သည်"
+  },
+  "Khó": {
+    "en": "Hard",
+    "my-MM": "ခက်သည်"
+  },
+  "Quá khó": {
+    "en": "Too hard",
+    "my-MM": "အလွန်ခက်သည်"
+  },
+  "Điện thoại": {
+    "en": "Mobile",
+    "my-MM": "ဖုန်း"
+  },
+  "Máy tính": {
+    "en": "Desktop",
+    "my-MM": "ကွန်ပျူတာ"
+  },
+  "Tiếng Anh": {
+    "en": "English",
+    "my-MM": "အင်္ဂလိပ်"
+  },
+  "Tiếng Việt": {
+    "en": "Vietnamese",
+    "my-MM": "ဗီယက်နမ်"
+  },
+  "s": {
+    "en": "s",
+    "my-MM": "စက္ကန့်"
+  },
+  "Chưa có địa chỉ API hoặc API key.": {
+    "en": "API URL or key is missing.",
+    "my-MM": "API လိပ်စာ သို့မဟုတ် key မရှိပါ။"
+  },
+  "API key bị từ chối.": {
+    "en": "API key was rejected.",
+    "my-MM": "API key ကို ငြင်းပယ်ထားသည်။"
+  },
+  "Cổng AI trả lỗi.": {
+    "en": "AI gateway error.",
+    "my-MM": "AI gateway အမှားဖြစ်သည်။"
+  },
+  "Quá thời gian chờ (10 giây).": {
+    "en": "Request timed out (10 seconds).",
+    "my-MM": "စောင့်ဆိုင်းချိန်ကျော်သွားသည် (10 စက္ကန့်)။"
+  },
+  "Không kết nối được tới địa chỉ API.": {
+    "en": "Cannot connect to the API URL.",
+    "my-MM": "API လိပ်စာသို့ မချိတ်ဆက်နိုင်ပါ။"
+  },
+  "Dữ liệu chưa hợp lệ: địa chỉ API phải là https://…, tên model không có dấu cách.": {
+    "en": "Use an HTTPS API URL and a model name without spaces.",
+    "my-MM": "HTTPS API လိပ်စာနှင့် နေရာလွတ်မပါသော model အမည်ကို သုံးပါ။"
+  },
+  "Máy chủ thiếu khóa mã hoá, chưa lưu được API key.": {
+    "en": "Server encryption key is missing; the API key cannot be saved.",
+    "my-MM": "ဆာဗာ encryption key မရှိ၍ API key ကို မသိမ်းနိုင်ပါ။"
+  },
+  "Không tải được cài đặt AI.": {
+    "en": "Could not load AI settings.",
+    "my-MM": "AI သတ်မှတ်ချက်များ မဖွင့်နိုင်ပါ။"
+  },
+  "Không lưu được. Thử lại.": {
+    "en": "Could not save. Try again.",
+    "my-MM": "မသိမ်းနိုင်ပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Đã lưu. Áp dụng cho lượt AI tiếp theo (tối đa 15 giây).": {
+    "en": "Saved. Applies to the next AI request (within 15 seconds).",
+    "my-MM": "သိမ်းပြီးပါပြီ။ နောက် AI တောင်းဆိုမှုတွင် သက်ရောက်မည် (15 စက္ကန့်အတွင်း)။"
+  },
+  "Kết nối được ({0} model).{1}{2}": {
+    "en": "Connected ({0} models).{1}{2}",
+    "my-MM": "ချိတ်ဆက်ပြီး ({0} models)။{1}{2}"
+  },
+  " Không thấy model chính trong danh sách, hãy kiểm tra tên.": {
+    "en": " Main model not listed; check its name.",
+    "my-MM": " အဓိက model မတွေ့ပါ။ အမည်စစ်ဆေးပါ။"
+  },
+  " Có model chính.": {
+    "en": " Main model found.",
+    "my-MM": " အဓိက model တွေ့ပါပြီ။"
+  },
+  " Không thấy model xem ảnh.": {
+    "en": " Vision model not listed.",
+    "my-MM": " ပုံကြည့် model မတွေ့ပါ။"
+  },
+  "Lỗi {0}": {
+    "en": "Error {0}",
+    "my-MM": "အမှား {0}"
+  },
+  "Không kiểm tra được.": {
+    "en": "Could not test the connection.",
+    "my-MM": "ချိတ်ဆက်မှု မစမ်းသပ်နိုင်ပါ။"
+  },
+  "Hệ thống": {
+    "en": "System",
+    "my-MM": "စနစ်"
+  },
+  "AI": {
+    "en": "AI",
+    "my-MM": "AI"
+  },
+  "Cổng AI (chuẩn OpenAI-compatible), model và prompt. Ô để trống thì dùng cấu hình trên máy chủ. API key được mã hoá và không bao giờ hiện lại.": {
+    "en": "OpenAI-compatible gateway, models and prompts. Blank fields use server settings. API keys are encrypted and never shown again.",
+    "my-MM": "OpenAI-compatible gateway၊ model နှင့် prompt များ။ ချန်ထားသောကွက်များသည် ဆာဗာသတ်မှတ်ချက်ကို သုံးမည်။ API key ကို ကုဒ်ဝှက်သိမ်းပြီး ပြန်မပြပါ။"
+  },
+  "AI đang bật": {
+    "en": "AI is ready",
+    "my-MM": "AI အဆင်သင့်ဖြစ်သည်"
+  },
+  "AI chưa sẵn sàng": {
+    "en": "AI is unavailable",
+    "my-MM": "AI မရနိုင်သေးပါ"
+  },
+  "Chưa có địa chỉ API": {
+    "en": "No API URL",
+    "my-MM": "API လိပ်စာမရှိပါ"
+  },
+  "· model": {
+    "en": "· model",
+    "my-MM": "· model"
+  },
+  " · ảnh {0}": {
+    "en": " · vision {0}",
+    "my-MM": " · ပုံကြည့် {0}"
+  },
+  "· key": {
+    "en": "· key",
+    "my-MM": "· key"
+  },
+  "từ CMS": {
+    "en": "from CMS",
+    "my-MM": "CMS မှ"
+  },
+  "từ máy chủ": {
+    "en": "from server",
+    "my-MM": "ဆာဗာမှ"
+  },
+  "chưa có": {
+    "en": "not set",
+    "my-MM": "မသတ်မှတ်ရသေးပါ"
+  },
+  " · sửa lúc {0}": {
+    "en": " · updated {0}",
+    "my-MM": " · ပြင်ဆင်ချိန် {0}"
+  },
+  "Kết nối": {
+    "en": "Connection",
+    "my-MM": "ချိတ်ဆက်မှု"
+  },
+  "Địa chỉ API": {
+    "en": "API URL",
+    "my-MM": "API လိပ်စာ"
+  },
+  "Trống = dùng địa chỉ của máy chủ ({0}).": {
+    "en": "Blank = use server URL ({0}).",
+    "my-MM": "အလွတ် = ဆာဗာလိပ်စာ သုံးမည် ({0})။"
+  },
+  "Model chính (coach, kế hoạch)": {
+    "en": "Main model (coach, plans)",
+    "my-MM": "အဓိက model (coach၊ အစီအစဉ်)"
+  },
+  "Trống = {0}": {
+    "en": "Blank = {0}",
+    "my-MM": "အလွတ် = {0}"
+  },
+  "Tên model của cổng AI": {
+    "en": "Gateway model name",
+    "my-MM": "gateway model အမည်"
+  },
+  "Model xem ảnh (chụp bữa ăn)": {
+    "en": "Vision model (meal photos)",
+    "my-MM": "ပုံကြည့် model (အစားအစာဓာတ်ပုံ)"
+  },
+  "Trống = dùng model chính": {
+    "en": "Blank = use main model",
+    "my-MM": "အလွတ် = အဓိက model သုံးမည်"
+  },
+  "API key": {
+    "en": "API key",
+    "my-MM": "API key"
+  },
+  "Đã lưu {0} — nhập để thay": {
+    "en": "Saved {0} — enter to replace",
+    "my-MM": "သိမ်းပြီး {0} — အစားထိုးရန် ထည့်ပါ"
+  },
+  "Dán API key": {
+    "en": "Paste API key",
+    "my-MM": "API key ကူးထည့်ပါ"
+  },
+  "Key đã lưu không giải mã được (khoá máy chủ đã đổi): hãy nhập lại.": {
+    "en": "Saved key cannot be decrypted after a server key change. Enter it again.",
+    "my-MM": "ဆာဗာ key ပြောင်းပြီးနောက် သိမ်းထားသော key မဖော်နိုင်ပါ။ ပြန်ထည့်ပါ။"
+  },
+  "Để trống để giữ key đang lưu.": {
+    "en": "Leave blank to keep the saved key.",
+    "my-MM": "သိမ်းထားသော key ထားလိုလျှင် ချန်ထားပါ။"
+  },
+  "Trống = dùng key của máy chủ (chỉ với địa chỉ API của máy chủ).": {
+    "en": "Blank = server key (only with the server API URL).",
+    "my-MM": "အလွတ် = ဆာဗာ key (ဆာဗာ API လိပ်စာအတွက်သာ)။"
+  },
+  "Chưa có key.": {
+    "en": "No key yet.",
+    "my-MM": "key မရှိသေးပါ။"
+  },
+  "Xoá key đã lưu trong CMS": {
+    "en": "Delete key saved in CMS",
+    "my-MM": "CMS တွင်သိမ်းသော key ဖျက်ရန်"
+  },
+  "Prompt coach": {
+    "en": "Coach prompt",
+    "my-MM": "Coach prompt"
+  },
+  "Vai trò, chủ đề được trả lời, cách dùng dữ liệu và phong cách. Luôn được thêm tự động (không sửa được): trả lời đúng ngôn ngữ, an toàn sức khoẻ, bảo mật.": {
+    "en": "Role, supported topics, data use and style. Language, health safety and privacy rules are always added automatically.",
+    "my-MM": "အခန်းကဏ္ဍ၊ ဖြေဆိုနိုင်သောအကြောင်းအရာ၊ ဒေတာအသုံးပြုမှုနှင့် ပုံစံ။ ဘာသာစကား၊ ကျန်းမာရေးလုံခြုံမှုနှင့် ကိုယ်ရေးလုံခြုံမှု စည်းမျဉ်းများကို အလိုအလျောက်ထည့်မည်။"
+  },
+  "Về mặc định": {
+    "en": "Reset to default",
+    "my-MM": "မူလသတ်မှတ်ချက်သို့ ပြန်ထားရန်"
+  },
+  "Prompt tạo kế hoạch tập": {
+    "en": "Workout plan prompt",
+    "my-MM": "လေ့ကျင့်မှုအစီအစဉ် prompt"
+  },
+  "Hướng dẫn chuyên môn cho kế hoạch tuần (gói có “AI plan”). Luôn được thêm tự động: số tuần, định dạng JSON bắt buộc; kế hoạch vẫn qua bộ kiểm tra an toàn (bài tập có thật, đúng nơi tập, tránh vùng đau).": {
+    "en": "Weekly plan guidance for AI plan packages. Week number and JSON rules are added automatically; exercises, location and pain restrictions remain validated.",
+    "my-MM": "AI plan ပက်ကေ့ချ်အတွက် အပတ်စဉ်လမ်းညွှန်ချက်။ အပတ်နှင့် JSON စည်းမျဉ်းများ အလိုအလျောက်ထည့်ပြီး လေ့ကျင့်ခန်း၊ နေရာနှင့် နာကျင်မှုကန့်သတ်ချက်များကို စစ်ဆေးဆဲဖြစ်သည်။"
+  },
+  "Prompt tạo kế hoạch": {
+    "en": "Plan prompt",
+    "my-MM": "အစီအစဉ် prompt"
+  },
+  "Lưu": {
+    "en": "Save",
+    "my-MM": "သိမ်းရန်"
+  },
+  "Kiểm tra kết nối": {
+    "en": "Test connection",
+    "my-MM": "ချိတ်ဆက်မှုစမ်းသပ်ရန်"
+  },
+  "Kiểm tra kết nối chỉ đọc danh sách model, không gọi model nên không tốn phí. Hãy bấm “Lưu” trước khi kiểm tra.": {
+    "en": "This test only reads the model list; it makes no paid model calls. Save before testing.",
+    "my-MM": "ဤစမ်းသပ်မှုသည် model စာရင်းကိုသာ ဖတ်ပြီး ငွေကုန်သော model ခေါ်ဆိုမှု မလုပ်ပါ။ မစမ်းမီ သိမ်းပါ။"
+  },
+  "Cập nhật plan tuần bằng AI": {
+    "en": "AI weekly plan updates",
+    "my-MM": "AI အပတ်စဉ်အစီအစဉ် ပြင်ဆင်မှု"
+  },
+  "AI đánh giá tiến độ tuần": {
+    "en": "AI weekly progress review",
+    "my-MM": "AI အပတ်စဉ်တိုးတက်မှု သုံးသပ်ချက်"
+  },
+  "Tất cả nhóm \"Bài tập dành cho bạn\" (không có: chỉ Toàn thân)": {
+    "en": "All workout groups (otherwise full body only)",
+    "my-MM": "လေ့ကျင့်မှုအုပ်စုအားလုံး (မရှိလျှင် တစ်ကိုယ်လုံးသာ)"
+  },
+  "Đổi bài, mức Nhẹ / Nặng (không có: chỉ mức Vừa)": {
+    "en": "Exercise swaps and light/hard levels (otherwise moderate only)",
+    "my-MM": "လေ့ကျင့်ခန်းအစားထိုးနှင့် ပေါ့/ခက် အဆင့်များ (မရှိလျှင် သင့်တော်အဆင့်သာ)"
+  },
+  "Biểu đồ tiến độ chi tiết": {
+    "en": "Detailed progress charts",
+    "my-MM": "တိုးတက်မှု အသေးစိတ်ဇယားများ"
+  },
+  "Tự tạo buổi tập": {
+    "en": "Custom workouts",
+    "my-MM": "ကိုယ်ပိုင်လေ့ကျင့်မှုဖန်တီးခြင်း"
+  },
+  "AI đọc ảnh món ăn và ghi món bằng chữ": {
+    "en": "AI meal photos and text food logging",
+    "my-MM": "AI အစားအစာပုံဖတ်နှင့် စာဖြင့်မှတ်တမ်းတင်ခြင်း"
+  },
+  "Kho bài tập đầy đủ (bài Premium)": {
+    "en": "Full exercise library (Premium exercises)",
+    "my-MM": "လေ့ကျင့်ခန်းစာကြည့်တိုက် အပြည့် (Premium)"
+  },
+  "Mỗi câu trả lời của AI Coach": {
+    "en": "Each AI Coach reply",
+    "my-MM": "AI Coach အဖြေတစ်ခုစီ"
+  },
+  "Mỗi lần AI cập nhật plan tuần": {
+    "en": "Each AI weekly plan update",
+    "my-MM": "AI အပတ်စဉ်အစီအစဉ် ပြင်ဆင်မှုတစ်ကြိမ်စီ"
+  },
+  "Mỗi lần AI đánh giá tiến độ tuần": {
+    "en": "Each AI weekly review",
+    "my-MM": "AI အပတ်စဉ်သုံးသပ်မှုတစ်ကြိမ်စီ"
+  },
+  "Mỗi lần AI đọc ảnh món ăn": {
+    "en": "Each AI meal photo recognition",
+    "my-MM": "AI အစားအစာပုံဖတ်မှုတစ်ကြိမ်စီ"
+  },
+  "Mỗi lần AI ghi món ăn từ chữ": {
+    "en": "Each AI food log from text",
+    "my-MM": "AI စာမှအစားအစာမှတ်မှုတစ်ကြိမ်စီ"
+  },
+  "Mỗi lần AI ghi set tập từ chữ": {
+    "en": "Each AI set log from text",
+    "my-MM": "AI စာမှ set မှတ်မှုတစ်ကြိမ်စီ"
+  },
+  "Mỗi lần AI xếp bài tập tự do (mới, không tính lần xem lại)": {
+    "en": "Each new AI free-workout selection (replays excluded)",
+    "my-MM": "AI လေ့ကျင့်မှုအသစ် စီစဉ်မှုတစ်ကြိမ်စီ (ပြန်ကြည့်မှုမပါ)"
+  },
+  "Thuê bao": {
+    "en": "Subscription",
+    "my-MM": "သက်တမ်းပက်ကေ့ချ်"
+  },
+  "Mua thêm credit": {
+    "en": "Credit top-up",
+    "my-MM": "credit ထပ်ဖြည့်"
+  },
+  "Mã gói đã tồn tại.": {
+    "en": "Package code already exists.",
+    "my-MM": "ပက်ကေ့ချ်ကုဒ် ရှိပြီးဖြစ်သည်။"
+  },
+  "Gói thuê bao cần giá và số ngày lớn hơn 0.": {
+    "en": "Subscriptions need a price and duration greater than zero.",
+    "my-MM": "သက်တမ်းပက်ကေ့ချ်၏ ဈေးနှင့်ရက်သည် သုညထက်များရမည်။"
+  },
+  "Gói mua thêm cần giá và số credit lớn hơn 0.": {
+    "en": "Top-ups need a price and credits greater than zero.",
+    "my-MM": "ထပ်ဖြည့်ပက်ကေ့ချ်၏ ဈေးနှင့် credit သည် သုညထက်များရမည်။"
+  },
+  "Không xoá được gói Miễn phí (có thể sửa).": {
+    "en": "The Free package cannot be deleted; it can be edited.",
+    "my-MM": "အခမဲ့ပက်ကေ့ချ်ကို မဖျက်နိုင်သော်လည်း ပြင်နိုင်ပါသည်။"
+  },
+  "Đang có khách dùng gói này. Hãy bỏ tick “Hiện trên ứng dụng” để ẩn, không xoá.": {
+    "en": "Customers use this package. Disable its visibility instead of deleting it.",
+    "my-MM": "ဤပက်ကေ့ချ်ကို အသုံးပြုသူရှိသည်။ မဖျက်ဘဲ ပြသမှုကို ပိတ်ပါ။"
+  },
+  "Chỉ có một gói Miễn phí đang hiện.": {
+    "en": "Only one Free package can be visible.",
+    "my-MM": "အခမဲ့ပက်ကေ့ချ် တစ်ခုသာ ပြနိုင်ပါသည်။"
+  },
+  "Phiên quản trị đã hết. Hãy đăng nhập lại.": {
+    "en": "Admin session expired. Sign in again.",
+    "my-MM": "စီမံခန့်ခွဲသူ session ကုန်ပါပြီ။ ပြန်ဝင်ပါ။"
+  },
+  "Không lưu được. Kiểm tra nội dung và thử lại.": {
+    "en": "Could not save. Check the details and try again.",
+    "my-MM": "မသိမ်းနိုင်ပါ။ အချက်အလက်စစ်ပြီး ပြန်ကြိုးစားပါ။"
+  },
+  " · plan cơ bản {0} bài/ngày": {
+    "en": " · basic plan: {0} exercises/day",
+    "my-MM": " · အခြေခံအစီအစဉ်: တစ်ရက် {0} ခန်း"
+  },
+  " · plan đầy đủ": {
+    "en": " · full plan",
+    "my-MM": " · အစီအစဉ်အပြည့်"
+  },
+  "{0} credit mỗi ngày": {
+    "en": "{0} credits per day",
+    "my-MM": "တစ်ရက် {0} credit"
+  },
+  "{0} · {1} ngày · {2} credit · {3}": {
+    "en": "{0} · {1} days · {2} credits · {3}",
+    "my-MM": "{0} · {1} ရက် · {2} credit · {3}"
+  },
+  "tự gia hạn": {
+    "en": "auto-renew",
+    "my-MM": "အလိုအလျောက်သက်တမ်းတိုး"
+  },
+  "mua một lần": {
+    "en": "one-time purchase",
+    "my-MM": "တစ်ကြိမ်ဝယ်ယူမှု"
+  },
+  "Đã lưu. Ứng dụng cập nhật khi người dùng mở lại.": {
+    "en": "Saved. The app updates when users reopen it.",
+    "my-MM": "သိမ်းပြီးပါပြီ။ အသုံးပြုသူ အက်ပ်ပြန်ဖွင့်လျှင် ပြောင်းလဲမည်။"
+  },
+  "Đã lưu gói. Giá và quyền lợi mới hiện trên ứng dụng ngay.": {
+    "en": "Package saved. New prices and benefits appear in the app immediately.",
+    "my-MM": "ပက်ကေ့ချ်သိမ်းပြီးပါပြီ။ ဈေးနှင့်အခွင့်အရေးအသစ်များ အက်ပ်တွင် ချက်ချင်းပေါ်မည်။"
+  },
+  "Thử lại": {
+    "en": "Retry",
+    "my-MM": "ပြန်ကြိုးစားရန်"
+  },
+  "Đang tải gói dịch vụ…": {
+    "en": "Loading packages…",
+    "my-MM": "ပက်ကေ့ချ်များ ဖွင့်နေသည်…"
+  },
+  "Gói miễn phí": {
+    "en": "Free package",
+    "my-MM": "အခမဲ့ပက်ကေ့ချ်"
+  },
+  "Gói thuê bao": {
+    "en": "Subscriptions",
+    "my-MM": "သက်တမ်းပက်ကေ့ချ်များ"
+  },
+  "Gói mua thêm credit": {
+    "en": "Credit top-up packages",
+    "my-MM": "credit ထပ်ဖြည့်ပက်ကေ့ချ်များ"
+  },
+  "Kinh doanh": {
+    "en": "Business",
+    "my-MM": "စီးပွားရေး"
+  },
+  "Hai lớp: quyền lợi theo gói (tính năng nào gói được dùng) và credit (chỉ cho các lượt AI tốn chi phí). Bài tập, video và giọng đọc luôn miễn phí.": {
+    "en": "Two layers: package benefits and credits for AI actions. Workouts, videos and voice guidance are free.",
+    "my-MM": "အလွှာနှစ်ခု: ပက်ကေ့ချ်အခွင့်အရေးနှင့် AI အတွက် credit။ လေ့ကျင့်မှု၊ ဗီဒီယိုနှင့် အသံလမ်းညွှန်သည် အခမဲ့ဖြစ်သည်။"
+  },
+  "Đang áp dụng gói và credit": {
+    "en": "Packages and credits are enforced",
+    "my-MM": "ပက်ကေ့ချ်နှင့် credit စည်းမျဉ်းများ သက်ရောက်နေသည်"
+  },
+  "Không có chế độ miễn phí: tính năng theo gói của từng người, mỗi lượt AI trừ credit, hết credit thì người dùng phải mua thêm.": {
+    "en": "Features follow each user's package. AI actions spend credits; an empty balance requires a top-up.",
+    "my-MM": "လုပ်ဆောင်ချက်များသည် အသုံးပြုသူ၏ပက်ကေ့ချ်အတိုင်းဖြစ်သည်။ AI သုံးလျှင် credit နုတ်ပြီး ကုန်လျှင် ထပ်ဖြည့်ရမည်။"
+  },
+  "Đang bật: người dùng bấm “Xác nhận” là gói được kích hoạt ngay, không thu tiền (ghi “demo” trong lịch sử). Tắt khi thanh toán Mytel chạy thật.": {
+    "en": "Enabled: confirmation activates the package without charging money, marked as demo in history. Disable when real Mytel billing is live.",
+    "my-MM": "ဖွင့်ထား: အတည်ပြုလျှင် ငွေမဖြတ်ဘဲ ပက်ကေ့ချ်ဖွင့်ပြီး demo ဟုမှတ်မည်။ Mytel ငွေပေးချေမှု တကယ်စတင်လျှင် ပိတ်ပါ။"
+  },
+  "Đang tắt: nút xác nhận chỉ hiện thông báo xem trước.": {
+    "en": "Disabled: confirmation only shows a preview notice.",
+    "my-MM": "ပိတ်ထား: အတည်ပြုခလုတ်သည် အကြိုကြည့်အသိပေးချက်သာ ပြမည်။"
+  },
+  "Mua thử": {
+    "en": "Demo purchase",
+    "my-MM": "စမ်းသပ်ဝယ်ယူမှု"
+  },
+  "Tính năng": {
+    "en": "Features",
+    "my-MM": "လုပ်ဆောင်ချက်များ"
+  },
+  "Bật “Giới hạn theo gói” thì chỉ gói có tick tính năng đó mới dùng được. Tắt thì mọi người đều dùng được (lượt AI vẫn trừ credit nếu có đặt). Bài tập, video và giọng đọc luôn miễn phí.": {
+    "en": "Package-restricted features require a matching package. Unrestricted features are available to everyone; configured AI credit costs still apply.",
+    "my-MM": "ပက်ကေ့ချ်ကန့်သတ်ထားလျှင် သက်ဆိုင်ရာပက်ကေ့ချ် လိုသည်။ မကန့်သတ်ထားလျှင် အားလုံးသုံးနိုင်ပြီး AI credit ကုန်ကျမှု သက်ရောက်ဆဲဖြစ်သည်။"
+  },
+  "Có trong: {0}": {
+    "en": "Included in: {0}",
+    "my-MM": "ပါဝင်သောပက်ကေ့ချ်: {0}"
+  },
+  "Chưa gói nào có: không ai dùng được": {
+    "en": "No package includes this: unavailable to everyone",
+    "my-MM": "မည်သည့်ပက်ကေ့ချ်တွင်မှ မပါ၍ မည်သူမျှ မသုံးနိုင်ပါ"
+  },
+  "Mọi người dùng được": {
+    "en": "Available to everyone",
+    "my-MM": "အားလုံးသုံးနိုင်သည်"
+  },
+  " · {0}/{1} bài đang là Premium (đánh dấu ở Kho video › Sửa thông tin bài tập)": {
+    "en": " · {0}/{1} exercises are Premium (set in Video library › Exercise details)",
+    "my-MM": " · လေ့ကျင့်ခန်း {0}/{1} ခုသည် Premium ဖြစ်သည် (ဗီဒီယိုစာကြည့်တိုက် › လေ့ကျင့်ခန်းအချက်အလက်တွင် သတ်မှတ်)"
+  },
+  "{0}: giới hạn theo gói": {
+    "en": "{0}: restrict by package",
+    "my-MM": "{0}: ပက်ကေ့ချ်အလိုက် ကန့်သတ်ရန်"
+  },
+  "Theo gói": {
+    "en": "By package",
+    "my-MM": "ပက်ကေ့ချ်အလိုက်"
+  },
+  "Mọi người": {
+    "en": "Everyone",
+    "my-MM": "အားလုံး"
+  },
+  "Credit cho mỗi lượt AI": {
+    "en": "Credits per AI action",
+    "my-MM": "AI တစ်ကြိမ်အတွက် credit"
+  },
+  "Thứ tự trừ: credit miễn phí trong ngày, rồi credit của gói, rồi credit mua thêm. Đặt 0 nếu muốn lượt đó miễn phí.": {
+    "en": "Deduction order: daily free credits, package credits, then top-up credits. Set zero for a no-cost action.",
+    "my-MM": "နုတ်မည့်အစီအစဉ်: နေ့စဉ်အခမဲ့၊ ပက်ကေ့ချ်၊ ထပ်ဖြည့် credit။ အခမဲ့လုပ်ဆောင်မှုအတွက် သုညထားပါ။"
+  },
+  "Thuộc tính năng:": {
+    "en": "Feature:",
+    "my-MM": "လုပ်ဆောင်ချက်:"
+  },
+  "{0}: số credit": {
+    "en": "{0}: credits",
+    "my-MM": "{0}: credit"
+  },
+  "Lưu số credit": {
+    "en": "Save credit costs",
+    "my-MM": "credit ကုန်ကျမှုသိမ်းရန်"
+  },
+  "Thêm gói": {
+    "en": "Add package",
+    "my-MM": "ပက်ကေ့ချ်ထည့်ရန်"
+  },
+  "Đề xuất": {
+    "en": "Recommended",
+    "my-MM": "အကြံပြု"
+  },
+  "Đang ẩn": {
+    "en": "Hidden",
+    "my-MM": "ဖျောက်ထား"
+  },
+  "Kế thừa từ gói thấp hơn": {
+    "en": "Inherited from lower tiers",
+    "my-MM": "အောက်အဆင့်များမှ ဆက်ခံထားသည်"
+  },
+  "Chỉ tính năng dành cho mọi người": {
+    "en": "Public features only",
+    "my-MM": "အားလုံးရနိုင်သော လုပ်ဆောင်ချက်များသာ"
+  },
+  "Sửa {0}": {
+    "en": "Edit {0}",
+    "my-MM": "{0} ပြင်ရန်"
+  },
+  "Xoá {0}": {
+    "en": "Delete {0}",
+    "my-MM": "{0} ဖျက်ရန်"
+  },
+  "Sửa gói · {0}": {
+    "en": "Edit package · {0}",
+    "my-MM": "ပက်ကေ့ချ်ပြင်ရန် · {0}"
+  },
+  "Thêm gói · {0}": {
+    "en": "Add package · {0}",
+    "my-MM": "ပက်ကေ့ချ်ထည့်ရန် · {0}"
+  },
+  "Tên (English)": {
+    "en": "Name (English)",
+    "my-MM": "အမည် (အင်္ဂလိပ်)"
+  },
+  "Tên (Myanmar)": {
+    "en": "Name (Myanmar)",
+    "my-MM": "အမည် (မြန်မာ)"
+  },
+  "Mô tả ngắn (English)": {
+    "en": "Short description (English)",
+    "my-MM": "အကျဉ်းဖော်ပြချက် (အင်္ဂလိပ်)"
+  },
+  "Mô tả ngắn (Myanmar)": {
+    "en": "Short description (Myanmar)",
+    "my-MM": "အကျဉ်းဖော်ပြချက် (မြန်မာ)"
+  },
+  "Mã gói (billing code)": {
+    "en": "Package billing code",
+    "my-MM": "ပက်ကေ့ချ် ငွေတောင်းခံကုဒ်"
+  },
+  "Giá": {
+    "en": "Price",
+    "my-MM": "ဈေးနှုန်း"
+  },
+  "Đơn vị tiền": {
+    "en": "Currency",
+    "my-MM": "ငွေကြေး"
+  },
+  "Số ngày sử dụng": {
+    "en": "Duration (days)",
+    "my-MM": "သက်တမ်း (ရက်)"
+  },
+  "Credit miễn phí mỗi ngày": {
+    "en": "Free credits per day",
+    "my-MM": "တစ်ရက် အခမဲ့ credit"
+  },
+  "Số credit cộng thêm": {
+    "en": "Top-up credits",
+    "my-MM": "ထပ်ဖြည့် credit"
+  },
+  "Credit cho cả thời hạn gói": {
+    "en": "Credits for the package period",
+    "my-MM": "ပက်ကေ့ချ်သက်တမ်းအတွက် credit"
+  },
+  "Số bài mỗi ngày trong plan (0 = đầy đủ)": {
+    "en": "Exercises per plan day (0 = full)",
+    "my-MM": "အစီအစဉ် တစ်ရက်လျှင်လေ့ကျင့်ခန်း (0 = အပြည့်)"
+  },
+  "Thứ tự hiển thị": {
+    "en": "Display order",
+    "my-MM": "ပြသမည့်အစီအစဉ်"
+  },
+  "Tính năng của gói": {
+    "en": "Package features",
+    "my-MM": "ပက်ကေ့ချ် လုပ်ဆောင်ချက်များ"
+  },
+  "Gói cao hơn tự có mọi tính năng của gói Miễn phí và các gói thuê bao đứng trước (theo “Thứ tự hiển thị”), chỉ cần tick phần gói này thêm. Chỉ có tác dụng với tính năng đang “Giới hạn theo gói”.": {
+    "en": "Higher tiers inherit Free and all preceding active subscriptions by display order. Select only additions. This applies to package-restricted features.",
+    "my-MM": "အထက်အဆင့်သည် ပြသမှုအစီအစဉ်အရ အခမဲ့နှင့် ရှေ့မှသက်တမ်းပက်ကေ့ချ်များကို ဆက်ခံသည်။ ထပ်တိုးအချက်ကိုသာ ရွေးပါ။ ပက်ကေ့ချ်ကန့်သတ်လုပ်ဆောင်ချက်များအတွက်သာ ဖြစ်သည်။"
+  },
+  "· kế thừa từ gói": {
+    "en": "· inherited from",
+    "my-MM": "· ဆက်ခံသည့်ပက်ကေ့ချ်"
+  },
+  "· đang mở cho mọi người": {
+    "en": "· available to everyone",
+    "my-MM": "· အားလုံးသုံးနိုင်သည်"
+  },
+  "Tự gia hạn": {
+    "en": "Auto-renew",
+    "my-MM": "အလိုအလျောက်သက်တမ်းတိုး"
+  },
+  "Gói đề xuất (chỉ một gói)": {
+    "en": "Recommended package (one only)",
+    "my-MM": "အကြံပြုပက်ကေ့ချ် (တစ်ခုသာ)"
+  },
+  "Hiện trên ứng dụng": {
+    "en": "Show in app",
+    "my-MM": "အက်ပ်တွင်ပြရန်"
+  },
+  "Đang lưu…": {
+    "en": "Saving…",
+    "my-MM": "သိမ်းနေသည်…"
+  },
+  "Lưu gói": {
+    "en": "Save package",
+    "my-MM": "ပက်ကေ့ချ်သိမ်းရန်"
+  },
+  "Xoá gói?": {
+    "en": "Delete package?",
+    "my-MM": "ပက်ကေ့ချ်ဖျက်မလား။"
+  },
+  "Gói sẽ biến mất khỏi ứng dụng. Người đang dùng gói này mất quyền lợi của gói. Muốn tạm ẩn thì bỏ tick “Hiện trên ứng dụng”.": {
+    "en": "The package will disappear from the app. To hide it temporarily, turn off Show in app. Packages in use cannot be deleted.",
+    "my-MM": "ပက်ကေ့ချ်သည် အက်ပ်မှ ပျောက်မည်။ ခဏဖျောက်လိုလျှင် အက်ပ်တွင်ပြရန်ကို ပိတ်ပါ။ အသုံးပြုနေသောပက်ကေ့ချ်ကို မဖျက်နိုင်ပါ။"
+  },
+  "Đã xoá gói.": {
+    "en": "Package deleted.",
+    "my-MM": "ပက်ကေ့ချ်ဖျက်ပြီးပါပြီ။"
+  },
+  "Xoá gói": {
+    "en": "Delete package",
+    "my-MM": "ပက်ကေ့ချ်ဖျက်ရန်"
+  },
+  "Mỗi buổi tập hoàn thành (tối đa 1 lần/ngày)": {
+    "en": "Each completed workout (max once/day)",
+    "my-MM": "ပြီးဆုံးသော လေ့ကျင့်မှုတစ်ခုစီ (တစ်ရက် တစ်ကြိမ်အများဆုံး)"
+  },
+  "Mỗi ngày đạt mục tiêu nước": {
+    "en": "Each day meeting the water goal",
+    "my-MM": "ရေသောက်ပန်းတိုင်ပြည့်သည့် တစ်ရက်စီ"
+  },
+  "Mỗi chuỗi 7 ngày tập liên tiếp": {
+    "en": "Each 7-day workout streak",
+    "my-MM": "7 ရက်ဆက် လေ့ကျင့်မှုတစ်ခုစီ"
+  },
+  "Mua gói 30 ngày trở lên trong tháng": {
+    "en": "Purchase of a 30+ day package this month",
+    "my-MM": "ဤလအတွင်း ရက် 30 နှင့်အထက် ပက်ကေ့ချ်ဝယ်ယူမှု"
+  },
+  "Đã lưu giải thưởng.": {
+    "en": "Prizes saved.",
+    "my-MM": "ဆုများ သိမ်းပြီးပါပြီ။"
+  },
+  "Giải thưởng tháng": {
+    "en": "Monthly prizes",
+    "my-MM": "လစဉ်ဆုများ"
+  },
+  "Đang bật": {
+    "en": "Enabled",
+    "my-MM": "ဖွင့်ထား"
+  },
+  "Đang tắt": {
+    "en": "Disabled",
+    "my-MM": "ပိတ်ထား"
+  },
+  "Top thuê bao trả phí nhiều XP nhất trong tháng (giờ Yangon) nhận thưởng. Bảng chỉ xếp hạng; việc trả thưởng do anh/chị duyệt và chi thủ công. Bật khi Mytel đã chốt ngân sách.": {
+    "en": "Paid subscribers with the highest monthly XP (Yangon time) rank for prizes. Approval and payment are manual. Enable after Mytel confirms the budget.",
+    "my-MM": "ရန်ကုန်အချိန်အရ လစဉ် XP အများဆုံး အခပေးအဖွဲ့ဝင်များကို အဆင့်သတ်မှတ်မည်။ ဆုအတည်ပြုနှင့် ပေးချေမှုသည် လက်ဖြင့်လုပ်ရမည်။ Mytel ဘတ်ဂျက်အတည်ပြုပြီးမှ ဖွင့်ပါ။"
+  },
+  "Giải": {
+    "en": "Prize",
+    "my-MM": "ဆု"
+  },
+  "Thêm giải": {
+    "en": "Add prize",
+    "my-MM": "ဆုထည့်ရန်"
+  },
+  "Bớt giải cuối": {
+    "en": "Remove last prize",
+    "my-MM": "နောက်ဆုံးဆုဖယ်ရန်"
+  },
+  "Tổng quỹ:": {
+    "en": "Total pool:",
+    "my-MM": "စုစုပေါင်းဆုငွေ:"
+  },
+  "mỗi tháng": {
+    "en": "per month",
+    "my-MM": "တစ်လလျှင်"
+  },
+  "XP": {
+    "en": "XP",
+    "my-MM": "XP"
+  },
+  "Lưu giải thưởng": {
+    "en": "Save prizes",
+    "my-MM": "ဆုများသိမ်းရန်"
+  },
+  "Bảng xếp hạng": {
+    "en": "Leaderboard",
+    "my-MM": "အဆင့်စာရင်း"
+  },
+  "Tháng": {
+    "en": "Month",
+    "my-MM": "လ"
+  },
+  "Chưa có thuê bao trả phí nào trong tháng này.": {
+    "en": "No paid subscribers this month.",
+    "my-MM": "ဤလတွင် အခပေးအဖွဲ့ဝင် မရှိသေးပါ။"
+  },
+  "Ngày đủ nước": {
+    "en": "Water goal days",
+    "my-MM": "ရေပန်းတိုင်ပြည့်ရက်"
+  },
+  "Chuỗi 7 ngày": {
+    "en": "7-day streaks",
+    "my-MM": "7 ရက်ဆက်လေ့ကျင့်မှု"
+  },
+  "Thưởng": {
+    "en": "Prize",
+    "my-MM": "ဆု"
+  },
+  " · gói tháng": {
+    "en": " · monthly package",
+    "my-MM": " · လစဉ်ပက်ကေ့ချ်"
+  },
+  "Nhà": {
+    "en": "Home",
+    "my-MM": "အိမ်"
+  },
+  "Phòng tập": {
+    "en": "Gym",
+    "my-MM": "အားကစားရုံ"
+  },
+  "Trọng lượng cơ thể": {
+    "en": "Bodyweight",
+    "my-MM": "ကိုယ်အလေးချိန်"
+  },
+  "Dây kháng lực": {
+    "en": "Resistance band",
+    "my-MM": "အားခံကြိုး"
+  },
+  "Tạ đơn": {
+    "en": "Dumbbell",
+    "my-MM": "Dumbbell"
+  },
+  "Tạ đòn": {
+    "en": "Barbell",
+    "my-MM": "Barbell"
+  },
+  "Ghế tập": {
+    "en": "Bench",
+    "my-MM": "လေ့ကျင့်ခုံ"
+  },
+  "Máy tập": {
+    "en": "Machine",
+    "my-MM": "စက်"
+  },
+  "Cáp kéo": {
+    "en": "Cable",
+    "my-MM": "Cable"
+  },
+  "Bản nháp": {
+    "en": "Draft",
+    "my-MM": "မူကြမ်း"
+  },
+  "Đang sử dụng": {
+    "en": "Published",
+    "my-MM": "ထုတ်ဝေပြီး"
+  },
+  "Đã ẩn": {
+    "en": "Archived",
+    "my-MM": "သိမ်းဆည်းဖျောက်ထား"
+  },
+  "Hãy xác nhận quyền sử dụng trước khi xuất bản.": {
+    "en": "Confirm usage rights before publishing.",
+    "my-MM": "မထုတ်ဝေမီ အသုံးပြုခွင့်ကို အတည်ပြုပါ။"
+  },
+  "PT này đã ngừng hoạt động. Hãy chọn kho chung hoặc PT khác.": {
+    "en": "This trainer is inactive. Choose the shared library or another trainer.",
+    "my-MM": "ဤနည်းပြ မလှုပ်ရှားတော့ပါ။ မျှဝေစာကြည့်တိုက် သို့မဟုတ် အခြားနည်းပြရွေးပါ။"
+  },
+  "Tệp tối đa 150 MB.": {
+    "en": "Maximum file size is 150 MB.",
+    "my-MM": "ဖိုင်အရွယ်အစား အများဆုံး 150 MB ဖြစ်သည်။"
+  },
+  "Hãy dùng MP4/WebM cho video hoặc JPG/PNG/WebP cho ảnh.": {
+    "en": "Use MP4/WebM video or JPG/PNG/WebP images.",
+    "my-MM": "ဗီဒီယိုအတွက် MP4/WebM၊ ပုံအတွက် JPG/PNG/WebP သုံးပါ။"
+  },
+  "Hãy chọn bài tập cho video.": {
+    "en": "Choose an exercise for the video.",
+    "my-MM": "ဗီဒီယိုအတွက် လေ့ကျင့်ခန်းရွေးပါ။"
+  },
+  "Bài tập ở nhà chỉ dùng trọng lượng cơ thể, dây kháng lực hoặc tạ đơn. Bỏ tick Nhà nếu cần thiết bị khác.": {
+    "en": "Home exercises support bodyweight, bands or dumbbells only. Clear Home if other equipment is required.",
+    "my-MM": "အိမ်လေ့ကျင့်ခန်းတွင် ကိုယ်အလေးချိန်၊ ကြိုး သို့မဟုတ် Dumbbell သာသုံးနိုင်သည်။ အခြားကိရိယာလိုလျှင် အိမ်ရွေးချယ်မှုကို ဖယ်ပါ။"
+  },
+  "Đã lưu video. Nội dung xuất bản sẽ có trong kho của ứng dụng.": {
+    "en": "Video saved. Published content is available in the app library.",
+    "my-MM": "ဗီဒီယိုသိမ်းပြီးပါပြီ။ ထုတ်ဝေထားသောအကြောင်းအရာကို အက်ပ်စာကြည့်တိုက်တွင် ရနိုင်သည်။"
+  },
+  "Tải tệp thất bại. Thử lại.": {
+    "en": "Upload failed. Try again.",
+    "my-MM": "တင်မရပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Nội dung": {
+    "en": "Content",
+    "my-MM": "အကြောင်းအရာ"
+  },
+  "Kho video": {
+    "en": "Video library",
+    "my-MM": "ဗီဒီယိုစာကြည့်တိုက်"
+  },
+  "Một kho chung cho ứng dụng và AI coach. Chỉ nội dung đã xuất bản được dùng cho bài tập mới.": {
+    "en": "One shared library for the app and AI coach. Only published content is used for new workouts.",
+    "my-MM": "အက်ပ်နှင့် AI coach အတွက် မျှဝေစာကြည့်တိုက်တစ်ခု။ လေ့ကျင့်မှုအသစ်တွင် ထုတ်ဝေထားသောအကြောင်းအရာသာ သုံးမည်။"
+  },
+  "Thêm video": {
+    "en": "Add video",
+    "my-MM": "ဗီဒီယိုထည့်ရန်"
+  },
+  "Tìm video": {
+    "en": "Search videos",
+    "my-MM": "ဗီဒီယိုရှာရန်"
+  },
+  "Tìm video hoặc bài tập": {
+    "en": "Search videos or exercises",
+    "my-MM": "ဗီဒီယို သို့မဟုတ် လေ့ကျင့်ခန်းရှာရန်"
+  },
+  "Trạng thái": {
+    "en": "Status",
+    "my-MM": "အခြေအနေ"
+  },
+  "Tất cả": {
+    "en": "All",
+    "my-MM": "အားလုံး"
+  },
+  "Đang tải kho video…": {
+    "en": "Loading video library…",
+    "my-MM": "ဗီဒီယိုစာကြည့်တိုက် ဖွင့်နေသည်…"
+  },
+  "Xem / chỉnh sửa": {
+    "en": "View / edit",
+    "my-MM": "ကြည့် / ပြင်ရန်"
+  },
+  "Chưa có video phù hợp": {
+    "en": "No matching videos",
+    "my-MM": "ကိုက်ညီသောဗီဒီယို မရှိပါ"
+  },
+  "Thêm video mới hoặc thử tìm kiếm khác.": {
+    "en": "Add a video or try another search.",
+    "my-MM": "ဗီဒီယိုထည့်ပါ သို့မဟုတ် အခြားရှာဖွေမှု စမ်းပါ။"
+  },
+  "Bỏ bộ lọc": {
+    "en": "Clear filters",
+    "my-MM": "စစ်ထုတ်မှုဖယ်ရန်"
+  },
+  "PT · thiết lập cho giai đoạn sau": {
+    "en": "Trainers · future setup",
+    "my-MM": "နည်းပြများ · နောင်အတွက်သတ်မှတ်မှု"
+  },
+  "Kho hiện tại dùng chung, không yêu cầu người tập chọn PT.": {
+    "en": "The current library is shared; users do not need to choose a trainer.",
+    "my-MM": "လက်ရှိစာကြည့်တိုက်ကို မျှဝေသုံးပြီး အသုံးပြုသူက နည်းပြရွေးရန် မလိုပါ။"
+  },
+  "Chỉnh sửa video": {
+    "en": "Edit video",
+    "my-MM": "ဗီဒီယိုပြင်ရန်"
+  },
+  "1. Chọn bài tập · 2. Thêm video · 3. Lưu nháp hoặc xuất bản": {
+    "en": "1. Choose exercise · 2. Add video · 3. Save draft or publish",
+    "my-MM": "1. လေ့ကျင့်ခန်းရွေး · 2. ဗီဒီယိုထည့် · 3. မူကြမ်းသိမ်း သို့မဟုတ် ထုတ်ဝေ"
+  },
+  "Tên video": {
+    "en": "Video title",
+    "my-MM": "ဗီဒီယိုအမည်"
+  },
+  "Chọn bài tập": {
+    "en": "Choose exercise",
+    "my-MM": "လေ့ကျင့်ခန်းရွေးရန်"
+  },
+  "Bài tập chưa có trong kho?": {
+    "en": "Exercise missing from the library?",
+    "my-MM": "လေ့ကျင့်ခန်း စာကြည့်တိုက်တွင် မရှိသေးဘူးလား။"
+  },
+  "Chưa chọn nơi tập": {
+    "en": "No training location selected",
+    "my-MM": "လေ့ကျင့်ရာနေရာ မရွေးရသေးပါ"
+  },
+  "chưa có nhóm cơ": {
+    "en": "no muscle groups yet",
+    "my-MM": "ကြွက်သားအုပ်စု မရှိသေးပါ"
+  },
+  "Sửa thông tin bài tập": {
+    "en": "Edit exercise details",
+    "my-MM": "လေ့ကျင့်ခန်းအချက်အလက် ပြင်ရန်"
+  },
+  "Đang tải lên…": {
+    "en": "Uploading…",
+    "my-MM": "တင်နေသည်…"
+  },
+  "Tải video từ máy": {
+    "en": "Upload video",
+    "my-MM": "ဗီဒီယိုတင်ရန်"
+  },
+  "MP4 / WebM · tối đa 150 MB": {
+    "en": "MP4 / WebM · max 150 MB",
+    "my-MM": "MP4 / WebM · အများဆုံး 150 MB"
+  },
+  "Hoặc đường dẫn video": {
+    "en": "Or video URL",
+    "my-MM": "သို့မဟုတ် ဗီဒီယိုလိပ်စာ"
+  },
+  "https://… hoặc /media/video/…": {
+    "en": "https://… or /media/video/…",
+    "my-MM": "https://… သို့မဟုတ် /media/video/…"
+  },
+  "Ảnh bìa và thông tin thêm": {
+    "en": "Cover image and more details",
+    "my-MM": "မျက်နှာဖုံးပုံနှင့် အခြားအချက်အလက်"
+  },
+  "Ảnh bìa": {
+    "en": "Cover image",
+    "my-MM": "မျက်နှာဖုံးပုံ"
+  },
+  "Đường dẫn ảnh (không bắt buộc)": {
+    "en": "Image URL (optional)",
+    "my-MM": "ပုံလိပ်စာ (မလိုအပ်လည်းရ)"
+  },
+  "Tải ảnh bìa": {
+    "en": "Upload cover",
+    "my-MM": "မျက်နှာဖုံးပုံတင်ရန်"
+  },
+  "PT (dành cho giai đoạn sau)": {
+    "en": "Trainer (future phase)",
+    "my-MM": "နည်းပြ (နောင်အဆင့်အတွက်)"
+  },
+  "Kho chung · chưa gắn PT": {
+    "en": "Shared library · no trainer",
+    "my-MM": "မျှဝေစာကြည့်တိုက် · နည်းပြမရှိ"
+  },
+  " (đã ẩn)": {
+    "en": " (archived)",
+    "my-MM": " (ဖျောက်ထား)"
+  },
+  "Tôi đã kiểm tra nội dung và có quyền sử dụng video này.": {
+    "en": "I reviewed the content and have permission to use this video.",
+    "my-MM": "အကြောင်းအရာကို စစ်ပြီး ဤဗီဒီယိုအသုံးပြုခွင့် ရှိပါသည်။"
+  },
+  "Nếu một bài có nhiều video xuất bản, bản vừa cập nhật sẽ được dùng. Bản nháp không thay video đang sử dụng.": {
+    "en": "If an exercise has multiple published videos, the latest update is used. Drafts do not replace the active video.",
+    "my-MM": "လေ့ကျင့်ခန်းတွင် ထုတ်ဝေဗီဒီယိုများစွာရှိလျှင် နောက်ဆုံးပြင်ထားသောဗီဒီယိုကို သုံးမည်။ မူကြမ်းသည် လက်ရှိဗီဒီယိုကို မအစားထိုးပါ။"
+  },
+  "Lưu và xuất bản": {
+    "en": "Save & publish",
+    "my-MM": "သိမ်းပြီးထုတ်ဝေရန်"
+  },
+  "Lưu video": {
+    "en": "Save video",
+    "my-MM": "ဗီဒီယိုသိမ်းရန်"
+  },
+  "Xoá vĩnh viễn video?": {
+    "en": "Permanently delete video?",
+    "my-MM": "ဗီဒီယိုကို အပြီးဖျက်မလား။"
+  },
+  "Video và tệp đã tải lên sẽ bị xoá khỏi kho, không khôi phục được. Lịch sử tập của người dùng vẫn được giữ. Muốn tạm ẩn thì chọn trạng thái “Đã ẩn” trong phần chỉnh sửa.": {
+    "en": "The video and uploaded files will be permanently deleted. Workout history stays intact. Use Archived to hide the video temporarily.",
+    "my-MM": "ဗီဒီယိုနှင့် တင်ထားသောဖိုင်များကို အပြီးဖျက်မည်။ လေ့ကျင့်မှုမှတ်တမ်း ကျန်မည်။ ခဏဖျောက်လိုလျှင် သိမ်းဆည်းဖျောက်ထား အခြေအနေရွေးပါ။"
+  },
+  "Đã xoá video.": {
+    "en": "Video deleted.",
+    "my-MM": "ဗီဒီယိုဖျက်ပြီးပါပြီ။"
+  },
+  "Tên PT": {
+    "en": "Trainer name",
+    "my-MM": "နည်းပြအမည်"
+  },
+  "Giới thiệu ngắn": {
+    "en": "Short introduction",
+    "my-MM": "အကျဉ်းမိတ်ဆက်"
+  },
+  "Lưu PT": {
+    "en": "Save trainer",
+    "my-MM": "နည်းပြသိမ်းရန်"
+  },
+  "Thêm PT": {
+    "en": "Add trainer",
+    "my-MM": "နည်းပြထည့်ရန်"
+  },
+  "Huỷ sửa": {
+    "en": "Cancel editing",
+    "my-MM": "ပြင်ဆင်မှု ပယ်ဖျက်ရန်"
+  },
+  "Đang hoạt động": {
+    "en": "Active",
+    "my-MM": "အသုံးပြုနေသည်"
+  },
+  "Sửa": {
+    "en": "Edit",
+    "my-MM": "ပြင်ရန်"
+  },
+  "Ẩn PT": {
+    "en": "Archive trainer",
+    "my-MM": "နည်းပြဖျောက်ရန်"
+  },
+  "Khôi phục": {
+    "en": "Restore",
+    "my-MM": "ပြန်ဖော်ရန်"
+  },
+  "Thêm bài tập vào kho": {
+    "en": "Add exercise to library",
+    "my-MM": "လေ့ကျင့်ခန်းကို စာကြည့်တိုက်သို့ထည့်ရန်"
+  },
+  "AI đọc tên bài, nơi tập và nhóm cơ để xếp bài vào plan và bài tập tự do. Mọi video của bài dùng chung thông tin này.": {
+    "en": "AI uses exercise names, locations and muscle groups to build plans and workouts. All videos for an exercise share these details.",
+    "my-MM": "AI သည် အမည်၊ နေရာနှင့် ကြွက်သားအုပ်စုကို သုံးပြီး အစီအစဉ်နှင့် လေ့ကျင့်မှု စီစဉ်သည်။ လေ့ကျင့်ခန်းတူ ဗီဒီယိုအားလုံး ဤအချက်အလက်ကို မျှဝေသုံးသည်။"
+  },
+  "Tên bài tập (English)": {
+    "en": "Exercise name (English)",
+    "my-MM": "လေ့ကျင့်ခန်းအမည် (အင်္ဂလိပ်)"
+  },
+  "Nơi tập (chọn một hoặc cả hai)": {
+    "en": "Training location (one or both)",
+    "my-MM": "လေ့ကျင့်ရာနေရာ (တစ်ခု သို့မဟုတ် နှစ်ခုလုံး)"
+  },
+  "Chọn ít nhất một nơi tập.": {
+    "en": "Choose at least one location.",
+    "my-MM": "အနည်းဆုံး နေရာတစ်ခုရွေးပါ။"
+  },
+  "Nhóm cơ tác động": {
+    "en": "Target muscles",
+    "my-MM": "လေ့ကျင့်သည့်ကြွက်သားများ"
+  },
+  "Nhóm cơ chính": {
+    "en": "Primary muscles",
+    "my-MM": "အဓိကကြွက်သားများ"
+  },
+  "Chọn nhóm cơ chính": {
+    "en": "Choose primary muscles",
+    "my-MM": "အဓိကကြွက်သားရွေးရန်"
+  },
+  "Nhóm cơ phụ (tối đa 5)": {
+    "en": "Secondary muscles (max 5)",
+    "my-MM": "အထောက်အကူကြွက်သားများ (အများဆုံး 5)"
+  },
+  "Chọn ít nhất một thiết bị.": {
+    "en": "Choose at least one equipment type.",
+    "my-MM": "အနည်းဆုံး ကိရိယာတစ်မျိုးရွေးပါ။"
+  },
+  "Tập từng bên (trái rồi phải)": {
+    "en": "Per-side exercise (left, then right)",
+    "my-MM": "တစ်ဖက်စီလေ့ကျင့်ခန်း (ဘယ်ပြီး ညာ)"
+  },
+  "Có nhảy / tác động mạnh (không chọn cho người đau gối, trên 65 tuổi hoặc có vấn đề sức khoẻ)": {
+    "en": "Jumping / high impact (exclude for knee pain, age over 65 or health concerns)",
+    "my-MM": "ခုန်ခြင်း / ပြင်းထန်ထိခိုက်မှု (ဒူးနာ၊ အသက် 65 ကျော်၊ ကျန်းမာရေးပြဿနာရှိလျှင် မရွေးပါနှင့်)"
+  },
+  "Là bài Cardio (vào nhóm Cardio)": {
+    "en": "Cardio exercise (Cardio group)",
+    "my-MM": "Cardio လေ့ကျင့်ခန်း (Cardio အုပ်စု)"
+  },
+  "Bài Premium: chỉ gói có “Kho bài tập đầy đủ” mới tập được (khi tính năng này đang giới hạn theo gói)": {
+    "en": "Premium exercise: requires a full-library package when that feature is package-restricted",
+    "my-MM": "Premium လေ့ကျင့်ခန်း: ပက်ကေ့ချ်ကန့်သတ်ထားလျှင် စာကြည့်တိုက်အပြည့်ပါသော ပက်ကေ့ချ် လိုသည်"
+  },
+  "Lưu bài tập": {
+    "en": "Save exercise",
+    "my-MM": "လေ့ကျင့်ခန်းသိမ်းရန်"
+  },
+  "Tạo bài tập": {
+    "en": "Create exercise",
+    "my-MM": "လေ့ကျင့်ခန်းဖန်တီးရန်"
+  },
+  "Thành công": {
+    "en": "Success",
+    "my-MM": "အောင်မြင်"
+  },
+  "Trùng (không cộng)": {
+    "en": "Duplicate (not applied)",
+    "my-MM": "ထပ်နေ (ထပ်မထည့်)"
+  },
+  "Lỗi": {
+    "en": "Error",
+    "my-MM": "အမှား"
+  },
+  "CMS cấp": {
+    "en": "CMS grant",
+    "my-MM": "CMS မှပေးမှု"
+  },
+  "Khác": {
+    "en": "Other",
+    "my-MM": "အခြား"
+  },
+  "Mua thử đang tắt": {
+    "en": "Demo purchases are disabled",
+    "my-MM": "စမ်းသပ်ဝယ်ယူမှု ပိတ်ထားသည်"
+  },
+  "Gói không tồn tại / đang ẩn": {
+    "en": "Package not found or hidden",
+    "my-MM": "ပက်ကေ့ချ် မတွေ့ သို့မဟုတ် ဖျောက်ထားသည်"
+  },
+  "Không tìm thấy tài khoản": {
+    "en": "Account not found",
+    "my-MM": "အကောင့်မတွေ့ပါ"
+  },
+  "Lỗi máy chủ": {
+    "en": "Server error",
+    "my-MM": "ဆာဗာအမှား"
+  },
+  "Dữ liệu sai": {
+    "en": "Invalid data",
+    "my-MM": "ဒေတာမမှန်ပါ"
+  },
+  "Không tải được lịch sử mua. Thử lại.": {
+    "en": "Could not load purchase history. Try again.",
+    "my-MM": "ဝယ်ယူမှုမှတ်တမ်း မဖွင့်နိုင်ပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Giao dịch này đã được thu hồi.": {
+    "en": "This transaction was already reversed.",
+    "my-MM": "ဤငွေလွှဲကို ရုပ်သိမ်းပြီးဖြစ်သည်။"
+  },
+  "Không thu hồi được. Thử lại.": {
+    "en": "Could not reverse. Try again.",
+    "my-MM": "မရုပ်သိမ်းနိုင်ပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Đã thu hồi {0} credit{1}{2}. Tiền thật phải hoàn ở phía Mytel.": {
+    "en": "Reversed {0} credits{1}{2}. Real money refunds must be handled by Mytel.",
+    "my-MM": "credit {0}{1}{2} ရုပ်သိမ်းပြီးပါပြီ။ တကယ့်ငွေပြန်အမ်းမှုကို Mytel ဘက်တွင် လုပ်ရမည်။"
+  },
+  " và {0} ngày": {
+    "en": " and {0} days",
+    "my-MM": " နှင့် {0} ရက်"
+  },
+  " (khách đã dùng bớt credit nên thu lại được ít hơn)": {
+    "en": " (less recovered because some credits were already used)",
+    "my-MM": " (credit အချို့သုံးပြီးဖြစ်၍ ပြန်ရမှုနည်းသည်)"
+  },
+  "Mỗi lần mua / cấp gói một dòng, kể cả lần lỗi. Lưu trong file nhật ký trên máy chủ, còn lại kể cả khi tài khoản bị xoá. “Thu hồi” lấy lại đúng phần credit và số ngày mà lần mua đó đã cộng (dùng khi khách bị trừ tiền 2 lần hoặc cấp nhầm).": {
+    "en": "Each purchase or grant attempt is logged, including failures, and kept after account deletion. Reversal removes the unused credits and days added by that purchase; refund real money separately through Mytel.",
+    "my-MM": "ဝယ်ယူ/ပေးမှုတိုင်းကို အမှားအပါအဝင် မှတ်ပြီး အကောင့်ဖျက်ပြီးလည်း ထားမည်။ ရုပ်သိမ်းလျှင် ထိုဝယ်ယူမှုမှ မသုံးရသေးသော credit နှင့်ရက်ကို နုတ်မည်။ တကယ့်ငွေကို Mytel မှ သီးခြားပြန်အမ်းရမည်။"
+  },
+  "Tìm": {
+    "en": "Search",
+    "my-MM": "ရှာရန်"
+  },
+  "Email, mã gói, mã giao dịch…": {
+    "en": "Email, package code, transaction ID…",
+    "my-MM": "အီးမေးလ်၊ ပက်ကေ့ချ်ကုဒ်၊ ငွေလွှဲ ID…"
+  },
+  "Mọi trạng thái": {
+    "en": "All statuses",
+    "my-MM": "အခြေအနေအားလုံး"
+  },
+  "Chưa có giao dịch nào khớp.": {
+    "en": "No matching transactions.",
+    "my-MM": "ကိုက်ညီသော ငွေလွှဲမှတ်တမ်းမရှိပါ။"
+  },
+  "Thời gian": {
+    "en": "Time",
+    "my-MM": "အချိန်"
+  },
+  "Mã": {
+    "en": "Code",
+    "my-MM": "ကုဒ်"
+  },
+  "Từ ngày": {
+    "en": "From",
+    "my-MM": "စတင်ရက်"
+  },
+  "Đến ngày": {
+    "en": "Until",
+    "my-MM": "ကုန်ဆုံးရက်"
+  },
+  "Kênh": {
+    "en": "Channel",
+    "my-MM": "လမ်းကြောင်း"
+  },
+  "Credit": {
+    "en": "Credits",
+    "my-MM": "credit"
+  },
+  "Người thao tác / ghi chú": {
+    "en": "Operator / notes",
+    "my-MM": "လုပ်ဆောင်သူ / မှတ်စု"
+  },
+  "Credit lẻ": {
+    "en": "Top-up credits",
+    "my-MM": "ထပ်ဖြည့် credit"
+  },
+  "Không hết hạn": {
+    "en": "No expiry",
+    "my-MM": "သက်တမ်းမကုန်"
+  },
+  "· đã thu hồi": {
+    "en": "· reversed",
+    "my-MM": "· ရုပ်သိမ်းပြီး"
+  },
+  "· của": {
+    "en": "· of",
+    "my-MM": "· မူရင်း"
+  },
+  "Thu hồi giao dịch": {
+    "en": "Reverse transaction",
+    "my-MM": "ငွေလွှဲရုပ်သိမ်းရန်"
+  },
+  ". Hệ thống trừ lại": {
+    "en": ". The system removes",
+    "my-MM": "။ စနစ်မှ နုတ်မည့်ပမာဏ"
+  },
+  "credit (phần khách chưa dùng)": {
+    "en": "credits (unused balance)",
+    "my-MM": "credit (မသုံးရသေးသောလက်ကျန်)"
+  },
+  " và rút ngắn hạn gói đúng số ngày lần mua này đã cộng": {
+    "en": " and shortens the package by the days added in this purchase",
+    "my-MM": " နှင့် ဤဝယ်ယူမှုမှထပ်တိုးသော ရက်အတိုင်း ပက်ကေ့ချ်သက်တမ်းလျှော့မည်"
+  },
+  ". Mỗi giao dịch chỉ thu hồi được một lần.": {
+    "en": ". Each transaction can be reversed only once.",
+    "my-MM": "။ ငွေလွှဲတစ်ခုကို တစ်ကြိမ်သာ ရုပ်သိမ်းနိုင်သည်။"
+  },
+  "Lý do (bắt buộc)": {
+    "en": "Reason (required)",
+    "my-MM": "အကြောင်းရင်း (လိုအပ်)"
+  },
+  "VD: Mytel trừ tiền 2 lần, mã hỗ trợ #123": {
+    "en": "E.g. duplicate Mytel charge, support #123",
+    "my-MM": "ဥပမာ Mytel ငွေနှစ်ကြိမ်ဖြတ်မှု၊ အကူအညီ #123"
+  },
+  "Không tải được cấu hình. Hãy tải lại trang.": {
+    "en": "Could not load settings. Reload the page.",
+    "my-MM": "သတ်မှတ်ချက် မဖွင့်နိုင်ပါ။ စာမျက်နှာပြန်ဖွင့်ပါ။"
+  },
+  "Đã lưu. App áp dụng khi tải lại hoặc mở lại.": {
+    "en": "Saved. The app applies changes after reopening or reloading.",
+    "my-MM": "သိမ်းပြီးပါပြီ။ အက်ပ်ပြန်ဖွင့် သို့မဟုတ် ပြန်တင်လျှင် သက်ရောက်မည်။"
+  },
+  "Không lưu được cấu hình. Thử lại.": {
+    "en": "Could not save settings. Try again.",
+    "my-MM": "သတ်မှတ်ချက် မသိမ်းနိုင်ပါ။ ပြန်ကြိုးစားပါ။"
+  },
+  "Chế độ tập luyện": {
+    "en": "Training modes",
+    "my-MM": "လေ့ကျင့်မှုပုံစံများ"
+  },
+  "Bật cả Home và Gym hoặc chỉ một chế độ. App chỉ hiển thị bài tập và chương trình phù hợp. Phải giữ ít nhất một chế độ.": {
+    "en": "Enable Home and Gym, or just one. The app only shows matching exercises and plans. Keep at least one mode enabled.",
+    "my-MM": "အိမ်နှင့် အားကစားရုံ နှစ်မျိုးလုံး သို့မဟုတ် တစ်မျိုးတည်း ဖွင့်ပါ။ အက်ပ်တွင် ကိုက်ညီသောလေ့ကျင့်ခန်းနှင့် အစီအစဉ်သာ ပြမည်။ အနည်းဆုံး တစ်မျိုးဖွင့်ထားပါ။"
+  },
+  "Home · Tập tại nhà": {
+    "en": "Home · train at home",
+    "my-MM": "Home · အိမ်တွင်လေ့ကျင့်ရန်"
+  },
+  "Gym · Phòng tập": {
+    "en": "Gym · train at the gym",
+    "my-MM": "Gym · အားကစားရုံတွင်လေ့ကျင့်ရန်"
+  },
+  "Lưu cấu hình": {
+    "en": "Save settings",
+    "my-MM": "သတ်မှတ်ချက်သိမ်းရန်"
+  },
+  "Tham gia": {
+    "en": "Joined",
+    "my-MM": "စာရင်းသွင်းချိန်"
+  },
+  "Kho chung": {
+    "en": "Shared library",
+    "my-MM": "မျှဝေစာကြည့်တိုက်"
+  },
+  "Home / Gym": {
+    "en": "Home / Gym",
+    "my-MM": "အိမ် / အားကစားရုံ"
+  },
+  "AI Coach (chat)": {
+    "en": "AI Coach (chat)",
+    "my-MM": "AI Coach (စကားပြော)"
+  },
+  "VD: https://gateway.example.com/v1": {
+    "en": "E.g. https://gateway.example.com/v1",
+    "my-MM": "ဥပမာ https://gateway.example.com/v1"
+  },
+  "Ngực": {
+    "en": "Chest",
+    "my-MM": "ရင်ဘတ်"
+  },
+  "Lưng trên": {
+    "en": "Upper back",
+    "my-MM": "ကျောအပေါ်ပိုင်း"
+  },
+  "Lưng dưới": {
+    "en": "Lower back",
+    "my-MM": "ကျောအောက်ပိုင်း"
+  },
+  "Cầu vai": {
+    "en": "Trapezius",
+    "my-MM": "လည်ပင်းနှင့်ပခုံးကြွက်သား"
+  },
+  "Vai trước": {
+    "en": "Front deltoids",
+    "my-MM": "ပခုံးရှေ့ပိုင်း"
+  },
+  "Vai sau": {
+    "en": "Rear deltoids",
+    "my-MM": "ပခုံးနောက်ပိုင်း"
+  },
+  "Tay trước (biceps)": {
+    "en": "Biceps",
+    "my-MM": "လက်မောင်းရှေ့ (Biceps)"
+  },
+  "Tay sau (triceps)": {
+    "en": "Triceps",
+    "my-MM": "လက်မောင်းနောက် (Triceps)"
+  },
+  "Cẳng tay": {
+    "en": "Forearms",
+    "my-MM": "လက်ဖျံ"
+  },
+  "Bụng": {
+    "en": "Abs",
+    "my-MM": "ဝမ်းဗိုက်"
+  },
+  "Bụng bên (obliques)": {
+    "en": "Obliques",
+    "my-MM": "ဝမ်းဗိုက်ဘေးကြွက်သား"
+  },
+  "Đùi trước": {
+    "en": "Quadriceps",
+    "my-MM": "ပေါင်ရှေ့ကြွက်သား"
+  },
+  "Đùi sau": {
+    "en": "Hamstrings",
+    "my-MM": "ပေါင်နောက်ကြွက်သား"
+  },
+  "Mông": {
+    "en": "Glutes",
+    "my-MM": "တင်ပါးကြွက်သား"
+  },
+  "Đùi trong": {
+    "en": "Adductors",
+    "my-MM": "ပေါင်အတွင်းကြွက်သား"
+  },
+  "Bắp chân": {
+    "en": "Calves",
+    "my-MM": "ခြေသလုံးကြွက်သား"
+  },
+  "T{n}": {
+    "en": "W{n}",
+    "my-MM": "အပတ် {n}"
+  },
+  "Tất cả nhóm \"Bài tập dành cho bạn\"": {
+    "en": "All workout groups",
+    "my-MM": "လေ့ကျင့်မှုအုပ်စုအားလုံး"
+  },
+  "Đổi bài, mức Nhẹ / Nặng": {
+    "en": "Exercise swaps and light/hard levels",
+    "my-MM": "လေ့ကျင့်ခန်းအစားထိုးနှင့် ပေါ့/ခက် အဆင့်များ"
+  },
+  "max": {
+    "en": "max",
+    "my-MM": "အများဆုံး"
+  },
+  " min": {
+    "en": " min",
+    "my-MM": " မိနစ်"
+  },
+  "Weekly plan updates": {
+    "en": "Weekly plan updates",
+    "my-MM": "အပတ်စဉ်အစီအစဉ် ပြင်ဆင်မှု"
+  }
+}

@@ -1,5 +1,33 @@
 # Release verification — 2026-11-12
 
+## Restored Home cards and immediate onboarding — 2026-12-02
+
+Owner correction supersedes deferred onboarding and the introduction-only Home. Public Home restores the existing greeting, plan hero, Today water/streak/week cards, workout rail and price footer. Header has the same5 slots including a pill-shaped package link and bell. Personal values are unavailable dashes, never fabricated statistics. Protected taps still require login. Any signed-in profile not onboarded immediately enters onboarding, including billing entry; completed profiles, including legacy intake versions, skip it. Pending destinations remain available after completion.
+
+PASS `npx tsc --noEmit`, `npx vitest run tests/member-access.test.ts tests/demo-phone.test.ts` (7 tests), dark CSS regeneration177 unchanged rules. Browser `node scripts/qa/home-restored-review.cjs`:12 en/my ×light/dark ×320/390/1280 layouts with3 cards/5 header slots, no overflow/private requests; water/add-water/streak/week taps gate to login. Disposable signed local fixtures validate new Home/billing onboarding, completed legacy profile bypass/reload and actual phone sign-in leading immediately to onboarding. Fixtures deleted; LLM env explicitly disabled in local dev. Evidence `output/playwright/home-restored-local/{public,member}.json`. These cases replace former public-home-member/phone-demo scripts' deferred-intake expectations. No purchases or real model calls.
+
+DEPLOYED release `20261202T060130Z`, replacing `20261202T052701Z`: optimized build/TypeScript/locales and179 tests/52 files PASS. Live `QA_BASE_URL=https://fitness.aibinhdan.vn node scripts/qa/home-restored-review.cjs` PASS12 layouts/cards/header/gates; `node scripts/qa/home-restored-onboarding-live.cjs` PASS actual new-phone immediate onboarding/reload. No intake submissions, purchases or workout writes in live checks. Data integrity ok/FK0; workout/plan/exercise/video counts unchanged, one owned demo account created. Web healthy, scheduler running/no healthcheck. Backup `/data/backups/pre-phone-demo-20261202T060130Z.db`; workspace receipts `evidence/docker-deployment/20261202T060130Z-phone-{before,deployment}.json`. Physical devices/MyID/fluent Myanmar review NOT TESTED.
+
+## Phone demo and compact public Home — 2026-12-02
+
+Use disposable local DB `output/player-modes-browser.db`, PERSISTENCE_MODE=test. Start dev on127.0.0.1:3100 with DEMO_PHONE_LOGIN=1, BETTER_AUTH_URL=http://localhost:3100, VOICE_WARMUP=0 and LOCAL_REVIEW_DIST=.next-ui-billing.
+
+Verified commands (DATABASE_URL points to the disposable DB):
+
+```powershell
+npx vitest run tests/demo-phone.test.ts tests/member-access.test.ts tests/google-auth.test.ts
+npx tsc --noEmit
+npm run check:locales
+python ../scripts/gen-dark-css.py
+node scripts/qa/phone-demo-review.cjs
+```
+
+PASS9 focused tests: challenge has no account/session mutation, wrong OTP rejected, both fixed numbers accept correct OTP, arbitrary phone has stable isolated identity/cookie, disabled mode rejects new/existing demo access, invalid phone/origin blocked. Initial tests exposed Better Auth default3-per10-second limit and test-mode origin skipping; explicit20/min demo rule and endpoint origin/CSRF checks corrected behavior. Rerun passed. Browser PASS wrong/correct OTP, second fixed phone, arbitrary phone without OTP, session reload, pending Plan/intake and12 en/my-MM light/dark320/390/1280 layouts, no overflow/page errors. No SMS, money or provider AI calls. Evidence `output/playwright/phone-demo-local/`. Dark CSS regenerated177 rules, no semantic diff. Physical MyID/iPhone and fluent Burmese review NOT TESTED.
+
+Release smoke: set QA_BASE_URL=https://fitness.aibinhdan.vn then run the same browser script. It creates only owner-requested demo accounts/sessions, without submitting intake, purchasing or completing workouts. Output `output/playwright/phone-demo-live/`.
+
+DEPLOYED release `20261202T052701Z`, previous `20261202T030721Z`: server verification/runtime builds PASS,179 tests/52 files and locales PASS. Live phone browser script PASS12 layouts plus OTP/arbitrary-phone/reload/pending Plan. Also verified `node scripts/qa/phone-demo-billing-review.cjs` (public prices→phone/OTP→member billing, subscription/top-up selections retained, no purchase) and `node scripts/qa/phone-demo-cms-review.cjs` (7 tabs,3 languages,42 layouts, no record writes). Web healthy, scheduler running without a healthcheck. SQLite integrity ok, FK violations0; workouts14/plans14/exercises90/videos67 unchanged; users14→17 for the three authorized demo accounts. Backup `/data/backups/pre-phone-demo-20261202T052701Z.db`. Workspace receipts `evidence/docker-deployment/20261202T052701Z-phone-{before,deployment}.json`. Deploy actions: workspace `python scripts/phone-demo-release.py stage`, `python scripts/cms-release-worker.py build/status`, `python scripts/phone-demo-release.py before/enable`, `python scripts/cms-release-worker.py activate/status`, `python scripts/phone-demo-release.py receipt`; each action was issued separately. Do not rerun backup/activation blindly.
+
 ## CMS/UI deployed to Myanmar — 2026-11-26
 
 Release `20261126T073101Z`: PASS remote Docker build/TypeScript, 134 tests/36 files, locale contracts, web/scheduler health, migrations/integrity/foreign keys, retained user/session/plan counts, public app/CMS200. PASS real CMS login/catalogue and 2,126,159-byte upload + byte-range playback with probe-file cleanup. PASS production browser CMS390/1440 × light/dark, editor open/cancel, logout, no page errors or content mutations. See `docs/RELEASE_CMS_NOV26.md`.
@@ -315,3 +343,78 @@ node scripts/verify-billing-release.cjs C:/Users/admin/AppData/Local/npm-cache/_
 ```
 
 CMS private credentials loaded without logging. Saves one existing top-up with its unchanged current price through real UI; POST200, no read-only metadata in payload, reload/price/count/no-page-errors PASS. Initial harness timeout was a nonexistent explicit submit selector, corrected to button label; app change not needed. Actual changed-price persistence verified in disposable regression, no production price changed. Billing read-only PASS12 responsive language/theme layouts, credit second-tap deselection, selected-price sum, independent confirmations, home -> full-page route. Evidence `output/playwright/{cms-price-save,billing-release}/results.json`, workspace `evidence/cms-price-{before,deployment}.json`. Real payments/MyID/SMS and physical devices NOT TESTED.
+
+## Deeplink auth spinner2026-12-02 (local)
+
+PASS `npm exec -- vitest run tests/auth-request.test.ts` (3 tests) and `npx tsc --noEmit`. Browser:
+
+```powershell
+node scripts/qa/auth-recovery-review.cjs
+```
+
+Local app localhost3100, DATABASE_URL=file:D:/workout_fitness/myanmar-fitness-coach/output/player-modes-browser.db, PERSISTENCE_MODE=test, LOCAL_REVIEW_DIST=.next-ui-billing, providers blank, VOICE_WARMUP=0. Cases: stalled signup, missing session after success, stalled bootstrap, actual normal disposable signup. Fault-case browser timers accelerated for45000/15000ms only, normal case real deadlines.3 cases use mocked faults,1 creates only an auth-recovery-* account in disposable DB (not production). Results/screenshots `output/playwright/auth-recovery/`. First harness attempt accelerated normal signup too and was interrupted; corrected normal case uses real deadlines and passed. Production read-only auth checks do not establish actual MyID/iOS network cause. No deployment or affected-user password/login attempt. Device reproduction NOT TESTED.
+
+## Mobile header/profile fit2026-12-02
+
+PASS `npx tsc --noEmit`, `python ../scripts/gen-dark-css.py` (unchanged177 rules), `node scripts/qa/mobile-fit-review.cjs` against disposable player-modes-browser.db on localhost3100 with provider env blank/PERSISTENCE_MODE=test.40 cases320/360/390/430/1280 ? en/my-MM ? light/dark ?5620/99999999 balances; long user/package names mocked browser-only. Assert controls>=44px and inside viewport, credit visible/fitting, no overflow, mobile inputs>=16px and title<=24px,0 page errors. Screenshots reviewed `output/playwright/mobile-fit/`. Initial screenshot pass did not await billing; hardened test waits and verifies visible credit, then all40 pass. Physical iOS/MyID not tested.
+
+## Guest entry 2026-12-02
+
+Owner superseded email login with automatic guest access. Historical auth-recovery signup browser script is no longer applicable to the deployed UI. PASS `npx tsc --noEmit`; `node scripts/qa/guest-session-review.cjs`: real local anonymous session, reload/repeat identity preservation, separate browser identity and intake data isolation, real intake save and signed-in Today/profile, email routes disabled, 12 responsive locale/theme profiles. Test DB only. Initial intake harness used the wrong API family (404); corrected `/api/training/intake` passes. `node scripts/qa/myid-entry-review.cjs` verifies failure recovery screen with guest API intercepted503, no email inputs, 12 layouts; hero scale animation caused transient overflow and was removed. Evidence `output/playwright/{guest-session,myid-entry}/`. No real Mytel login/OTP tested.
+
+First server verification blocked by obsolete Google OAuth success expectation (owner disabled provider); updated test checks Google/email remain rejected even if credentials exist and no user is created. Focused5 tests/2 files PASS on disposable local DB. Full server suite rerun required.
+
+## Guest/mobile deployed verification 2026-12-02
+
+Release20261202T030721Z: server build, TypeScript, locales,170 tests/49 files PASS; activation PASS. From workspace root:
+
+```powershell
+node scripts/verify-auth-mobile-release.cjs C:/Users/admin/AppData/Local/npm-cache/_npx/31e32ef8478fbf80/node_modules/playwright
+python scripts/record-auth-mobile-release.py
+```
+
+PASS production direct guest billing/reload retains identity, existing QA Today/profile,12 mobile layouts en/my-MM light/dark320/390/430, no horizontal overflow/page errors, targets>=44px and mobile inputs>=16px. One owned QA guest identity created; no purchases/workout writes. Read-only DB integrity ok, foreign keys0; core data counts unchanged except user12->13 from that guest. Web healthy; scheduler running without a healthcheck. Source archive SHA recorded under workspace evidence/docker-deployment/release.json. Receipt helper initially expected a scheduler healthcheck; corrected to report absence explicitly. Evidence output/playwright/auth-mobile-release/results.json and workspace evidence/auth-mobile-deployment.json. Actual MyID/OTP/physical devices NOT TESTED.
+
+## CMS languages 2026-12-02 (local only)
+
+On the disposable player-modes-browser.db, PERSISTENCE_MODE=test, local app localhost3100 (LOCAL_REVIEW_DIST=.next-ui-billing, VOICE_WARMUP=0):
+
+```powershell
+npx tsc --noEmit
+npm run check:locales
+npm exec -- vitest run tests/cms-locales.test.ts tests/billing-cms-edit.test.ts
+node scripts/qa/cms-languages.cjs
+node scripts/qa/cms-language-details.cjs
+python ../scripts/gen-dark-css.py
+```
+
+PASS3 tests, TypeScript, locales; generated dark CSS unchanged177 rules. Browser126 layout combinations, login3 languages, persisted CMS locale, app locale unchanged, AI input retention,4 video/package dialogs and6 wallet/reversal/exercise states; no page errors. Additional fixtures affect browser reads and a rejected AI save only; no CMS records saved or model called. Initial tests exposed regex escaping/specificity, fixed with numeric week guards and ordered templates; UI review found/fixed month/account-row320px overflow and untranslated derived feature labels. Detail test initially selected Next.js route announcer as a second alert; scoped to main and passed. Screenshots/JSON output/playwright/cms-languages/. Physical devices/fluent Burmese review/optimized build/deploy NOT TESTED.
+
+
+## Mobile surface motion and Home cleanup — 2026-12-02
+
+Sign-in copy cleanup release `20261202T063830Z`: PASS TypeScript/locales/build179 tests. `node scripts/qa/mobile-regression-live.cjs` now also asserts neutral phone placeholder and absent demo note; PASS live OTP and billing regressions. Additional live Chrome320px en/my screenshots `output/playwright/home-restored-live/phone-clean-{en,my-MM}-320.png`: neutral placeholder, no demo note or overflow. No backend auth changes, purchases or new test accounts.
+
+Deployment `20261202T062600Z`: PASS optimized build and179 tests/52 files. Live: `$env:QA_BASE_URL='https://fitness.aibinhdan.vn'; node scripts/qa/home-restored-review.cjs; node scripts/qa/product-motion-review.cjs`; also `node scripts/qa/mobile-regression-live.cjs` and `node scripts/qa/phone-demo-cms-review.cjs`. PASS12 Home layouts, reduced motion/touch scroll and cancellation, package-only/credit-only/both/none totals and toggles, wrong OTP rejected/correct OTP accepted/stable session reload;42 CMS layouts with no record writes. No purchase or model call. First regression invocation used the retired separate-total selector; updated QA to read the already-agreed combined CTA price, then passed. Archive diff recorded in workspace evidence confirms server/schema/player/CMS business code unchanged from previous release.
+
+Commands: `npx tsc --noEmit`, `npm run check:locales`, `python ../scripts/gen-dark-css.py`, `node scripts/qa/home-restored-review.cjs`, `node scripts/qa/product-motion-review.cjs`.
+
+PASS local Chrome: 12 public layouts (320/390/1280, English/Myanmar, light/dark), three original statistic cards, five header controls, no horizontal overflow or private calls; login gates and new/returning onboarding. PASS touch-emulated banner sheen, reduced-motion suppression, no infinite banner animation, top badge navigation to full-page billing. Evidence `output/playwright/home-restored-local/` screenshots and public/member/motion JSON. Effects reuse the existing observer and press handler; no new dependency, scroll handler or animation loop. Physical low-end Android/iOS performance NOT TESTED. Old public footer price-grid expectations are superseded; prices now live at `/billing` through the shared top badge.
+
+## Public Home / member gates ? 2026-12-02 local
+
+Supersedes `guest-session-review.cjs` automatic guest-entry expectations. Use the disposable SQLite DB `output/player-modes-browser.db`, PERSISTENCE_MODE=test, BETTER_AUTH_URL=http://localhost:3100, LOCAL_REVIEW_DIST=.next-ui-billing, VOICE_WARMUP=0. Start local dev on127.0.0.1:3100. No production data.
+
+```powershell
+$env:DATABASE_URL='file:D:/workout_fitness/myanmar-fitness-coach/output/player-modes-browser.db'
+$env:PERSISTENCE_MODE='test'
+npx tsc --noEmit
+npm run check:locales
+npx vitest run tests/member-access.test.ts tests/google-auth.test.ts tests/cms-locales.test.ts
+node scripts/qa/public-home-review.cjs
+node scripts/qa/public-home-member-review.cjs
+```
+
+PASS: TypeScript, locale contracts,6 tests;12 layouts en/my-MM ?light/dark ?320/390/1280, no overflow or page errors, public navigation makes no private API/anonymous creation calls, public billing readable. Anonymous auth POST403 and unauthenticated bootstrap401. Member QA creates signed short-lived sessions in the named local DB only and deletes its fixtures; old anonymous bootstrap401, real member200, Home before intake, Plan triggers intake, Profile independent, pending Plan resumes after session recheck. This is a local session test, not a MyID SSO test. Evidence `output/playwright/public-home/{results,member-results}.json` and screenshots. Initial unit invocation lacked DATABASE_URL; rerun with explicit local DB passed. Member test exposed hidden navigation during intake; added an explicit Home button and reran successfully.
+
+NOT TESTED: actual MyID/OTP, complete intake submission in this task, physical devices, fluent Burmese review, optimized build and deployment.

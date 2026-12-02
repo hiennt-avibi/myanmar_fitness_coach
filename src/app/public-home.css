@@ -1,0 +1,16 @@
+.member-login{max-width:560px;margin:24px auto;display:flex;flex-direction:column;gap:20px;min-width:0;overflow-wrap:anywhere}
+.member-login h1,.member-login p{margin:0;line-height:1.8}
+.member-login h1{font-size:24px}
+:lang(my) .member-login h1{font-size:20px}
+.member-login .button{height:auto;min-height:48px;white-space:normal}
+.phone-login-form{gap:16px;min-width:0}
+.phone-login-form input{width:100%;min-width:0;font-size:16px;min-height:48px}
+.phone-login-form input[autocomplete="one-time-code"]{font-variant-numeric:tabular-nums;letter-spacing:.2em}
+.phone-login-form .ds-link{min-height:44px;align-self:flex-start}
+.phone-login-form .button{width:100%}
+.public-back{display:inline-flex;gap:8px;align-items:center;min-height:48px}
+.public-back>svg{transform:rotate(180deg)}
+.public-home .ds-plan-body p{line-height:1.8}
+@media(max-width:767px){
+ .member-login{padding:20px;margin:12px auto}
+}

@@ -185,6 +185,20 @@ div.ds-stat{cursor:default}
 .ds-journey .button.primary{background:var(--ds-primary);color:var(--ds-on-primary);box-shadow:none}
 .ds-journey .game-heading h2{font:700 19px/1.7 var(--ds-head)}
 .ds-journey .panel h2,.ds-journey .daily-mission h2{font:700 17px/1.7 var(--ds-head)}
+/* Streak card on a light surface: the tier pill and shield line were white-on-white; the section heading already names the card. */
+.ds-journey .momentum-card{position:relative;align-items:flex-start;min-height:0;padding:20px}
+.ds-journey .momentum-card .pill{background:var(--ds-primary-soft)!important;border-color:transparent!important;color:var(--ds-primary)!important}
+.ds-journey .momentum-card h2{display:none}
+.ds-journey .momentum-card .streak-number{margin-top:8px}
+.ds-journey .momentum-card .shield-line{color:var(--ds-muted)!important}
+.ds-journey .momentum-info{min-width:0;flex:1}
+@media(max-width:600px){
+  .ds-journey .momentum-card{display:block}
+  .ds-journey .momentum-card>.flame{position:absolute;top:12px;right:12px;width:84px}
+  .ds-journey .momentum-card>.flame svg{width:64px}
+  .ds-journey .momentum-info>p,.ds-journey .momentum-info .shield-line{padding-right:92px}
+  .ds-journey .streak-bee{max-width:none}
+}
 @media(max-width:480px){
   .ds-grid{gap:8px}.ds-cat span{padding:10px}.ds-cat strong{font-size:14px;line-height:1.6}
   .ds-cat small{font-size:13px;line-height:1.6}.ds-grid .ds-cat{aspect-ratio:1/1}

@@ -13,6 +13,9 @@ export async function GET(request: Request) {
   return response;
 }
 export async function POST(request: Request) {
+  if (/^\/api\/auth\/sign-in\/anonymous\/?$/.test(new URL(request.url).pathname)) {
+    return Response.json({ error: 'MEMBER_LOGIN_REQUIRED' }, { status: 403 });
+  }
   const response = await handlers.POST(request);
   if (response.ok) {
     try { await persistDatabase(); }

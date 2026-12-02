@@ -8,13 +8,14 @@ export function useFxOnView() {
     if (typeof IntersectionObserver === 'undefined') return;
     const seen = new WeakSet<Element>();
     const io = new IntersectionObserver(entries => { for (const e of entries) if (e.isIntersecting) { e.target.setAttribute('data-fx-on', ''); io.unobserve(e.target); } }, { threshold: 0.6 });
-    const scan = () => document.querySelectorAll('[data-fx]').forEach(el => { if (!seen.has(el)) { seen.add(el); io.observe(el); } });
+    const scan = () => document.querySelectorAll('[data-fx],.app-shell .ds-plan:not(.sk),.app-shell .ds-cat').forEach(el => { if (!seen.has(el)) { seen.add(el); if (!el.hasAttribute('data-fx')) el.setAttribute('data-fx', 'surface'); io.observe(el); } });
     scan();
     let pending = 0; const mo = new MutationObserver(() => { if (pending) return; pending = window.setTimeout(() => { pending = 0; scan(); }, 120); });
     mo.observe(document.body, { childList: true, subtree: true });
     // Touch (pointer down, before any click) or hover replays the card's effect once; ignored while it is still playing.
     const last = new WeakMap<Element, number>();
     const replay = (ev: Event) => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const el = (ev.target as Element | null)?.closest?.('[data-fx]'); if (!el) return;
       if (ev.type === 'pointerover' && (ev as PointerEvent).pointerType === 'touch') return;
       if (ev.type === 'pointerover') { const from = (ev as PointerEvent).relatedTarget as Node | null; if (from && el.contains(from)) return; }

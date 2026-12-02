@@ -1,56 +1,35 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, KeyRound, Link2, Loader2, Mail } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ArrowRight, Smartphone } from 'lucide-react';
 import { useLanguage } from '@/shared/language';
-import { Logo } from '@/shared/ui';
-import { authClient } from '@/shared/auth-client';
+import { publicHome } from '@/locales/public-home';
+import { phoneLogin } from '@/locales/phone-login';
+import { authRequest } from '@/shared/auth-request';
+
 export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
-  const { t } = useLanguage();
-  const [register, setRegister] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [google, setGoogle] = useState(false);
-  const [checkingGoogle, setCheckingGoogle] = useState(true);
-  const [notLinked, setNotLinked] = useState(false);
-  const [email, setEmail] = useState(false);
-  useEffect(() => {
-    void fetch('/api/auth-options', { cache: 'no-store' }).then(response => response.ok ? response.json() : null)
-      .then(options => setGoogle(options?.google === true)).catch(() => setGoogle(false)).finally(() => setCheckingGoogle(false));
-    const q = new URLSearchParams(window.location.search);
-    // Same email already registered with a password: explain instead of a generic failure (accounts are never linked silently).
-    if (q.has('authError')) {
-      if (q.get('error') === 'account_not_linked') { setNotLinked(true); setEmail(true); setRegister(false); try { sessionStorage.setItem('mingalar-link-google', '1'); } catch { /* optional */ } }
-      else setError(t.googleError);
-      window.history.replaceState(null, '', window.location.pathname);
-    }
-  }, [t.googleError, t.googleNotLinked]);
-  async function googleLogin() {
-    setBusy(true); setError('');
+  const { t, locale } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'];
+  const p = phoneLogin[locale === 'my-MM' ? 'my' : 'en'];
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [phone, setPhone] = useState(''), [otp, setOtp] = useState(''), [needsOtp, setNeedsOtp] = useState(false);
+  async function submit(event: FormEvent) {
+    event.preventDefault(); if (busy) return; setBusy(true); setError('');
     try {
-      const destination = window.location.pathname === '/billing' ? `/billing${window.location.search}` : '/';
-      const result = await authClient.signIn.social({ provider: 'google', callbackURL: destination, errorCallbackURL: `${destination}${destination.includes('?') ? '&' : '?'}authError=1` });
-      if (result.error) { setError(t.googleError); setBusy(false); }
-    } catch { setError(t.googleError); setBusy(false); }
-  }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
-    const values = new FormData(event.currentTarget);
-    try {
-      const response = await fetch(`/api/auth/${register ? 'sign-up/email' : 'sign-in/email'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: values.get('email'), password: values.get('password'), ...(register ? { name: values.get('name') } : {}) }) });
-      if (!response.ok) { const code = String((await response.json().catch(() => null))?.code ?? ''); setError(!register && response.status === 401 ? t.badLogin : register && /EXIST/.test(code) ? t.emailTaken : t.error); return; }
+      const { response, body } = await authRequest<{ requiresOtp?: boolean; code?: string }>('/api/auth/sign-in/demo-phone', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, ...(needsOtp ? { otp } : {}) }),
+      });
+      if (!response.ok) throw Error(body.code ?? 'FAILED');
+      if (body.requiresOtp) { setNeedsOtp(true); return; }
       await signedIn();
-    } catch { setError(t.error); }
+    } catch (e) { setError(e instanceof Error ? e.message : 'FAILED'); }
     finally { setBusy(false); }
   }
-  // Google first and biggest; email/password stays available behind "Use email".
-  return <div className="auth-page auth-v2"><section className="auth-hero" style={{ backgroundImage: 'url(/images/banners/fullbody.webp)' }}><Logo light/><div><h1>{t.heroTitle}</h1><p>{t.authBody}</p></div></section>
-    <section className="auth-form-panel"><div className="auth-form-wrap">
-      <button type="button" className="button google-login big" onClick={() => void googleLogin()} disabled={busy || checkingGoogle || !google} aria-busy={busy}>{busy && !email ? <><Loader2 className="spin" size={20}/>{t.loading}</> : <><span aria-hidden="true" className="google-letter">G</span>{t.googleLogin}</>}</button>
-      {!checkingGoogle && !google && <p className="google-hint">{t.googleUnavailable}</p>}
-      {notLinked && <div className="link-guide" role="status"><strong>{t.googleNotLinkedTitle}</strong><ol><li><i><KeyRound size={16}/></i>{t.googleStep1}</li><li><i><Link2 size={16}/></i>{t.googleStep2}</li></ol></div>}
-      {!email ? <button type="button" className="text-button use-email" onClick={() => setEmail(true)}><Mail size={18}/>{t.useEmail}</button> : <>
-        <div className="auth-tabs"><button type="button" className={!register ? 'selected' : ''} onClick={() => { setRegister(false); setError(''); }}>{t.login}</button><button type="button" className={register ? 'selected' : ''} onClick={() => { setRegister(true); setError(''); setNotLinked(false); }}>{t.register}</button></div>
-        <form onSubmit={submit} className="form-stack">{register && <label>{t.name}<input name="name" required maxLength={80} autoComplete="name"/></label>}<label>{t.email}<input type="email" name="email" required autoComplete="email" maxLength={200}/></label><label>{t.password}<input type="password" name="password" required minLength={10} maxLength={128} autoFocus={notLinked} autoComplete={register ? 'new-password' : 'current-password'}/><small>{t.passwordHint}</small></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary large" disabled={busy}>{busy ? <><Loader2 className="spin" size={18}/>{t.loading}</> : <>{register ? t.register : t.login}<ArrowRight size={18}/></>}</button></form></>}
-      {error && !email && <p className="form-error" role="alert">{error}</p>}
-    </div></section></div>;
+  const message = error === 'INVALID_PHONE' ? p.invalidPhone : error === 'INVALID_OTP' ? p.invalidOtp : error === 'DEMO_LOGIN_DISABLED' ? p.disabled : p.failed;
+  return <section className="panel member-login" aria-labelledby="member-login-title"><Smartphone size={28} aria-hidden="true"/><h1 id="member-login-title">{p.title}</h1>
+    <form className="form-stack phone-login-form" onSubmit={submit}>
+      <label>{p.phone}<input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => { setPhone(e.target.value); setError(''); }} placeholder={p.phoneHint} required maxLength={32} readOnly={needsOtp || busy}/></label>
+      {needsOtp && <><button type="button" className="ds-link" disabled={busy} onClick={() => { setNeedsOtp(false); setOtp(''); setError(''); }}>{p.edit}</button><label>{p.otp}<input key="otp" autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => { setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }} pattern="[0-9]{6}" minLength={6} maxLength={6} required aria-describedby="phone-otp-hint"/></label><p className="muted small" id="phone-otp-hint">{p.otpHint}</p></>}
+      {error && <p role="alert">{message}</p>}
+      <button type="submit" className="button primary large" disabled={busy}>{busy ? t.loading : needsOtp ? p.verify : p.continue}<ArrowRight size={18}/></button>
+    </form>
+    <a href="/billing" className="ds-link">{x.prices}<ArrowRight size={18}/></a>
+  </section>;
 }

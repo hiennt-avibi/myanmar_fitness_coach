@@ -22,11 +22,16 @@ export function PlanBadge() {
   const { billing } = useBilling(), { x, L } = useText();
   const pkg = billing?.packages.find(p => p.id === billing.packageId);
   const label = pkg ? nameOf(pkg, L) : x.free;
-  // the live credit balance is always visible
-  const credits = billing ? num(billing.credits.total) : null;
-  return <button type="button" className={`ds-plan-badge ${pkg ? 'premium' : ''} ${billing && billing.credits.total === 0 ? 'empty' : ''}`} onClick={() => openPlans()} aria-label={`${x.yourPlan}: ${label}${billing ? ` · ${billing.credits.total} ${x.credits}` : ''}`}>
+  return <PlanBadgeButton label={label} credits={billing?.credits.total ?? null} premium={!!pkg} ariaLabel={`${x.yourPlan}: ${label}${billing ? ` · ${billing.credits.total} ${x.credits}` : ''}`}/>;
+}
+
+/** Same header control for members and visitors; visitors never load a personal wallet. */
+export function PlanBadgeButton({ label, credits = null, premium = false, ariaLabel }: { label: string; credits?: number | null; premium?: boolean; ariaLabel: string }) {
+  const fullCredits = credits === null ? null : num(credits);
+  const compactCredits = credits === null ? null : new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(credits);
+  return <button type="button" className={`ds-plan-badge ${premium ? 'premium' : ''} ${credits === 0 ? 'empty' : ''} ${credits === null ? 'no-wallet' : ''}`} onClick={() => openPlans()} aria-label={ariaLabel}>
     <Crown size={16} aria-hidden="true"/><span className="ds-plan-badge-name">{label}</span>
-    {credits && <b className="ds-plan-badge-credits" aria-hidden="true"><Zap size={12}/>{credits}</b>}
+    {fullCredits !== null && <b className="ds-plan-badge-credits" aria-hidden="true" title={fullCredits}><Zap size={12}/><span className="badge-credit-full">{fullCredits}</span><span className="badge-credit-compact">{compactCredits}</span></b>}
   </button>;
 }
 

@@ -1,0 +1,28 @@
+/* Same DS surfaces and geometry. One viewport observer is shared with existing effects. */
+.app-shell :is(.ds-plan,.ds-cat)[data-fx=surface]::after{
+  content:"";position:absolute;inset:-30% -60%;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(110deg,transparent 40%,rgb(255 255 255/.04) 44%,rgb(255 255 255/.2) 50%,rgb(255 255 255/.04) 56%,transparent 60%);
+  opacity:0;transform:translateX(-65%);transition:none;
+}
+.app-shell :is(.ds-plan,.ds-cat)[data-fx=surface][data-fx-on]::after{animation:ds-surface-sheen 850ms ease-out both}
+@keyframes ds-surface-sheen{0%{opacity:0;transform:translateX(-65%)}20%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(65%)}}
+/* Raised surfaces respond on touch as well as mouse. No continuous animation or blur. */
+.app-shell :is(.ds-stat,.ds-list button,.ds-simple-pkg,.ds-topup,.ds-plan-badge){
+  transition:scale 130ms var(--ds-ease),translate 220ms var(--ds-ease),background-color 160ms var(--ds-ease),border-color 160ms var(--ds-ease);
+}
+.app-shell :is(.ds-stat,.ds-list button,.ds-simple-pkg,.ds-topup,.ds-plan-badge)[data-ui-pressed]{scale:.975;translate:0 1px}
+.app-shell .ds-stat[data-ui-pressed]::after{opacity:1;background:linear-gradient(135deg,transparent,rgb(255 255 255/.3),transparent)}
+@media(prefers-reduced-motion:no-preference){
+  .app-shell :is(.ds-list,.ds-plans-body,.profile-page,.member-login){animation:ds-content-settle 260ms var(--ds-ease) backwards}
+  .app-shell .mobile-nav button.active svg{animation:ds-icon-settle 240ms var(--ds-ease)}
+  .app-shell :is(.ds-simple-pkg,.ds-topup)[aria-pressed=true] svg{animation:ds-icon-settle 240ms var(--ds-ease)}
+}
+@keyframes ds-content-settle{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ds-icon-settle{0%{transform:scale(.86)}65%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .app-shell :is(.ds-stat,.ds-simple-pkg,.ds-topup):hover{translate:0 -2px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell :is(.ds-plan,.ds-cat)[data-fx=surface]::after{display:none;animation:none}
+  .app-shell :is(.ds-stat,.ds-list button,.ds-simple-pkg,.ds-topup,.ds-plan-badge){transition:none;translate:none;scale:1}
+}

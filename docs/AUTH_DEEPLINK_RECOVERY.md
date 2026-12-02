@@ -1,0 +1,11 @@
+# Deeplink registration spinner investigation ? 2026-12-02
+
+Reported screenshot: email registration remains busy inside an app browser. Both supplied Mytel links encode valid HTTPS destinations (/ and /billing). The URI itself does not provide an authenticated MyID session; this investigation does not implement MyID/SMS authentication.
+
+Production read-only findings: exact reported account was absent at inspection (no email/name stored in evidence). /api/auth-options and /api/auth/get-session returned200 in under0.5s; invalid empty signup body returned400 VALIDATION_ERROR without creating an account. Recent web logs did not establish a matching server failure. These findings do not establish the transport/cookie failure that occurred on the device; timestamp and actual MyID device/network trace are unavailable.
+
+Confirmed client defect: email sign-in/signup fetch and awaited bootstrap had no deadline. A pending network request/body could leave busy=true indefinitely. A success response followed by a missing session was silently accepted by refresh, leaving the form without a useful error.
+
+Fix (local only): authRequest bounds headers and JSON body using a deadline and AbortController, with Promise.race so a transport ignoring abort still releases the UI. No automatic write retry (a timed-out signup may have committed). Signup/signin45s, session15s (billing5s), bootstrap15s, auth-options10s. Post-auth refresh requires an actual session and surfaces missing-session guidance. English/Myanmar timeout text explains uncertainty and recommends sign-in before re-registering; missing session guidance suggests opening Safari/Chrome if embedded sign-in keeps failing. Routes and billing choices remain untouched. Server auth/cookies/security/durability unchanged.
+
+PASS: TypeScript;3 fake-timer tests (stalled headers, stalled body, HTTP errors/success deadline cleanup); Chromium390px touch-context browser cases: stalled signup, missing session, stalled bootstrap, normal actual signup on disposable local DB. Fault deadlines accelerated only in browser fault cases; normal signup uses real deadlines. No production account was created, no production writes or deployment. Results/screenshots `output/playwright/auth-recovery/`. Real MyID/iOS WebView and affected network NOT TESTED.

@@ -1,6 +1,9 @@
 'use client';
 import { Dumbbell, ChartNoAxesCombined, Home, UserRound, Droplets, Bell } from '@/shared/app-icons';
 import { track, setAnalyticsSignedIn } from '@/shared/analytics';
+import { authRequest } from '@/shared/auth-request';
+import { isMember, needsOnboarding, MEMBER_DESTINATIONS, SIGN_IN_DESTINATION } from '@/shared/member-access';
+import { PublicApp } from './home/public-home';
 import { usePressFeedback } from '@/shared/use-press-feedback';
 import { PublicBilling } from './billing/public-billing';
 import { warmApp } from '@/shared/warmup';
@@ -26,7 +29,6 @@ import { AppContext, type View, type TrainPreset } from '@/shared/app-context';
 import { api } from '@/shared/client';
 import type { Bootstrap, Workout } from '@/shared/types';
 import { Logo, Empty } from '@/shared/ui';
-import { AuthView } from './authentication/auth-view';
 import { ProfileView } from './profile/profile-view';
 import { ExerciseView } from './exercises/exercise-view';
 import { PlansView } from './workout-planner/plans-view';
@@ -55,11 +57,14 @@ function Shell({ billingPage }: { billingPage: boolean }) {
   const [sessionId, setSessionId] = useState(''), [plannerOpen, setPlanner] = useState(false), [notice, setNotice] = useState('');
   const notify = useCallback((message: string) => { setNotice(message); setTimeout(() => setNotice(''), 6000); }, []);
   // Ask Better Auth first (200 with null when signed out) so a signed-out visit makes no 401 calls.
-  const refresh = useCallback(async () => { try {
-    const session = await fetch('/api/auth/get-session', { cache: 'no-store', ...(billingPage ? { signal: AbortSignal.timeout(5000) } : {}) }).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (!session?.user) { setData(null); setAnalyticsSignedIn(false); return; }
-    const result = await api<Bootstrap>('bootstrap'); setData(result); setAnalyticsSignedIn(true);
-  } catch(error) { if(error instanceof Error&&error.message==='UNAUTHORIZED') { setData(null); setAnalyticsSignedIn(false); } } finally { setLoading(false); } }, [billingPage]);
+  const refresh = useCallback(async (requireSession = false) => { try {
+    const { response, body: session } = await authRequest<{ user?: { isAnonymous?: boolean } } | null>('/api/auth/get-session', {}, billingPage ? 5000 : 15000);
+    if (!response.ok) throw Error('SESSION_UNAVAILABLE');
+    if (!isMember(session?.user)) { setData(null); setAnalyticsSignedIn(false); if (requireSession) throw Error('SESSION_UNAVAILABLE'); return; }
+    const { response: bootstrapResponse, body: result } = await authRequest<Bootstrap & { error?: string }>('/api/fitness/bootstrap');
+    if (!bootstrapResponse.ok) throw Error(result.error ?? 'REQUEST_FAILED');
+    setData(result); setAnalyticsSignedIn(true);
+  } catch(error) { if(error instanceof Error&&error.message==='UNAUTHORIZED') { setData(null); setAnalyticsSignedIn(false); } if (requireSession) throw error; } finally { setLoading(false); } }, [billingPage]);
   useEffect(() => { try { if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js'); } catch { /* optional */ } }, []);
   useEffect(() => { if (data) warmApp(); }, [!!data]);
   const go = useCallback((next: View) => {
@@ -76,6 +81,7 @@ function Shell({ billingPage }: { billingPage: boolean }) {
     const vt = doc.startViewTransition(() => flushSync(() => setView(next))) as { ready?: Promise<void>; finished?: Promise<void> } | undefined;
     vt?.ready?.catch(() => {}); vt?.finished?.catch(() => {});
   }, [view]);
+  useEffect(() => { if (!data) return; try { const next = sessionStorage.getItem(SIGN_IN_DESTINATION) as View; if (MEMBER_DESTINATIONS.includes(next)) { sessionStorage.removeItem(SIGN_IN_DESTINATION); go(next); } } catch { /* optional */ } }, [data?.user.id]);
   const screenStart = useRef<{ view: View; at: number } | null>(null);
   useEffect(() => {
     if (!data) return;
@@ -89,7 +95,7 @@ function Shell({ billingPage }: { billingPage: boolean }) {
       cur.at = Date.now(); };
     addEventListener('visibilitychange', onVisibility); return () => removeEventListener('visibilitychange', onVisibility);
   }, []);
-  useEffect(() => { void refresh();if(new URLSearchParams(window.location.search).get('view')==='inbox')go('inbox'); }, [refresh]);
+  useEffect(() => { void refresh();const requested = new URLSearchParams(window.location.search).get('view') as View; if (MEMBER_DESTINATIONS.includes(requested)) go(requested); }, [refresh]);
   useEffect(() => { if (!data?.profile?.onboarded) return; try { if (sessionStorage.getItem('mingalar-link-google')) { sessionStorage.removeItem('mingalar-link-google'); sessionStorage.setItem('mingalar-focus-google', '1'); go('profile'); } } catch { /* optional */ } }, [data?.profile?.onboarded]);
   const [listMode, setListMode] = useState(false);
   const openWorkout = (id: string) => { setSessionId(id); setListMode(false); go('workout'); };
@@ -100,8 +106,9 @@ const TAB_OF: Partial<Record<View, View>> = { myplan: 'home', water: 'me', targe
   const language = <button className="language-switch" onClick={() => { const next = locale === 'en' ? 'my-MM' : 'en'; setLocale(next); track({ name: 'language_switched', props: { to: next } }); if (data?.profile) void api('preferences', {locale:next}).catch(() => {}); }} aria-label="Language">{locale === 'en' ? 'မြန်မာ' : 'English'}</button>;
   const customLocked = useBilling(!!data).locked('custom_workout'); // package benefit (open to all unless the CMS limits it)
   if (loading) return <div className="loading-screen skeleton-shell" aria-busy="true" aria-label={t.loading}><div className="sk-top"><Logo/></div><div className="sk sk-title"/><div className="sk sk-hero"/><div className="sk-row"><div className="sk sk-card"/><div className="sk sk-card"/></div><div className="sk sk-line"/><div className="sk sk-line short"/><div className="sk-tabbar">{[0,1,2,3,4].map(i => <span key={i} className="sk sk-tab"/>)}</div></div>;
-  if (!data) return <>{!billingPage && <div className="auth-language">{language}<ThemeToggle/></div>}{billingPage ? <PublicBilling signedIn={refresh}/> : <AuthView signedIn={refresh}/>}</>;
-  return <AppContext.Provider value={{data,refresh,go,start,openWorkout,notify,celebrate,newPlan:()=>{go('plans');setPlanner(true);},exerciseId,openExercise:(id:string)=>{track({name:'exercise_opened'});setExerciseId(id);go('exercises');},openCoach:(draft:string)=>{setCoachDraft(draft);go('coach');},coachDraft,clearCoachDraft:()=>setCoachDraft(''),trainPreset,openTrain:(p:TrainPreset)=>{if(customLocked){openPlans('custom_workout');return;}setTrainPreset(p);go('train');},clearTrainPreset:()=>setTrainPreset(null)}}><div className={`app-shell ${billingPage ? 'billing-route' : ''} ${(!data.profile?.onboarded || data.profile.intakeVersion !== 1)?'onboarding-mode':''} ${view==='workout'?'focus-mode':''}`}><aside className="sidebar"><Logo/><p className="sidebar-label">{t.subtitle}</p><nav>{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/>{trainText.ux.nav[id]}</button>)}</nav><div className="sidebar-bottom"><button onClick={()=>go('profile')}><UserRound size={19}/>{t.profile}</button><button onClick={async()=>{await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await refresh();}}><LogOut size={19}/>{t.logout}</button></div></aside><div className="main-column"><header className="topbar"><span className="topbar-brand"><Activity size={22}/> Mingalar Fit</span><span className="desktop-greeting">{t.hello}, {data.user.name.split(' ')[0]}</span><div className="topbar-actions"><PlanBadge/><button className="icon-button" aria-label={gameText.inbox} onClick={()=>go('inbox')}><Bell size={21}/></button>{language}<ThemeToggle/><button className="avatar" aria-label={t.profile} onClick={()=>go('profile')}>{data.user.name.slice(0,1).toUpperCase()}</button></div></header><main className="page-transition">{billingPage ? <PlansSheet/> : (!data.profile?.onboarded || data.profile.intakeVersion !== 1)?<OnboardingStart/>:view==='profile'?<ProfileView/>:view==='home'?<HomeView/>:view==='myplan'?<PlanScreen/>:view==='discover'?<DiscoverView/>:view==='water'?<WaterView/>:view==='target'?<TargetView/>:view==='me'?<MeView/>:view==='journey'?<JourneyView/>:view==='train'?(customLocked?<LockedPanel feature="custom_workout"/>:<TrainingHub/>):view==='exercises'?<ExerciseView/>:view==='plans'?<PlansView plannerOpen={plannerOpen} closePlanner={()=>setPlanner(false)}/>:view==='workout'?(listMode?<SessionView sessionId={sessionId}/>:<GuidedPlayer sessionId={sessionId} listView={()=>setListMode(true)}/>):view==='coach'?<CoachView/>:view==='achievements'?<GameView screen={view}/>:view==='inbox'?<InboxView/>:view==='credits'?<CreditsView/>:<Overview progress={view==='progress'} data={data} go={go} openWorkout={openWorkout} notify={notify} refresh={refresh}/>}</main></div><nav className="mobile-nav">{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/><span>{trainText.ux.nav[id]}</span></button>)}</nav>{!billingPage&&data.profile?.onboarded&&data.profile.intakeVersion===1&&<AiPlanOverlay hold={view==='workout'}/>}{celebration&&<CompletionCelebration reward={celebration} close={()=>celebrate(null)}/>} {notice&&<div className="toast" role="status">{notice}</div>}</div></AppContext.Provider>;
+  if (!data) return billingPage ? <PublicBilling signedIn={() => refresh(true)}/> : <PublicApp signedIn={() => refresh(true)}/>;
+  const needsSetup = needsOnboarding(data.profile);
+  return <AppContext.Provider value={{data,refresh,go,start,openWorkout,notify,celebrate,newPlan:()=>{go('plans');setPlanner(true);},exerciseId,openExercise:(id:string)=>{track({name:'exercise_opened'});setExerciseId(id);go('exercises');},openCoach:(draft:string)=>{setCoachDraft(draft);go('coach');},coachDraft,clearCoachDraft:()=>setCoachDraft(''),trainPreset,openTrain:(p:TrainPreset)=>{if(customLocked){openPlans('custom_workout');return;}setTrainPreset(p);go('train');},clearTrainPreset:()=>setTrainPreset(null)}}><div className={`app-shell ${billingPage && !needsSetup ? 'billing-route' : ''} ${needsSetup?'onboarding-mode':''} ${view==='workout'?'focus-mode':''}`}><aside className="sidebar"><Logo/><p className="sidebar-label">{t.subtitle}</p><nav>{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/>{trainText.ux.nav[id]}</button>)}</nav><div className="sidebar-bottom"><button onClick={()=>go('profile')}><UserRound size={19}/>{t.profile}</button>{!data.user.isAnonymous&&<button onClick={async()=>{await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});await refresh();}}><LogOut size={19}/>{t.logout}</button>}</div></aside><div className="main-column"><header className="topbar"><span className="topbar-brand"><Activity size={22}/> Mingalar Fit</span><span className="desktop-greeting">{t.hello}, {data.user.name.split(' ')[0]}</span><div className="topbar-actions"><PlanBadge/><button className="icon-button" aria-label={gameText.inbox} onClick={()=>go('inbox')}><Bell size={21}/></button>{language}<ThemeToggle/><button className="avatar" aria-label={t.profile} onClick={()=>go('profile')}>{data.user.name.slice(0,1).toUpperCase()}</button></div></header><main className="page-transition">{needsSetup ? <OnboardingStart doneView={view}/> : billingPage ? <PlansSheet/> :view==='profile'?<ProfileView/>:view==='home'?<HomeView/>:view==='myplan'?<PlanScreen/>:view==='discover'?<DiscoverView/>:view==='water'?<WaterView/>:view==='target'?<TargetView/>:view==='me'?<MeView/>:view==='journey'?<JourneyView/>:view==='train'?(customLocked?<LockedPanel feature="custom_workout"/>:<TrainingHub/>):view==='exercises'?<ExerciseView/>:view==='plans'?<PlansView plannerOpen={plannerOpen} closePlanner={()=>setPlanner(false)}/>:view==='workout'?(listMode?<SessionView sessionId={sessionId}/>:<GuidedPlayer sessionId={sessionId} listView={()=>setListMode(true)}/>):view==='coach'?<CoachView/>:view==='achievements'?<GameView screen={view}/>:view==='inbox'?<InboxView/>:view==='credits'?<CreditsView/>:<Overview progress={view==='progress'} data={data} go={go} openWorkout={openWorkout} notify={notify} refresh={refresh}/>}</main></div><nav className="mobile-nav">{navigation.map(({id,icon:Icon})=><button key={id} className={(TAB_OF[view]??view)===id?'active':''} onClick={()=>go(id)}><Icon size={20}/><span>{trainText.ux.nav[id]}</span></button>)}</nav>{!billingPage&&data.profile?.onboarded&&data.profile.intakeVersion===1&&<AiPlanOverlay hold={view==='workout'}/>}{celebration&&<CompletionCelebration reward={celebration} close={()=>celebrate(null)}/>} {notice&&<div className="toast" role="status">{notice}</div>}</div></AppContext.Provider>;
 }
 function Overview({progress,data,go,openWorkout,notify,refresh}:{progress:boolean;data:Bootstrap;go:(v:View)=>void;openWorkout:(id:string)=>void;notify:(s:string)=>void;refresh:()=>Promise<void>}) {
   const {t,locale}=useLanguage(); const [history,setHistory]=useState<Workout[]>([]),[weight,setWeight]=useState(''),[waist,setWaist]=useState('');

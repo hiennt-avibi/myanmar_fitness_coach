@@ -1,0 +1,38 @@
+/* Fit the actual controls, rather than hiding horizontal overflow. */
+.badge-credit-compact{display:none}
+@media(max-width:767px){
+  .app-shell .topbar{padding:0 12px;height:64px;gap:0}
+  .app-shell .topbar-brand,.app-shell .desktop-greeting{display:none}
+  .app-shell .topbar-actions{display:grid;grid-template-columns:minmax(44px,1fr) 44px 52px 44px 44px;gap:4px;width:100%;min-width:0;align-items:center}
+  .app-shell .topbar :is(.icon-button,.avatar){width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+  .app-shell .topbar .language-switch{width:52px;min-width:52px;max-width:52px;min-height:44px;padding:4px;font-size:12px;line-height:1.6}
+  .app-shell .topbar .ds-plan-badge{width:100%;min-width:0;max-width:100%;padding:0 8px;gap:4px;justify-content:center}
+  .app-shell .topbar .ds-plan-badge-name{min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app-shell .topbar .ds-plan-badge-credits{flex:none;padding:2px 5px;margin-left:0}
+  .app-shell.onboarding-mode .topbar-actions{display:flex;justify-content:flex-end}
+  .profile-page>.page-heading{margin-bottom:20px}
+  .profile-page>.page-heading h1{font-size:24px;line-height:1.4;letter-spacing:-.025em}
+  :lang(my) .profile-page>.page-heading h1{font-size:22px;line-height:1.7}
+  .profile-page .profile-form{padding:20px;min-width:0}
+  .profile-page .profile-identity{gap:12px;min-width:0}
+  .profile-page .profile-identity>.avatar{width:48px;height:48px;min-width:48px;min-height:48px;flex:none}
+  .profile-page .profile-identity>div{min-width:0;flex:1}
+  .profile-page .profile-identity :is(strong,p){overflow-wrap:anywhere}
+  .profile-page .profile-logout{width:44px;min-width:44px;min-height:44px;flex:none;justify-content:center;align-items:center}
+  .profile-page :is(input,select,textarea){font-size:16px}
+}
+@media(max-width:360px){
+  .app-shell .topbar{padding:0 10px}
+  .app-shell .topbar .ds-plan-badge-name,.app-shell .badge-credit-full{display:none}
+  .app-shell .badge-credit-compact{display:inline}
+  .app-shell .topbar .ds-plan-badge.no-wallet .ds-plan-badge-name{display:inline}
+}
+
+.myid-entry{display:flex;flex-direction:column;gap:20px;min-width:0;overflow-wrap:anywhere}
+.myid-entry h2{margin:0;font-size:24px;line-height:1.6}
+.myid-entry>p,.myid-otp-note p{margin:0;line-height:1.8}
+.myid-otp-note{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2)}
+.myid-otp-note>svg{flex-shrink:0;margin-top:3px}
+.myid-entry>a{min-height:48px;height:auto;white-space:normal;text-align:center}
+.auth-v2 .auth-hero,.auth-v2 .auth-form-panel{min-width:0;overflow-wrap:anywhere}.auth-v2 .auth-hero{max-width:100%}
+.auth-v2 .auth-hero{animation:none}
