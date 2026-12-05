@@ -27,7 +27,9 @@
 .mf-ps-stage strong{font:500 18px/1.5 var(--ds-head)}
 :lang(my) .mf-ps-stage strong{font-size:16px;line-height:1.7}
 .mf-ps-bnote{padding:12px 16px;border-radius:16px;background:var(--ps-card)}
-.mf-ps-bnote .bee-message{margin:0}
+/* one bee per screen (the week stage row has it): the notes are text only */
+.mf-ps-bnote{margin:0;font:500 14px/1.55 var(--ds-font);color:var(--ps-ink,inherit)}
+:lang(my) .mf-ps-bnote{line-height:1.8}
 /* timeline */
 .mf-ps-tl{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:16px;position:relative}
 .mf-ps-tl li{position:relative;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
@@ -187,3 +189,4 @@
 .mf-ps-more h2{font:600 18px/1.4 var(--ds-head)}
 .mf-ps-opt-card strong{font-size:15px}
 :lang(my) .mf-ps-more h2{font-size:17px;line-height:1.7}
+.mf-ps-locked .mf-ps-bnote{padding:0;background:none}

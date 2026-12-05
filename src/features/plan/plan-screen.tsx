@@ -19,7 +19,7 @@ import { Modal } from '@/shared/ui';
 import { MusicPicker, music } from './workout-music';
 import { planLock } from '@/locales/workout-voice';
 import { personalUi } from '@/locales/personal-ui';
-import { BeeMessage, Mascot } from '../gamification/mascot';
+import { Mascot } from '../gamification/mascot';
 import { getLocation, startPlanDay, type Plan, type PlanDayView } from './plan-view';
 import { StretchList } from './stretch-list';
 
@@ -28,10 +28,20 @@ type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' }
 type GoalChoice = 'lose' | 'general_fitness' | 'build_strength' | 'build_muscle' | 'improve_endurance';
 type Level = 'beginner' | 'intermediate' | 'advanced';
 const P = '/images/poster/', B = '/images/banners/';
-// One cover per muscle focus (owner poster artwork, same images as the Workouts cards).
-const COVER: Record<string, string> = { push: P + 'arms.webp', upper: P + 'arms.webp', upper_core: P + 'arms.webp', arms: P + 'arms.webp', shoulders: B + 'push.webp', chest: B + 'chest.webp', chest_focus: B + 'chest.webp',
-  pull: B + 'pull.webp', back: B + 'upper.webp', back_focus: B + 'upper.webp', legs: P + 'legs.webp', lower: P + 'legs.webp', core: P + 'core.webp', cardio: P + 'cardio.webp' };
-const cover = (split: string) => COVER[split] ?? P + 'full-body.webp';
+// Covers per muscle focus (owner poster artwork + banners, same images as the Workouts cards). A plan often repeats
+// one split (Full body x3), so each split has several images and the day number picks one: days never look identical.
+const ARMS = [P + 'arms.webp', B + 'push.webp'], CHEST = [B + 'chest.webp', B + 'push.webp'], BACK = [B + 'upper.webp', B + 'pull.webp'];
+const COVERS: Record<string, string[]> = { push: [B + 'push.webp', P + 'arms.webp'], upper: ARMS, upper_core: [P + 'arms.webp', P + 'core.webp'], arms: ARMS,
+  shoulders: [B + 'push.webp', P + 'arms.webp'], chest: CHEST, chest_focus: CHEST, pull: [B + 'pull.webp', B + 'upper.webp'], back: BACK, back_focus: BACK,
+  legs: [P + 'legs.webp', B + 'jump.webp'], lower: [P + 'legs.webp', B + 'jump.webp'], core: [P + 'core.webp', B + 'core.webp'], cardio: [P + 'cardio.webp', B + 'hiit.webp', B + 'jump.webp'] };
+const FULL = [P + 'full-body.webp', B + 'fullbody.webp', B + 'hiit.webp', B + 'jump.webp'];
+// Assign covers across the whole week in day order: each day takes the first image of its split not used yet, so no
+// two days share a picture while the split still has unused ones.
+const coverFor = (days: { day: number; split: string }[], day: number) => {
+  const used = new Set<string>(); let out = FULL[0];
+  for (const d of [...days].sort((x, y) => x.day - y.day)) { const list = COVERS[d.split] ?? FULL;
+    const pick = list.find(src => !used.has(src)) ?? list[(d.day - 1) % list.length]; used.add(pick); if (d.day === day) { out = pick; break; } }
+  return out; };
 const PROGRAMS = ['personal', 'four_day', 'gym_beginner'] as const;
 const MINUTES = [10, 20, 30, 45] as const;
 
@@ -97,7 +107,7 @@ export function PlanScreen() {
       <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={u.back} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
       {places.length > 1 && <div className="mf-ps-chips" role="radiogroup" aria-label={`${tt.home} / ${tt.gym}`}>{places.map(l => <button key={l} type="button" role="radio" aria-checked={location === l} className={`mf-ps-chip ${location === l ? 'on' : ''} ${l === 'gym' && gymLocked ? 'locked' : ''}`} onClick={() => guardPlace(gymLocked, switchTo)(l)}>{l === 'home' ? <Home size={18}/> : <Dumbbell size={18}/>}{tt[l]}{l === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>}
       <article className="mf-ps-hero">
-        <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${cover(d.split)})` }} aria-hidden="true"/>
+        <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
         <span className="mf-ps-tag">{u.day} {d.day}</span>
         <div className="mf-ps-hero-tx"><h2>{u.day} {d.day} · {title(d)}</h2><p><span><Clock size={16}/>{d.minutes} {u.min}</span><span aria-hidden="true">·</span><span><Dumbbell size={16}/>{d.items.length} {u.exercises}</span></p></div>
       </article>
@@ -136,11 +146,11 @@ export function PlanScreen() {
       <span><small>{p.weekOnly.replace('{w}', String(blockWeek)).replace('{m}', '4')}</small>
         <strong>{u.stages[plan.stage]}{plan.deload ? ` · ${u.deloadWeek}` : ''}</strong></span>
       <b className="mf-ps-count" aria-label={p.weekOf.replace('{w}', String(blockWeek)).replace('{m}', '4').replace('{d}', String(plan.completed)).replace('{t}', String(plan.total))}><LayoutGrid size={16} aria-hidden="true"/>{plan.completed}/{plan.total}</b></div>
-    {plan.source === 'ai' && plan.aiRationale && <div className="mf-ps-bnote" role="note"><BeeMessage state="pointing" size={48} text={(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}/></div>}
-    {(plan.missed ?? 0) > 0 && <div className="mf-ps-bnote" role="note"><BeeMessage state="pointing" size={48} text={lk.missed.replace('{n}', String(plan.missed)).replace('{d}', String(plan.current))}/></div>}
+    {plan.source === 'ai' && plan.aiRationale && <p className="mf-ps-bnote" role="note">{(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}</p>}
+    {(plan.missed ?? 0) > 0 && <p className="mf-ps-bnote" role="note">{lk.missed.replace('{n}', String(plan.missed)).replace('{d}', String(plan.current))}</p>}
     {plan.days.some(d => d.minutes < plan.sessionMinutes - 3) && <p className="mf-ps-muted">{copy.budgetHint}</p>}
     {!plan.days.length && <p className="mf-ps-muted">{p.noDays}</p>}
-    {plan.days.length > 0 && !current && <div className="mf-ps-bnote"><BeeMessage state="celebrating" size={48} text={u.weekDone}/></div>}
+    {plan.days.length > 0 && !current && <p className="mf-ps-bnote" role="note">{u.weekDone}</p>}
     <ol className="mf-ps-tl">{plan.days.map(d => { const isToday = current?.day === d.day, locked = isToday && plan.lockedToday && !data.activeSession;
       return <li key={d.day} className={`${isToday ? 'is-today' : ''} ${d.done ? 'is-done' : ''}`}>
         <span className="mf-ps-dot" aria-hidden="true">{d.done && <Check size={14} strokeWidth={3}/>}</span>
@@ -148,7 +158,7 @@ export function PlanScreen() {
             the photo on the right and a Done / Upcoming tag */}
         {isToday ? <article className="mf-ps-day mf-ps-now">
           <button type="button" className="mf-ps-day-main" onClick={() => setScreen({ kind: 'day', day: d.day })}>
-            <i className="mf-ps-now-img" style={{ backgroundImage: `url(${cover(d.split)})` }} aria-hidden="true"/>
+            <i className="mf-ps-now-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
             <span className="mf-ps-badge">{locked ? p.lockedTag : p.todayTag}</span>
             <span className="mf-ps-now-tx"><strong>{u.day} {d.day}</strong><small>{title(d)}</small></span>
             <span className="mf-ps-now-chips"><span><Clock size={14} aria-hidden="true"/>{d.minutes} {u.min}</span><span><Dumbbell size={14} aria-hidden="true"/>{d.items.length} {u.exercises}</span></span>
@@ -162,10 +172,10 @@ export function PlanScreen() {
           <button type="button" className="mf-ps-day-main" onClick={() => setScreen({ kind: 'day', day: d.day })}>
             <span className="mf-ps-next-tx"><span className={`mf-ps-badge ${d.done ? 'done' : ''}`}>{d.done ? p.doneTag : p.upcoming}</span>
               <strong>{u.day} {d.day}</strong><small>{title(d)}</small><small className="mf-ps-next-m">{d.minutes} {u.min}<i aria-hidden="true"/>{d.items.length} {u.exercises}</small></span>
-            <i className="mf-ps-next-img" style={{ backgroundImage: `url(${cover(d.split)})` }} aria-hidden="true"/>
+            <i className="mf-ps-next-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
           </button>
         </article>}</li>; })}</ol>
-    {current && plan.lockedToday && !data.activeSession && <div className="mf-ps-locked" role="status"><BeeMessage state="pointing" size={48} text={lk.locked.replace('{n}', String(current.day))}/>
+    {current && plan.lockedToday && !data.activeSession && <div className="mf-ps-locked" role="status"><p className="mf-ps-bnote">{lk.locked.replace('{n}', String(current.day))}</p>
       <div className="mf-ps-locked-row">{doneToday && <button type="button" className="mf-ps-pill" disabled={busy !== null} onClick={() => void start(doneToday)}>{busy === doneToday.day ? <Loader2 className="spin" size={18}/> : <RotateCcw size={18}/>}{lk.again} · {u.day} {doneToday.day}</button>}
         <button type="button" className="mf-ps-pill" onClick={() => go('discover')}><Compass size={18}/>{lk.free}</button></div></div>}
     <section className="mf-ps-more" aria-labelledby="mf-ps-more"><h2 id="mf-ps-more">{p.more}</h2>
