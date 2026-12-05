@@ -23,6 +23,7 @@ import {billingFor,demoPurchase,requireFeature,withCredits} from '@/server/billi
 import {logRouteError} from '@/server/support-log';
 import {prizeFor} from '@/server/prize';
 import {saveTodayChoice,saveWeekReview} from '@/server/adaptation';
+import {saveProfileBody} from '@/server/profile-body';
 export const runtime='nodejs';import { modeExerciseFilter } from '@/server/training-modes';
 export const dynamic='force-dynamic';
 async function handler(request:Request,context:{params:Promise<{path:string[]}>}){
@@ -91,6 +92,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&key==='energy')result=await energySummary(user.id);
   else if(!write&&key==='insights')result=await coachInsights(user.id);
   else if(write&&key==='energy/body')result=await saveBody(user.id,body);
+  else if(write&&key==='profile/body')result=await saveProfileBody(user.id,body);
   else if(write&&key==='energy/food')result=await logFood(user.id,body);
   else if(write&&key==='energy/activity')result=await logActivity(user.id,body);
   else if(write&&key==='energy/delete')result=await deleteLog(user.id,body);
@@ -98,6 +100,8 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&path[0]==='recommend'&&path.length===2)result=await exerciseRecommendations(user.id,path[1].slice(0,100),place);
   else if(!write&&key==='voice')result={configured:ttsConfigured(),locales:[...(ttsConfigured('my')?['my-MM']:[]),...(ttsConfigured('en')?['en']:[])]};
   else if(!write&&key==='exercises'){const allowed=await modeExerciseFilter();result=(await prisma.exercise.findMany({where:activeCatalog,include:{translations:true,favorites:{where:{userId:user.id},select:{exerciseId:true}}},orderBy:{name:'asc'},take:1000})).filter(e=>allowed({...e,equipment:e.equipment as string[]}));}
+  else if(!write&&key==='history')result=await trainingHistory(user.id);
+  else if(!write&&path[0]==='history'&&path.length===2)result=await historySession(user.id,path[1]);
   else if(!write&&path[0]==='sessions'&&path.length===2)result={...await getSession(user.id,path[1]),serverNow:new Date().toISOString()};
   else if(!write&&key==='recommendation')result=await recommendTrainingFocus(user.id,{location:new URL(request.url).searchParams.get('location')??'home'});
   else if(write&&path[0]==='sessions'&&path[2]==='feedback'&&path.length===3)result=await saveFeedback(user.id,path[1],body);
@@ -122,3 +126,4 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
 }
 export const GET=handler;export const POST=handler;
 import { activeCatalog } from '@/server/catalog';
+import { trainingHistory, historySession } from '@/server/history';

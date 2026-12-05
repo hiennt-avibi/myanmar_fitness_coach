@@ -3,6 +3,7 @@
 // Nothing here is medical advice; numbers are common evidence-based ranges for healthy adults.
 import { doseFor, type Level } from './dose';
 import { availableAt } from './exercise-place';
+import { MUSCLE_GROUP } from './muscle-groups';
 export { availableAt } from './exercise-place';
 
 export type ProgramExercise = { selectionRank?: number; id: string; videoUrl?: string | null; primaryMuscles?: string[]; secondaryMuscles?: string[]; equipment: string[]; difficulty: string; tags?: string[]; tracking?: string; guidance?: { home?: unknown[]; perSide?: boolean } };
@@ -27,6 +28,8 @@ export type Split = keyof typeof SPLITS | 'full' | 'upper' | 'lower' | 'chest_fo
 const SPLIT_MUSCLES: Record<Split, readonly string[]> = { ...SPLITS, full: [...SPLITS.push, ...SPLITS.pull, ...SPLITS.legs, ...SPLITS.core], upper: [...SPLITS.push, ...SPLITS.pull], lower: [...SPLITS.legs, ...SPLITS.core],
   chest_focus: ['chest'], back_focus: ['upper-back', 'lower-back', 'trapezius', 'back-deltoids'], arms: ['biceps', 'triceps', 'forearm'], shoulders: ['front-deltoids', 'back-deltoids'],
   upper_core: ['chest', 'front-deltoids', 'back-deltoids', 'triceps', 'abs', 'obliques', 'lower-back'] };
+// Body area of the muscle-named cards (secondary-muscle matching is by area, not by single muscle).
+const CARD_GROUPS: Partial<Record<Split, readonly string[]>> = { chest_focus: ['chest'], back_focus: ['back'], arms: ['arms'], shoulders: ['shoulders'] };
 // One-muscle sessions repeat a pattern on purpose (bench + incline + machine press); mixed sessions vary patterns.
 const FOCUSED = new Set<Split>(['chest_focus', 'back_focus', 'arms', 'shoulders']);
 const rank: Record<string, number> = { beginner: 0, intermediate: 1, advanced: 2 };
@@ -38,9 +41,13 @@ export function exercisesFor(muscles: readonly string[], library: ProgramExercis
 // Pick up to `max` exercises that cover as many different target muscles as possible (compound first), at or below the user level.
 export function pickSession(split: Split, library: ProgramExercise[], location: 'home' | 'gym', level: Level, max = 5, priorityMuscles: readonly string[] = [], strict = false) {
   const targets = SPLIT_MUSCLES[split];
-  // strict ("Workouts for you" banners named by muscle): a move counts only when its MAIN muscle (first primary) is a
-  // target, so a lateral raise (front + rear delts) is not a back move. The weekly plan keeps the wider match.
-  const pool = exercisesFor(targets, library, location).filter(e => (rank[e.difficulty] ?? 1) <= rank[level] && (!strict || targets.includes((e.primaryMuscles ?? [])[0] ?? '')))
+  // strict ("Workouts for you" banners named by muscle): a move counts when its MAIN muscle is a target, or (owner request
+  // 2026-12-04) when one of its CMS secondary muscles belongs to the card's body area, so one move can serve several cards.
+  // Area-level matching keeps a lateral raise (front + rear delts = shoulders) out of the back card. Main matches go first.
+  const cardGroups: readonly string[] = CARD_GROUPS[split] ?? [...new Set(targets.map(m => MUSCLE_GROUP[m]).filter(Boolean))];
+  const mainHit = (e: ProgramExercise) => targets.includes((e.primaryMuscles ?? [])[0] ?? '');
+  const strictOk = (e: ProgramExercise) => mainHit(e) || (e.primaryMuscles ?? []).slice(1).some(m => cardGroups.includes(MUSCLE_GROUP[m] ?? ''));
+  const pool = exercisesFor(targets, library, location).filter(e => (rank[e.difficulty] ?? 1) <= rank[level] && (!strict || strictOk(e)))
     .sort((a, b) => (b.primaryMuscles?.length ?? 0) + (b.secondaryMuscles?.length ?? 0) * 0.5 - ((a.primaryMuscles?.length ?? 0) + (a.secondaryMuscles?.length ?? 0) * 0.5)
       || Number(location === 'gym') * (Number(b.equipment.some(q => q !== 'body weight')) - Number(a.equipment.some(q => q !== 'body weight'))) || (a.selectionRank??0)-(b.selectionRank??0) || a.id.localeCompare(b.id));
   const chosen: ProgramExercise[] = [], covered = new Set<string>(), patterns = new Set<string>();
@@ -52,9 +59,13 @@ export function pickSession(split: Split, library: ProgramExercise[], location: 
   const newMuscles = (e: ProgramExercise) => (e.primaryMuscles ?? []).filter(m => targets.includes(m) && !covered.has(m)).length;
   while (chosen.length < max) {
     const next = pool.filter(e => !chosen.includes(e)).sort((a, b) => Number(fresh(b)) - Number(fresh(a))
+      || (strict ? Number(mainHit(b)) - Number(mainHit(a)) : 0)
       || Number(newMuscles(b) > 0 || !!multi(b)) - Number(newMuscles(a) > 0 || !!multi(a))
       || (b.primaryMuscles ?? []).filter(m => priorityMuscles.includes(m)).length - (a.primaryMuscles ?? []).filter(m => priorityMuscles.includes(m)).length
-      || multi(b) - multi(a) || newMuscles(b) - newMuscles(a) || (a.selectionRank??0)-(b.selectionRank??0))[0];
+      // variety (owner check 2026-12-03): among moves that pass the quality tiers above (new pattern, adds a target muscle
+      // or is multi-joint, priority muscles, multi-joint first), "adds any new muscle" is a yes/no, not a count — counting
+      // made the same few multi-muscle moves win every day, so the daily/weekly rotation (selectionRank) never applied
+      || multi(b) - multi(a) || Number(newMuscles(b) > 0) - Number(newMuscles(a) > 0) || (a.selectionRank??0)-(b.selectionRank??0))[0];
     // gym: stop rather than add a second machine of the same pattern (fill adds sets instead); home circuits keep variety
     if (!next || (location === 'gym' && !fresh(next) && chosen.length >= 3)) break;
     chosen.push(next); (next.primaryMuscles ?? []).forEach(m => covered.add(m)); patterns.add(pat(next));

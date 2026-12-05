@@ -6,7 +6,7 @@ import { gameSummary } from './gamification';
 import { persistDatabase } from './durability';
 import en from '@/locales/game-en';
 import my from '@/locales/game-my';
-export const notificationSchema=z.object({enabled:z.boolean(),reminders:z.boolean(),milestones:z.boolean(),summaries:z.boolean(),restMessages:z.boolean(),reminderMinute:z.number().int().min(0).max(1439),quietStart:z.number().int().min(0).max(1439),quietEnd:z.number().int().min(0).max(1439)}).strict();
+export const notificationSchema=z.object({water:z.boolean().optional(),enabled:z.boolean(),reminders:z.boolean(),milestones:z.boolean(),summaries:z.boolean(),restMessages:z.boolean(),reminderMinute:z.number().int().min(0).max(1439),quietStart:z.number().int().min(0).max(1439),quietEnd:z.number().int().min(0).max(1439)}).strict();
 export function pushConfigured(){return Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY);}
 export const pushSubscriptionSchema=z.object({endpoint:z.string().url().max(2048).refine(value=>{
   const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='fcm.googleapis.com'||u.hostname==='web.push.apple.com'||u.hostname.endsWith('.push.services.mozilla.com')||u.hostname.endsWith('.notify.windows.com'));
@@ -25,11 +25,16 @@ export async function notificationState(userId:string){
     return {...job,summary:{week,count:days.filter(d=>d.kind==='complete').length,goal:days[0]?.weeklyGoal??0}};
   }));
   const state=await prisma.gameState.findUnique({where:{userId}});
-  return {preferences,items,timezone:state?.timezone??'Asia/Yangon',pushAvailable:pushConfigured(),publicKey:pushConfigured()?process.env.VAPID_PUBLIC_KEY:null};
+  return {preferences:{...preferences,water:await waterRemindersOn(userId,preferences.reminders)},items,timezone:state?.timezone??'Asia/Yangon',pushAvailable:pushConfigured(),publicKey:pushConfigured()?process.env.VAPID_PUBLIC_KEY:null};
 }
+// Water reminders have their own switch (Notifications screen, 2026-12-03). Stored as an owner-scoped key so no
+// column migration is needed; without a saved choice water follows the general reminder switch (previous behaviour).
+const WATER_KEY='notify:water';
+export async function waterRemindersOn(userId:string,reminders:boolean){const v=(await prisma.aiMemory.findUnique({where:{userId_key:{userId,key:WATER_KEY}},select:{content:true}}))?.content;return v==='on'?true:v==='off'?false:reminders;}
 export async function saveNotificationPreferences(userId:string,raw:unknown){
-  const data=notificationSchema.parse(raw);
+  const {water,...data}=notificationSchema.parse(raw);
   return prisma.$transaction(async tx=>{
+    if(water!==undefined){const content=water?'on':'off';await tx.aiMemory.upsert({where:{userId_key:{userId,key:WATER_KEY}},create:{userId,key:WATER_KEY,content},update:{content}});}
     const pref=await tx.notificationPreference.upsert({where:{userId},create:{userId,...data},update:{...data,...(!data.enabled?{pushEnabled:false}:{})}});
     if(!data.enabled){await tx.notificationJob.updateMany({where:{userId,status:'pending'},data:{status:'cancelled',pushState:'cancelled'}});await tx.pushDevice.deleteMany({where:{userId}});}
     return pref;
@@ -67,6 +72,7 @@ async function planReminder(userId:string,today:string,zone:string):Promise<'pla
 export async function tickUser(userId:string,now=new Date(),sendPush=false) {
   const pref=await prisma.notificationPreference.findUnique({where:{userId}});
   if(!pref?.enabled)return;
+  const waterOn=await waterRemindersOn(userId,pref.reminders);
   const summary=await gameSummary(userId,now),today=summary.today,minute=localMinute(now,summary.state.timezone);
   await prisma.notificationPreference.update({where:{userId},data:{checkedAt:now}});
   if(quietNow(minute,pref.quietStart,pref.quietEnd))return;
@@ -78,13 +84,13 @@ export async function tickUser(userId:string,now=new Date(),sendPush=false) {
     const type=planType?null:kind==='open'&&pref.reminders?'training':['rest','recovery','transition'].includes(kind)&&pref.restMessages?'rest':null;
     if(type)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:type+':'+today}},create:{userId,key:type+':'+today,type,day:today},update:{}});
     // gentle habit nudges, once per day each
-    if(pref.reminders&&minute>=15*60){const ml=(await prisma.waterLog.aggregate({where:{userId,day:today},_sum:{ml:true}}))._sum.ml??0;if(ml<800)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'water:'+today}},create:{userId,key:'water:'+today,type:'water',day:today},update:{}});}
+    if(waterOn&&minute>=15*60){const ml=(await prisma.waterLog.aggregate({where:{userId,day:today},_sum:{ml:true}}))._sum.ml??0;if(ml<800)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'water:'+today}},create:{userId,key:'water:'+today,type:'water',day:today},update:{}});}
     if(pref.reminders&&minute>=20*60&&!(await prisma.foodLog.count({where:{userId,day:today}})))await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'meal:'+today}},create:{userId,key:'meal:'+today,type:'meal',day:today},update:{}});
     if(weekday(today)===0&&pref.summaries)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'weekly:'+today}},create:{userId,key:'weekly:'+today,type:'weekly',day:today},update:{}});
   }
   const jobs=await prisma.notificationJob.findMany({where:{userId,status:'pending'},orderBy:{createdAt:'asc'},take:10});
   for(const job of jobs){
-    const allowed=job.type==='milestone'?pref.milestones:['training','water','meal','plan','missed'].includes(job.type)?pref.reminders:job.type==='weekly'?pref.summaries:pref.restMessages;
+    const allowed=job.type==='water'?waterOn:job.type==='milestone'?pref.milestones:['training','water','meal','plan','missed'].includes(job.type)?pref.reminders:job.type==='weekly'?pref.summaries:pref.restMessages;
     if(!allowed||(job.type!=='milestone'&&job.day!==today)) {await prisma.notificationJob.update({where:{id:job.id},data:{status:'cancelled',pushState:'cancelled'}});continue;}
     const recent=await prisma.notificationJob.count({where:{userId,status:'delivered',deliveredAt:{gte:new Date(now.getTime()-86400000)}}});
     if(recent>=3)break;
@@ -95,7 +101,7 @@ export async function tickUser(userId:string,now=new Date(),sendPush=false) {
   const pending=await prisma.notificationJob.findMany({where:{userId,status:'delivered',pushState:'pending'},take:2,orderBy:{deliveredAt:'asc'}});
   const devices=await prisma.pushDevice.findMany({where:{userId}}),profile=await prisma.fitnessProfile.findUnique({where:{userId}});
   for(const job of pending){
-    const allowed=job.type==='milestone'?pref.milestones:['training','water','meal','plan','missed'].includes(job.type)?pref.reminders:job.type==='weekly'?pref.summaries:pref.restMessages;
+    const allowed=job.type==='water'?waterOn:job.type==='milestone'?pref.milestones:['training','water','meal','plan','missed'].includes(job.type)?pref.reminders:job.type==='weekly'?pref.summaries:pref.restMessages;
     if(!allowed){await prisma.notificationJob.update({where:{id:job.id},data:{pushState:'cancelled'}});continue;}
     if(job.deliveredAt&&now.getTime()-job.deliveredAt.getTime()>86400000){await prisma.notificationJob.update({where:{id:job.id},data:{pushState:'expired'}});continue;}
     for(const device of devices){

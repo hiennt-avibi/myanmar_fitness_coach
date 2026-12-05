@@ -1,7 +1,7 @@
 // Spoken workout cues, music picker and start-bar labels. Burmese is provisional until reviewed by a fluent speaker.
 export const workoutVoice = {
   en: {
-    tapToBegin: 'Tap to begin',
+    tapToBegin: 'Tap to begin', prev: 'Prev', takeRest: 'Take a rest', nextMovement: 'Next movement ({a}/{b})',
     startsIn: '{name} starts in',
     encourage:'Keep breathing. Maintain your pace.',
     volume:'Volume',
@@ -24,7 +24,7 @@ export const workoutVoice = {
     voiceOff: 'Voice guide off',
   },
   my: {
-    tapToBegin: 'စတင်ရန် နှိပ်ပါ',
+    tapToBegin: 'စတင်ရန် နှိပ်ပါ', prev: 'ယခင်', takeRest: 'ခဏ အနားယူပါ', nextMovement: 'နောက်လှုပ်ရှားမှု ({a}/{b})',
     encourage:'အသက်ကို ပုံမှန်ရှူပါ။',
     volume:'အသံအတိုးအကျယ်',
     startsIn: '{name} စတင်ပါမည်',
@@ -76,6 +76,12 @@ export const freeChoice = {
   my: { level: 'ပြင်းအား', light: 'ပေါ့', medium: 'အလယ်အလတ်', hard: 'ပြင်း', shuffle: 'လေ့ကျင့်ခန်း ပြောင်းရန်', shuffleDone: 'ယနေ့ ထပ်ပြောင်း၍ မရတော့ပါ', ai: 'AI နည်းပြက စီစဉ်ပေးထားသည်', planOverlap: 'ယနေ့ သင့်အစီအစဉ်တွင် ဤကြွက်သားများကို လေ့ကျင့်ပြီးပါပြီ။ ဤသည်မှာ အပိုနှင့် မတူသော လေ့ကျင့်ခန်းများ ဖြစ်၍ ဖြည်းဖြည်း လုပ်ပါ။' },
 } as const;
 
+// Quick workout detail (v3 design w3/w4). Burmese provisional.
+export const quickDetail = {
+  en: { quick: 'Quick workout', setting: 'Duration · Intensity', change: 'Change', forLevel: 'Sets and reps for your fitness level.', sheetTitle: 'Duration & intensity', duration: 'Duration', apply: 'Apply', more: 'See {n} more moves', arranging: 'The AI coach is picking new moves…' },
+  my: { quick: 'အမြန် လေ့ကျင့်ခန်း', setting: 'ကြာချိန် · ပြင်းအား', change: 'ပြောင်းရန်', forLevel: 'သင့်ကြံ့ခိုင်မှုအဆင့်အတွက် အစုံနှင့် အကြိမ်ရေ။', sheetTitle: 'ကြာချိန်နှင့် ပြင်းအား', duration: 'ကြာချိန်', apply: 'အတည်ပြုရန်', more: 'နောက်ထပ် လှုပ်ရှားမှု {n} ခု ကြည့်ရန်', arranging: 'AI နည်းပြက လှုပ်ရှားမှုအသစ်များ ရွေးနေပါသည်…' },
+} as const;
+
 export const lengthPick = {
   en: { label: 'Workout length', longer: 'Your plan starts shorter for now. This longer session follows the time you chose. Take extra breaks if you need them.' },
   my: { label: 'လေ့ကျင့်ချိန်', longer: 'သင့်အစီအစဉ်က ယခုအချိန်တွင် တိုတိုဖြင့် စတင်သည်။ ဤပိုရှည်သော အစီအစဉ်သည် သင်ရွေးသည့်အချိန်အတိုင်း ဖြစ်သည်။ လိုအပ်ပါက ပိုအနားယူပါ။' },
@@ -108,8 +114,8 @@ export const cheers = {
 
 // Welcome screen before onboarding. Burmese provisional.
 export const welcome = {
-  en: { title: 'Your personal fitness coach', lead: 'A few quick questions and your plan is ready.', p1: 'A plan made for you', p2: 'Follow-along videos', p3: 'AI coach every day', go: "Let's start", bee: 'Mingalaba! I will guide every workout with you.' },
-  my: { title: 'သင့်ကိုယ်ပိုင် ကြံ့ခိုင်ရေး နည်းပြ', lead: 'မေးခွန်း အနည်းငယ် ဖြေပြီး သင့်အစီအစဉ် အဆင်သင့်ဖြစ်ပါမည်။', p1: 'သင့်အတွက် အစီအစဉ်', p2: 'လိုက်လုပ်ရန် ဗီဒီယိုများ', p3: 'နေ့စဉ် AI နည်းပြ', go: 'စတင်မည်', bee: 'မင်္ဂလာပါ! လေ့ကျင့်မှုတိုင်းကို အတူ လမ်းပြပေးပါမည်။' },
+  en: { hi: 'Mingalaba!', title: 'Your personal fitness coach', lead: 'Answer a few quick questions to get a workout plan that fits you.', go: 'Get started' },
+  my: { hi: 'မင်္ဂလာပါ!', title: 'သင့်ကိုယ်ပိုင် ကြံ့ခိုင်ရေး နည်းပြ', lead: 'မေးခွန်း အနည်းငယ် ဖြေပြီး သင်နှင့် ကိုက်ညီသော လေ့ကျင့်ရေး အစီအစဉ် ရယူပါ။', go: 'စတင်မည်' },
 } as const;
 
 // PT plan-generation overlay. Burmese provisional.

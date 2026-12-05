@@ -5,6 +5,7 @@ import { ApiError, profileSchema } from './validation';
 import { bodyPreferencesSchema } from '@/shared/body-preferences';
 import { civilDay } from './streak';
 import { startingStep } from '@/shared/training-profile';
+import { bodyPlausible } from '@/shared/body-check';
 
 export const intakeInput = profileSchema.extend({
   heightCm: z.number().min(120).max(230), weightKg: z.number().min(30).max(250),
@@ -13,17 +14,20 @@ export const intakeInput = profileSchema.extend({
   sessionMinutes: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(45)]),
   weightGoal: z.enum(['lose', 'maintain', 'gain']), bodyPreferences: bodyPreferencesSchema,
   screening: profileSchema.shape.screening.unwrap(), healthClearance: z.boolean(),
-}).strict();
+  // optional chosen training weekdays (0=Mon..6=Sun), one per training day (onboarding v3 step "Which days suit you best?")
+  weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(6).refine(x => new Set(x).size === x.length).optional(),
+}).strict().refine(v => !v.weekdays || v.weekdays.length === v.daysPerWeek, { message: 'WEEKDAYS_MATCH_DAYS', path: ['weekdays'] });
 export async function saveIntake(userId: string, raw: unknown) {
-  const { weightKg, age, ...body } = intakeInput.parse(raw);
-  await requireTrainingPlace(body.trainingLocation);
+  const { weightKg, age, weekdays: chosenDays, ...body } = intakeInput.parse(raw);
+  await requireTrainingPlace(body.trainingLocation, userId);
+  if (!bodyPlausible(body.heightCm, weightKg)) throw new ApiError(400, 'BODY_IMPLAUSIBLE');
   const bmi = weightKg / (body.heightCm / 100) ** 2;
   if (body.weightGoal === 'lose' && bmi < 18.5) throw new ApiError(400, 'GOAL_BMI_TOO_LOW');
   const needsReview = body.screening.heart || body.screening.chestPain || body.screening.dizziness || body.screening.pregnancy;
   void needsReview; // owner decision: health answers never block; the app shows a safety note and keeps low-impact choices instead
   const screened = Object.values(body.screening).some(Boolean);
   const equipment = body.trainingLocation === 'home' ? ['body weight'] : [...new Set(['body weight', ...body.equipment])];
-  const weekdays = ({1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5]} as Record<number,number[]>)[body.daysPerWeek];
+  const weekdays = chosenDays ? [...chosenDays].sort((a, b) => a - b) : ({1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5]} as Record<number,number[]>)[body.daysPerWeek];
   const data = { ...body, equipment, birthYear: new Date().getUTCFullYear() - age, intakeVersion: 1,
     onboarded: true, program: 'personal', planWeek: 1,
     planStep: startingStep(body.experience, { age, screened, activityLevel: body.activityLevel }) };

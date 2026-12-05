@@ -1,0 +1,26 @@
+import { afterAll, expect, test } from 'vitest';
+import { prisma } from '../src/shared/lib/prisma';
+import { createPlan, startSession, logSet, finishSession } from '../src/server/services';
+import { historySession, trainingHistory } from '../src/server/history';
+const prefix=`history-${Date.now()}`;
+afterAll(async()=>{await prisma.user.deleteMany({where:{id:{startsWith:prefix}}});await prisma.$disconnect();});
+test('Progress history is owner-scoped and summarizes completed sessions',async()=>{
+  const a=prefix+'a',b=prefix+'b';
+  await prisma.user.createMany({data:[a,b].map(id=>({id,name:id,email:id+'@example.test'}))});
+  const exercise=await prisma.exercise.findFirstOrThrow();
+  const plan=await createPlan(a,{name:'History plan',goal:'Build a habit',weeks:1,days:[{name:'Chest · Shoulders',week:1,weekday:0,exercises:[{exerciseId:exercise.id,sets:2,reps:10,restSeconds:60,targetKg:0}]}]});
+  const session=await startSession(a,plan.days[0].id);
+  await logSet(a,session.id,{exerciseId:exercise.id,setIndex:0,reps:10,weight:10,unit:'kg',restSeconds:60});
+  await logSet(a,session.id,{exerciseId:exercise.id,setIndex:1,reps:9,weight:10,unit:'kg',restSeconds:60});
+  await finishSession(a,session.id,'');
+  await expect(historySession(b,session.id)).rejects.toMatchObject({status:404});
+  expect((await trainingHistory(b)).sessions).toHaveLength(0);
+  const h=await trainingHistory(a);
+  expect(h.sessions).toHaveLength(1);
+  expect(h.sessions[0]).toMatchObject({id:session.id,title:'Chest · Shoulders',sets:2});
+  expect(Object.values(h.counts).reduce((x,y)=>x+y,0)).toBe(1);
+  expect(h.week).toMatchObject({workouts:1,sets:2});
+  const d=await historySession(a,session.id);
+  expect(d).toMatchObject({sets:2,feeling:null});
+  expect(d.exercises).toEqual([expect.objectContaining({exerciseId:exercise.id,reps:[10,9],weightKg:10})]);
+});

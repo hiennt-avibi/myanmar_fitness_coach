@@ -7,21 +7,21 @@ import { billingPackageInput } from '@/shared/billing-package-input';
 import type { CreditAction, FeatureKey, PackageKind } from '@/shared/billing';
 
 // CMS: packages (price, days, credits, features per package), credit cost per AI action and "Tạm miễn phí" (default ON).
-type Pkg = { id?: string; code: string; kind: PackageKind; nameEn: string; nameMy: string; taglineEn: string; taglineMy: string; price: number; currency: string; durationDays: number; credits: number; planMoves: number; features: FeatureKey[]; autoRenew: boolean; recommended: boolean; active: boolean; sortOrder: number };
-type Data = { demoPurchase: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number>; features: FeatureKey[]; actions: CreditAction[]; actionFeature: Record<CreditAction, FeatureKey | null>; library: { total: number; premium: number }; packages: (Pkg & { id: string; inherited: FeatureKey[] })[] };
+type Pkg = { id?: string; code: string; kind: PackageKind; nameEn: string; nameMy: string; taglineEn: string; taglineMy: string; price: number; currency: string; durationDays: number; credits: number; planMoves: number; stretchVideos: number; features: FeatureKey[]; autoRenew: boolean; recommended: boolean; active: boolean; sortOrder: number };
+type Data = { demoPurchase: boolean; freeOnce?: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number>; features: FeatureKey[]; actions: CreditAction[]; actionFeature: Record<CreditAction, FeatureKey | null>; library: { total: number; premium: number }; packages: (Pkg & { id: string; inherited: FeatureKey[] })[] };
 export const FEATURE_VI: Record<FeatureKey, string> = {
-  ai_coach: 'AI Coach (chat)', ai_plan: 'Cập nhật plan tuần bằng AI', progress_review: 'AI đánh giá tiến độ tuần',
+  gym: 'Tập Gym: bài Gym, plan Gym, New to the gym (không có: chỉ tập tại nhà)', ai_coach: 'AI Coach (chat)', ai_plan: 'Cập nhật plan tuần bằng AI', progress_review: 'AI đánh giá tiến độ tuần',
   workout_groups: 'Tất cả nhóm "Bài tập dành cho bạn" (không có: chỉ Toàn thân)', workout_options: 'Đổi bài, mức Nhẹ / Nặng (không có: chỉ mức Vừa)', progress_charts: 'Biểu đồ tiến độ chi tiết',
-  custom_workout: 'Tự tạo buổi tập', meal_ai: 'AI đọc ảnh món ăn và ghi món bằng chữ', full_library: 'Kho bài tập đầy đủ (bài Premium)',
+  custom_workout: 'Tự tạo buổi tập', meal_ai: 'AI đọc ảnh món ăn và ghi món bằng chữ', full_library: 'Kho bài tập đầy đủ (bài Premium)', full_workout: 'Đủ 6 bài mỗi buổi tập tự do (không có: 3 bài + "Xem thêm" khoá)',
 };
-const ACTION_VI: Record<CreditAction, string> = { ai_coach: 'Mỗi câu trả lời của AI Coach', ai_plan: 'Mỗi lần AI cập nhật plan tuần', progress_review: 'Mỗi lần AI đánh giá tiến độ tuần', meal_photo: 'Mỗi lần AI đọc ảnh món ăn', food_parse: 'Mỗi lần AI ghi món ăn từ chữ', sets_parse: 'Mỗi lần AI ghi set tập từ chữ', workout_pick: 'Mỗi lần AI xếp bài tập tự do (mới, không tính lần xem lại)' };
+const ACTION_VI: Record<CreditAction, string> = { ai_coach: 'Mỗi câu trả lời của AI Coach', ai_plan: 'Mỗi lần AI cập nhật plan tuần', progress_review: 'Mỗi lần AI đánh giá tiến độ tuần', meal_photo: 'Mỗi lần AI đọc ảnh món ăn', food_parse: 'Mỗi lần AI ghi món ăn từ chữ', sets_parse: 'Mỗi lần AI ghi set tập từ chữ', workout_pick: 'Mỗi lần bấm "Đổi bài" (AI coach chọn bộ bài mới)' };
 const KIND_VI: Record<PackageKind, string> = { free: 'Miễn phí', subscription: 'Thuê bao', topup: 'Mua thêm credit' };
 const ERRORS: Record<string, string> = { CODE_TAKEN: 'Mã gói đã tồn tại.', SUBSCRIPTION_NEEDS_PRICE_AND_DAYS: 'Gói thuê bao cần giá và số ngày lớn hơn 0.', TOPUP_NEEDS_PRICE_AND_CREDITS: 'Gói mua thêm cần giá và số credit lớn hơn 0.', FREE_REQUIRED: 'Không xoá được gói Miễn phí (có thể sửa).', PACKAGE_IN_USE: 'Đang có khách dùng gói này. Hãy bỏ tick “Hiện trên ứng dụng” để ẩn, không xoá.', ONE_FREE_PACKAGE: 'Chỉ có một gói Miễn phí đang hiện.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.' };
 async function request<T>(route: string, data?: unknown): Promise<T> {
   const r = await fetch(`/api/admin/${route}`, { method: data === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store' });
   const body = await r.json(); if (!r.ok) throw new Error(ERRORS[body.error] ?? 'Không lưu được. Kiểm tra nội dung và thử lại.'); return body;
 }
-const empty = (sortOrder: number, kind: PackageKind = 'subscription'): Pkg => ({ code: '', kind, nameEn: '', nameMy: '', taglineEn: '', taglineMy: '', price: 0, currency: 'Ks', durationDays: kind === 'subscription' ? 30 : 0, credits: 100, planMoves: 0, features: [], autoRenew: kind === 'subscription', recommended: false, active: true, sortOrder });
+const empty = (sortOrder: number, kind: PackageKind = 'subscription'): Pkg => ({ code: '', kind, nameEn: '', nameMy: '', taglineEn: '', taglineMy: '', price: 0, currency: 'Ks', durationDays: kind === 'subscription' ? 30 : 0, credits: 100, planMoves: 0, stretchVideos: 0, features: [], autoRenew: kind === 'subscription', recommended: false, active: true, sortOrder });
 
 
 // Tier ladder (same rule as the server): a subscription inherits Free and every active subscription placed before it.
@@ -32,14 +32,14 @@ export function BillingView() {
   const { tr, locale } = useCmsLanguage();
   const money = (n: number, c: string) => `${new Intl.NumberFormat(locale).format(n)} ${c}`;
   const num = (n: number) => new Intl.NumberFormat(locale).format(n);
-  const planText = (p: Pkg) => p.planMoves > 0 ? tr(` · plan cơ bản ${p.planMoves} bài/ngày`) : tr(' · plan đầy đủ');
-  const summary = (p: Pkg) => (p.kind === 'free' ? tr(`${num(p.credits)} credit mỗi ngày`) + planText(p) : p.kind === 'topup' ? `${money(p.price, p.currency)} · +${num(p.credits)} credit` : tr(`${money(p.price, p.currency)} · ${p.durationDays} ngày · ${num(p.credits)} credit · ${p.autoRenew ? tr('tự gia hạn') : tr('mua một lần')}`) + planText(p));
+  const planText = (p: Pkg) => (p.planMoves > 0 ? tr(` · plan cơ bản ${p.planMoves} bài/ngày`) : tr(' · plan đầy đủ')) + (p.stretchVideos > 0 ? tr(` · ${p.stretchVideos} video giãn cơ`) : '');
+  const summary = (p: Pkg) => (p.kind === 'free' ? tr(data?.freeOnce ? `${num(p.credits)} credit tặng 1 lần` : `${num(p.credits)} credit mỗi ngày`) + planText(p) : p.kind === 'topup' ? `${money(p.price, p.currency)} · +${num(p.credits)} credit` : tr(`${money(p.price, p.currency)} · ${p.durationDays} ngày · ${num(p.credits)} credit · ${p.autoRenew ? tr('tự gia hạn') : tr('mua một lần')}`) + planText(p));
 
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<Pkg | null>(null), [remove, setRemove] = useState<(Pkg & { id: string }) | null>(null), [costs, setCosts] = useState<Record<CreditAction, number> | null>(null);
   async function load() { try { const d = await request<Data>('billing'); setData(d); setCosts(d.costs); setError(''); } catch (e) { setError((e as Error).message); } }
   useEffect(() => { void load(); }, []);
-  async function saveSettings(next: { demoPurchase?: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number> }) {
+  async function saveSettings(next: { demoPurchase?: boolean; freeOnce?: boolean; gated: FeatureKey[]; costs: Record<CreditAction, number> }) {
     if (!data) return; const before = data; setData({ ...data, ...next }); setBusy(true); setError('');
     try { await request('billing/settings', next); setNotice('Đã lưu. Ứng dụng cập nhật khi người dùng mở lại.'); } catch (e) { setData(before); setError((e as Error).message); } finally { setBusy(false); }
   }
@@ -64,6 +64,12 @@ export function BillingView() {
       <span className="ds-billing-mode-ico" aria-hidden="true"><Crown size={22}/></span>
       <span><strong>{tr("Mua thử (demo)")}</strong><small>{tr(data.demoPurchase ? 'Đang bật: người dùng bấm “Xác nhận” là gói được kích hoạt ngay, không thu tiền (ghi “demo” trong lịch sử). Tắt khi thanh toán Mytel chạy thật.' : 'Đang tắt: nút xác nhận chỉ hiện thông báo xem trước.')}</small></span>
       <label className="ds-switch"><input type="checkbox" role="switch" checked={data.demoPurchase} disabled={busy} onChange={e => void saveSettings({ demoPurchase: e.target.checked, gated: data.gated, costs: data.costs })}/><i aria-hidden="true"/><span>{tr("Mua thử")}</span></label>
+    </div>
+
+    <div className="ds-billing-mode free">
+      <span className="ds-billing-mode-ico" aria-hidden="true"><Zap size={22}/></span>
+      <span><strong>{tr("Credit gói Miễn phí: tặng 1 lần")}</strong><small>{tr(data.freeOnce ? 'Đang bật: số credit của gói Miễn phí được tặng 1 lần cho mỗi tài khoản, không reset, không hết hạn.' : 'Đang tắt: số credit của gói Miễn phí reset mỗi ngày (giờ Yangon).')}</small></span>
+      <label className="ds-switch"><input type="checkbox" role="switch" checked={!!data.freeOnce} disabled={busy} onChange={e => void saveSettings({ freeOnce: e.target.checked, gated: data.gated, costs: data.costs })}/><i aria-hidden="true"/><span>{tr("Tặng 1 lần")}</span></label>
     </div>
 
     <h2 className="ds-billing-h">{tr("Tính năng")}</h2>
@@ -107,6 +113,7 @@ export function BillingView() {
           {edit.kind === 'subscription' && <label>{tr("Số ngày sử dụng")}<input required type="number" min={1} max={3660} inputMode="numeric" value={edit.durationDays} onChange={e => setEdit({ ...edit, durationDays: Number(e.target.value) })}/></label>}
           <label>{tr(edit.kind === 'free' ? 'Credit miễn phí mỗi ngày' : edit.kind === 'topup' ? 'Số credit cộng thêm' : 'Credit cho cả thời hạn gói')}<input required type="number" min={0} max={1000000} inputMode="numeric" value={edit.credits} onChange={e => setEdit({ ...edit, credits: Number(e.target.value) })}/></label>
           {edit.kind !== 'topup' && <label>{tr("Số bài mỗi ngày trong plan (0 = đầy đủ)")}<input type="number" min={0} max={20} inputMode="numeric" value={edit.planMoves} onChange={e => setEdit({ ...edit, planMoves: Number(e.target.value) })}/></label>}
+          {edit.kind !== 'topup' && <label>{tr("Số video giãn cơ được xem (0 = tất cả; video cũ nhất mở trước)")}<input type="number" min={0} max={200} inputMode="numeric" value={edit.stretchVideos ?? 0} onChange={e => setEdit({ ...edit, stretchVideos: Math.max(0, Math.min(200, Number(e.target.value) || 0)) })}/></label>}
           <label>{tr("Thứ tự hiển thị")}<input type="number" min={0} max={999} value={edit.sortOrder} onChange={e => setEdit({ ...edit, sortOrder: Number(e.target.value) })}/></label>
         </div>
         {edit.kind !== 'topup' && <fieldset className="ds-metadata-tags"><legend>{tr("Tính năng của gói")}</legend>

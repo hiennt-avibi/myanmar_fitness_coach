@@ -3,7 +3,7 @@ import { prisma } from '@/shared/lib/prisma';
 // Storage for LLM-made plans and the generation job (AiMemory rows, owner-scoped by userId).
 export type AiExercise = { id: string; workSec?: number; reps?: number; restAfterSec: number; perSide?: boolean };
 export type AiBlock = { rounds: number; restBetweenRoundsSec?: number; exercises: AiExercise[] };
-export type AiDay = { focus: string; blocks: AiBlock[] };
+export type AiDay = { focus: string; blocks: AiBlock[]; stretches?: string[] };
 export type AiPlan = { week: number; location: 'home' | 'gym'; rationale: string; rationaleMy?: string; days: AiDay[]; model: string; createdAt: string };
 export type PlanJob = { week: number; location: 'home' | 'gym'; status: 'running' | 'done' | 'failed'; progress: number; stage: 'prepare' | 'thinking' | 'checking' | 'saving' | 'done' | 'failed'; startedAt: string; finishedAt?: string; seen?: boolean; reason?: string; kind: 'first' | 'next' };
 

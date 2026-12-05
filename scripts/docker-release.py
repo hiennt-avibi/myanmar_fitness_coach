@@ -45,7 +45,7 @@ elif args.action == 'configure':
     result = subprocess.run(['node', '-e', "const fs=require('node:fs');process.stdout.write(JSON.stringify(require('node:util').parseEnv(fs.readFileSync('.env','utf8'))))"],
                             cwd=ROOT, check=True, capture_output=True)
     values = json.loads(result.stdout)
-    allowed = {'LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET',
+    allowed = {'LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL',
                'TTS_BASE_URL', 'TTS_API_KEY', 'TTS_VOICE', 'TTS_MODEL', 'TTS_EN_BASE_URL', 'TTS_EN_API_KEY',
                'TTS_EN_VOICE', 'TTS_EN_MODEL', 'ADMIN_EMAILS', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'}
     selected = {key: value for key, value in values.items() if key in allowed}

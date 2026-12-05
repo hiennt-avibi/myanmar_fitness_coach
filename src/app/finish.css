@@ -1,7 +1,8 @@
 /* Final polish layer (loaded last): readable type floor, vertical workout banners, quiet player controls, desktop scale. */
 
 /* ---- Type floor: no secondary text under 14px in the app body (badges excepted) ---- */
-main small:not(.sr-only){font-size:max(14px,1em);line-height:1.55}
+/* default only (zero specificity): component rules set their own caption size; DESIGN.md caption = 13px (owner 2026-12-05: a subtitle must not grow larger than its title) */
+:where(main small:not(.sr-only)){font-size:max(13px,.875em);line-height:1.55}
 .mobile-nav span{font-size:13px;font-weight:600}
 .hv-metric small{font-size:14px;line-height:1.45}
 .hv-metric strong{font-size:24px}

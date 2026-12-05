@@ -23,7 +23,7 @@ export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
     finally { setBusy(false); }
   }
   const message = error === 'INVALID_PHONE' ? p.invalidPhone : error === 'INVALID_OTP' ? p.invalidOtp : error === 'DEMO_LOGIN_DISABLED' ? p.disabled : p.failed;
-  return <section className="panel member-login" aria-labelledby="member-login-title"><Smartphone size={28} aria-hidden="true"/><h1 id="member-login-title">{p.title}</h1>
+  return <section className="member-login" aria-labelledby="member-login-title"><Smartphone size={28} aria-hidden="true"/><h1 id="member-login-title">{p.title}</h1>
     <form className="form-stack phone-login-form" onSubmit={submit}>
       <label>{p.phone}<input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => { setPhone(e.target.value); setError(''); }} placeholder={p.phoneHint} required maxLength={32} readOnly={needsOtp || busy}/></label>
       {needsOtp && <><button type="button" className="ds-link" disabled={busy} onClick={() => { setNeedsOtp(false); setOtp(''); setError(''); }}>{p.edit}</button><label>{p.otp}<input key="otp" autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e => { setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }} pattern="[0-9]{6}" minLength={6} maxLength={6} required aria-describedby="phone-otp-hint"/></label><p className="muted small" id="phone-otp-hint">{p.otpHint}</p></>}

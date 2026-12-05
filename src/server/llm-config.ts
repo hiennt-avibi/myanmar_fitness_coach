@@ -15,7 +15,11 @@ export const PLAN_PROMPT_DEFAULT = `You are an experienced personal trainer desi
 Guidelines (knowledge to weigh, not hard rules):
 - Beginners and inactive users start lighter; progress about 5-10% per week when sessions felt right and completion was high; hold or reduce after "too hard", low completion or pain.
 - Every 4th week can be a lighter (deload) week.
-- Balance muscle groups across the week; avoid two heavy moves for the same area back to back; start each day with an easy warm-up move and end with a calm move when the catalogue has one.`;
+- Balance muscle groups across the week; avoid two heavy moves for the same area back to back; start each day with an easy warm-up move and end with a calm move when the catalogue has one.
+- Days are trained on user.trainingWeekdays in that order; when two training days are back to back, do not load the same muscle group hard on both.
+- user.userSwaps lists moves the user replaced: prefer the "with" move and do not bring back the "replaced" one.
+- Catalogue tags "warmup" / "cooldown" mark moves for the start / end of a day only; "cardio" marks cardio moves; "premium" moves are already filtered for this user.
+- Each catalogue move has a main muscle "group" and "groups" (main first, then secondary groups it also works; set in the CMS). Coverage below counts the main group; use the secondary groups to spread work and avoid overloading the same area. A day trains every group its focus names: full = legs + chest + back + core, upper = chest + back + shoulders + arms, push = chest + shoulders + arms, pull = back + arms (warm-up / cool-down moves do not count).`;
 
 type Stored = { baseUrl?: string; model?: string; visionModel?: string; apiKeyEnc?: string; keyHint?: string; coachPrompt?: string; planPrompt?: string; updatedAt?: string; updatedBy?: string };
 export type LlmConfig = { baseUrl: string; apiKey: string; model: string; visionModel: string; coachPrompt: string; planPrompt: string };

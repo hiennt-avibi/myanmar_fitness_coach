@@ -171,3 +171,13 @@ test('CMS place checklist: home, gym or both; home allows band/dumbbell; editing
     await prisma.exercise.update({ where: { id: original.id }, data: { name: original.name, instructions: original.instructions, muscles: original.muscles ?? [], primaryMuscles: original.primaryMuscles ?? [], equipment: original.equipment ?? [], difficulty: original.difficulty, tracking: original.tracking, tags: original.tags ?? [], guidance: original.guidance ?? {}, cmsManaged: original.cmsManaged } });
   }
 });
+
+test('video trim: saved on the clip, copied to the exercise on publish, cleared with "use whole video", too-short windows refused', async () => {
+  const e = await exercise();
+  const v = await saveCatalogVideo(video(e.id, { trimStart: 1, trimEnd: 9 }));
+  expect(v).toMatchObject({ trimStart: 1, trimEnd: 9 });
+  expect(await prisma.exercise.findUnique({ where: { id: e.id }, select: { videoTrimStart: true, videoTrimEnd: true } })).toEqual({ videoTrimStart: 1, videoTrimEnd: 9 });
+  await expect(saveCatalogVideo(video(e.id, { id: v.id, trimStart: 4, trimEnd: 4.5 }))).rejects.toThrow();
+  await saveCatalogVideo(video(e.id, { id: v.id, trimStart: null, trimEnd: null }));
+  expect(await prisma.exercise.findUnique({ where: { id: e.id }, select: { videoTrimStart: true, videoTrimEnd: true } })).toEqual({ videoTrimStart: null, videoTrimEnd: null });
+});

@@ -1,12 +1,12 @@
 import { availableAt, hasCollectionVideo } from './exercise-place';
 import { doseFor, type Level } from './dose';
-import { CARDIO_IDS, groupOf, type PlanItem } from './plan';
+import { CARDIO_IDS, groupOf, groupsOf, type PlanItem } from './plan';
 import type { Exercise } from './types';
 
 // "Other choices" outside the personal plan: a few video moves for a focus (banner / quick / exercise detail),
 // with the standard starting dose for the user's level. The plan itself keeps its stricter rules; these
 // suggestions only exist so a user is never left with an empty screen and no way to start.
-const FOCUS_GROUPS: Record<string, string[] | null> = { all: null, upper: ['chest', 'back', 'arms', 'shoulders'], legs: ['legs'], core: ['core'], cardio: null,
+export const FOCUS_GROUPS: Record<string, string[] | null> = { all: null, upper: ['chest', 'back', 'arms', 'shoulders'], legs: ['legs'], core: ['core'], cardio: null,
   push: ['chest', 'shoulders', 'arms'], pull: ['back', 'arms'], chest: ['chest'], back: ['back'], arms: ['arms'], shoulders: ['shoulders'], upperCore: ['chest', 'shoulders', 'core'] };
 const RANK = ['beginner', 'intermediate', 'advanced'];
 const isPrep = (e: Exercise) => (e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown');
@@ -33,7 +33,7 @@ export function suggestWorkout(library: Exercise[], o: { focus: string; minutes:
     picks = [...CARDIO_IDS.map(id => pool.find(e => e.id === id)).filter((e): e is Exercise => !!e), ...pool];
   } else {
     const groups = FOCUS_GROUPS[o.focus];
-    const inFocus = groups ? pool.filter(e => groups.includes(groupOf(e) ?? '')) : [];
+    const inFocus = groups ? [...pool.filter(e => groups.includes(groupOf(e) ?? '')), ...pool.filter(e => !groups.includes(groupOf(e) ?? '') && groupsOf(e).some(g => groups.includes(g)))] : [];
     // full body: rotate through muscle groups so one area does not dominate
     const mixed = groups ? [] : ['legs', 'chest', 'core', 'back', 'shoulders', 'arms'].flatMap((g, i, all) => pool.filter(e => groupOf(e) === g).slice(0, 2).map((e, k) => ({ e, k: k * all.length + i }))).sort((a, b) => a.k - b.k).map(x => x.e);
     picks = [...inFocus, ...mixed, ...pool];

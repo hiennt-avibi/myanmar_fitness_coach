@@ -15,7 +15,7 @@ export type DaySplit = Split | 'chest' | 'back' | 'cardio' | 'machine_full';
 export type PlanItem = { id: string; sets: number; target: number; unit: 'reps' | 'seconds'; rest: number; perSide: boolean; swappedFrom?: string; weightKg?: number; loadNote?: string };
 // At home every exercise is followed by time (watch the video, move until the timer ends); in the gym it is reps x weight.
 const HOME_WORK: Record<Level, number> = { beginner: 30, intermediate: 40, advanced: 45 };
-export type PlanDay = { day: number; week: number; split: DaySplit; items: PlanItem[]; minutes: number };
+export type PlanDay = { day: number; week: number; split: DaySplit; items: PlanItem[]; minutes: number; /** cool-down stretches played after the items (src/shared/stretch.ts); not counted in minutes or move limits */ stretches?: PlanItem[] };
 export type BmiBand = 'under' | 'normal' | 'over' | 'obese';
 
 // Low-impact cardio moves that need no equipment (jumping ones are skipped for higher BMI / screening).
@@ -142,7 +142,8 @@ export function itemsFromBlocks(blocks: AiBlockLike[]): PlanItem[] {
 }
 export function trimToMinutes(items: PlanItem[], minutes: number) {
   let out=items;
-  while (secondsFor(out)>minutes*60 && out.some(it=>it.sets>1)) out=out.map(it=>({...it,sets:Math.max(1,it.sets-1)}));
+  // one round at a time from the move with the most rounds (not every move at once), so a session lands close to its length
+  while (secondsFor(out)>minutes*60 && out.some(it=>it.sets>1)) { let k=-1; out.forEach((it,n)=>{ if(it.sets>1&&(k<0||it.sets>=out[k].sets)) k=n; }); out=out.map((it,n)=>n===k?{...it,sets:it.sets-1}:it); }
   while (secondsFor(out)>minutes*60 && out.length>1) out=out.slice(0,-1);
   return secondsFor(out)>minutes*60?[]:out;
 }
@@ -206,6 +207,64 @@ export function nextStep(step: number, results: { pct: number | null; difficulty
   return { step: next, change: next > step ? 'up' as const : next < step ? 'down' as const : 'same' as const, avg: Math.round(avg) };
 }
 
+// Owner rule 2026-12-04: a card / plan day trains every muscle group its title names (Chest · Shoulders · Core has at
+// least one chest, one shoulder and one core move), also after "Change moves" and after an AI pick. Missing groups come
+// from the day's pool first, then from the place's video moves at the allowed level; a duplicate of another group is
+// swapped out. One move per named group goes first so a short session's time trim never drops a group.
+export const COVER_GROUPS: Partial<Record<DaySplit, MuscleGroup[]>> = { upper_core: ['chest', 'shoulders', 'core'], push: ['chest', 'shoulders', 'arms'], pull: ['back', 'arms'],
+  upper: ['chest', 'back', 'shoulders', 'arms'], full: ['legs', 'chest', 'back', 'core'], legs: ['legs'], core: ['core'], arms: ['arms'], shoulders: ['shoulders'], chest: ['chest'], back: ['back'], chest_focus: ['chest'], back_focus: ['back'] };
+const LEVELS = ['beginner', 'intermediate', 'advanced'];
+export function coverGroups(sel: PlanItem[], o: { split: DaySplit; pool: PlanItem[]; library: ProgramExercise[]; location: 'home' | 'gym'; level: Level; lowImpact?: boolean; keep?: string[]; max: number; reorder?: boolean }): PlanItem[] {
+  const need = COVER_GROUPS[o.split]; if (!need || !sel.length) return sel;
+  // warm-up / cool-down moves (arm circles) never count for a group
+  const byId = new Map(o.library.map(e => [e.id, e])), g = (id: string) => { const e = byId.get(id); return e && !(e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown') ? groupOf(e) : null; };
+  const rank = (id: string) => (byId.get(id) as { selectionRank?: number } | undefined)?.selectionRank ?? 0;
+  let out = [...sel];
+  for (const want of need) {
+    if (out.some(i => g(i.id) === want)) continue;
+    const used = new Set(out.map(i => i.id));
+    let add = o.pool.filter(i => !used.has(i.id) && g(i.id) === want).sort((a, b) => rank(a.id) - rank(b.id))[0];
+    if (!add) {
+      const e = o.library.filter(e => !used.has(e.id) && groupOf(e) === want && hasCollectionVideo(e) && inPlace(e, o.location)
+        && !(e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown') && LEVELS.indexOf(e.difficulty) <= LEVELS.indexOf(o.level) && !(o.lowImpact && (e.tags ?? []).includes('jumping')))
+        .sort((a, b) => rank(a.id) - rank(b.id))[0];
+      if (e) add = toItem(e, doseFor({ tracking: e.tracking, equipment: e.equipment, tags: e.tags }, o.level, !!e.guidance?.perSide));
+    }
+    if (!add) continue;
+    const count = (grp: string | null) => out.filter(i => g(i.id) === grp).length;
+    // swap out: a move of a group the title does not name, else the most repeated named group (never the last of its group)
+    const victims = out.map((i, n) => ({ n, grp: g(i.id) })).filter(x => !(o.keep ?? []).includes(out[x.n].id) && (!need.includes(x.grp as MuscleGroup) || count(x.grp) > 1))
+      .sort((a, b) => Number(need.includes(a.grp as MuscleGroup)) - Number(need.includes(b.grp as MuscleGroup)) || count(b.grp) - count(a.grp) || b.n - a.n);
+    if (out.length < o.max) out.push(add); else if (victims.length) out[victims[0].n] = add;
+  }
+  if (o.reorder === false) return out;
+  const firsts = need.map(w => out.find(i => g(i.id) === w)).filter((i): i is PlanItem => !!i);
+  return [...new Set([...out.filter(i => (o.keep ?? []).includes(i.id)), ...firsts, ...out])];
+}
+
+/** Free-workout intensity (owner 2026-12-04): Light / Hard change how hard each set is (work time or reps, and rest),
+ *  not how long the workout is. */
+export const FIT_SLACK = 90;
+export function intensify(items: PlanItem[], intensity: 'light' | 'medium' | 'hard'): PlanItem[] {
+  if (intensity === 'medium') return items;
+  const light = intensity === 'light';
+  return items.map(i => ({ ...i,
+    target: i.unit === 'seconds' ? (light ? Math.max(15, Math.round(i.target * 0.8 / 5) * 5) : Math.min(60, Math.round(i.target * 1.2 / 5) * 5)) : (light ? Math.max(6, i.target - 2) : i.target + 2),
+    rest: light ? i.rest + 10 : Math.max(15, i.rest - 5) }));
+}
+/** The played length lands within +-1.5 min of the chosen one (owner 2026-12-04): more rounds first, then extra moves
+ *  (same focus, already dosed) when every move is at its round cap, and one round at a time off when it runs long. */
+export function fitMinutes(items: PlanItem[], minutes: number, step: number, extras: PlanItem[] = []): PlanItem[] {
+  if (!items.length) return items;
+  let out = fillToMinutes(items, minutes, step);
+  for (const x of extras) { if (secondsFor(out) >= minutes * 60 - FIT_SLACK || out.length >= 8) break; if (out.some(i => i.id === x.id)) continue;
+    out = fillToMinutes([...out, { ...x, sets: Math.min(x.sets, 2) }], minutes, step); }
+  return secondsFor(out) > minutes * 60 + FIT_SLACK ? trimToMinutes(out, minutes + FIT_SLACK / 60) : out;
+}
+export function applyIntensity(items: PlanItem[], intensity: 'light' | 'medium' | 'hard', minutes: number, step: number, extras: PlanItem[] = []): PlanItem[] {
+  return fitMinutes(intensify(items, intensity), minutes, step, intensify(extras, intensity));
+}
+
 // One week of days at a given step; sessionMinutes caps exercises/sets so the session fits the time the user chose.
 export function buildWeek(o: { program: ProgramKey; daysPerWeek: number; library: ProgramExercise[]; location: 'home' | 'gym'; step: number; bmi: number | null; week: number; sessionMinutes: number; lowImpact?: boolean; priorityMuscles?: readonly string[]; factors?: TrainingFactors; splitOverride?: DaySplit; recentExerciseIds?: string[]; seed?: number; pick?: string[]; onPool?: (pool: { id: string; fresh: boolean }[], want: number, keep: string[]) => void }): PlanDay[] {
   const recent=new Map<string,number>();for(const id of o.recentExerciseIds??[])recent.set(id,(recent.get(id)??0)+1);
@@ -239,10 +298,11 @@ export function buildWeek(o: { program: ProgramKey; daysPerWeek: number; library
       // pick: an order chosen by the LLM (validated by the caller): exactly `want` moves from this pool, keep included
       const byPick = o.pick?.length === want && new Set(o.pick).size === want && o.pick.every(id => d.items.some(x => x.id === id)) && keep.every(x => o.pick!.includes(x.id)) ? o.pick.map(id => d.items.find(x => x.id === id)!) : null;
       const picked = new Set([...keep, ...ordered].slice(0, want).map(x => x.id));
-      d = { ...d, items: byPick ?? d.items.filter(x => picked.has(x.id)) };
+      d = { ...d, items: coverGroups(byPick ?? d.items.filter(x => picked.has(x.id)), { split: o.splitOverride, pool: d.items, library: o.library, location: o.location, level: s.maxLevel, lowImpact: o.lowImpact, keep: keep.map(x => x.id), max: moves }) };
     } else {
       const rotation = d.items.length ? (seed-1) % d.items.length : 0;
-      d = {...d,items:[...d.items.slice(rotation),...d.items.slice(0,rotation)]};
+      const rotated = [...d.items.slice(rotation),...d.items.slice(0,rotation)];
+      d = {...d,items:coverGroups(rotated.slice(0, moves), { split: d.split, pool: rotated, library: o.library, location: o.location, level: s.maxLevel, lowImpact: o.lowImpact, max: moves })};
     }
     let items = d.split === 'cardio' ? d.items.slice(0, Math.max(2, moves)).map(it => ({ ...it, sets: Math.max(1, Math.round(it.sets * cardioScale)), target: Math.min(it.target, s.work + 10) })) : d.items.slice(0, moves).map(it => o.location === 'home' || it.unit === 'seconds'
       ? { ...it, unit: 'seconds' as const, sets: s.sets, target: s.work, rest: s.rest }
@@ -269,14 +329,10 @@ export function adaptAfterSession(step: number, r: { pct: number | null; difficu
 }
 
 // ---------- Muscle balance: warn when a week leans too much on arms/abs or skips a big muscle group ----------
-export type MuscleGroup = 'arms' | 'core' | 'legs' | 'chest' | 'back' | 'shoulders';
-export const MUSCLE_GROUP: Record<string, MuscleGroup> = {
-  biceps: 'arms', triceps: 'arms', forearm: 'arms', abs: 'core', obliques: 'core', quadriceps: 'legs', gluteal: 'legs', hamstring: 'legs', calves: 'legs',
-  chest: 'chest', 'upper-back': 'back', 'lower-back': 'back', 'back-deltoids': 'shoulders', 'front-deltoids': 'shoulders',
-};
+import { MUSCLE_GROUP, groupOf, groupsOf, type MuscleGroup } from './muscle-groups';
+export { MUSCLE_GROUP, groupOf, groupsOf, type MuscleGroup };
 export type BalanceCode = 'BALANCE_TOO_MUCH_ARMS' | 'BALANCE_TOO_MUCH_CORE' | 'BALANCE_NO_LEGS' | 'BALANCE_NO_BACK' | 'BALANCE_NO_CHEST';
 export type BalanceIssue = { code: BalanceCode; values?: Record<string, number> };
-export const groupOf = (e: { primaryMuscles?: string[] }) => (e.primaryMuscles ?? []).map(m => MUSCLE_GROUP[m]).find(Boolean) ?? null;
 /** Sets per muscle group (a set is split between an exercise's primary groups). Below 8 sets there is not enough data to judge. */
 export function muscleBalance(work: { id: string; sets: number }[], lib: { id: string; primaryMuscles: string[] }[]) {
   const vol: Record<MuscleGroup, number> = { arms: 0, core: 0, legs: 0, chest: 0, back: 0, shoulders: 0 };

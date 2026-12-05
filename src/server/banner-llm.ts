@@ -28,7 +28,7 @@ const calls = new Map<string, { day: number; n: number }>();
 const DAILY_CAP = 25;
 
 // muscles: worked muscles, main one first (set per exercise in the CMS); only the first 3 are sent to keep tokens low
-export type PoolItem = { id: string; fresh: boolean; muscles: string[]; compound: boolean };
+export type PoolItem = { id: string; fresh: boolean; muscles: string[]; compound: boolean; name?: string; level?: string };
 
 /** The LLM's pick as exercise ids (exactly `want`, `keep` included), or null to use the rule pick. */
 export async function llmBannerPick(o: { userId: string; key: string; day: number; focus: string; location: 'home' | 'gym'; pool: PoolItem[]; want: number; keep: string[] }) {
@@ -42,8 +42,11 @@ export async function llmBannerPick(o: { userId: string; key: string; day: numbe
   const n = used?.day === o.day ? used.n : 0;
   if (n >= DAILY_CAP) return null;
   calls.set(o.userId, { day: o.day, n: n + 1 });
-  // compact list: number, short id, worked muscles (main first, "+"-joined), C(ompound)/I(solation)
-  const list = pool.map((p, i) => `${i + 1} ${p.id.replace(/^(gym|vid|curated|home)-/, '')} ${p.muscles.slice(0, 3).join('+') || '-'} ${p.compound ? 'C' : 'I'}`).join('\n');
+  // compact list: number, short name, worked muscles (main first, "+"-joined), C(ompound)/I(solation), level B/M/A.
+  // CMS moves have random ids (cms-<uuid>), so the short exercise name is sent when known (owner request 2026-12-03).
+  const lv = (l?: string) => l === 'advanced' ? 'A' : l === 'intermediate' ? 'M' : 'B';
+  const label = (p: PoolItem) => (p.name ? p.name.split('—')[0].trim().slice(0, 40) : p.id.replace(/^(gym|vid|curated|home)-/, ''));
+  const list = pool.map((p, i) => `${i + 1} ${label(p)} ${p.muscles.slice(0, 3).join('+') || '-'} ${p.compound ? 'C' : 'I'} ${lv(p.level)}`).join('\n');
   const prompt = `${o.location} workout. Pick ${free} different numbers and order them. ${FOCUS_RULES[o.focus]} Muscles: main first; spread the work, avoid picks that hit the same muscles only.\n${list}\nReply only a JSON array of numbers.`;
   let pick: string[] | null = null;
   try {

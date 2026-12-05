@@ -1,6 +1,8 @@
 export const publicHome = {
   en: {
     packages: 'Plans',
+    guestTitle: 'You are not signed in', guestBody: 'Sign in to keep your plan, streak and progress.', needsAccount: 'Sign in to use this',
+    accountSettings: 'Account', back: 'Back', pricesHint: 'Free plan and paid packages', see: 'See',
     hello: 'Welcome to Mingalar Fit', intro: 'Move better, every day.',
     plan: 'Your workout plan', planBody: 'Sign in, tell us about your goals, and build your plan when you are ready.',
     memberPlan: 'Build your personal plan', memberBody: 'Tell us a little about yourself to create a plan that fits you.',
@@ -15,6 +17,8 @@ export const publicHome = {
   },
   my: {
     packages: 'ပက်ကေ့ချ်',
+    guestTitle: 'အကောင့် မဝင်ရသေးပါ', guestBody: 'သင့်အစီအစဉ်၊ streak နှင့် တိုးတက်မှုကို သိမ်းရန် အကောင့်ဝင်ပါ။', needsAccount: 'အသုံးပြုရန် အကောင့်ဝင်ပါ',
+    accountSettings: 'အကောင့်', back: 'နောက်သို့', pricesHint: 'အခမဲ့ အစီအစဉ်နှင့် ပက်ကေ့ချ်များ', see: 'ကြည့်ရန်',
     hello: 'Mingalar Fit မှ ကြိုဆိုပါသည်', intro: 'နေ့စဉ် ကျန်းမာလှုပ်ရှားပါ။',
     plan: 'သင့်လေ့ကျင့်မှုအစီအစဉ်', planBody: 'အကောင့်ဝင်ပြီး သင့်ပန်းတိုင်ကို ပြောပြပါ။ အဆင်သင့်ဖြစ်ချိန်တွင် ကိုယ်ပိုင်အစီအစဉ် ဖန်တီးပါ။',
     memberPlan: 'ကိုယ်ပိုင်အစီအစဉ် ဖန်တီးရန်', memberBody: 'သင့်အကြောင်း အနည်းငယ်ဖြည့်ပြီး သင်နှင့်ကိုက်ညီသော အစီအစဉ်ဖန်တီးပါ။',

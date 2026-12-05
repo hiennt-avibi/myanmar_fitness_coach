@@ -7,7 +7,7 @@ import { gatewayConfigured } from './agent';
 import { llmConfig, PLAN_PROMPT_DEFAULT } from './llm-config';
 import { mirrorsSides } from '@/shared/sides';
 import { DEMANDING_IDS } from '@/shared/workout-timing';
-import { itemsFromBlocks, minutesFor } from '@/shared/plan';
+import { itemsFromBlocks, minutesFor, groupOf, groupsOf, COVER_GROUPS, type DaySplit } from '@/shared/plan';
 import { persistDatabase } from './durability';
 import { JOB_KEY, planKey, readJob, writeJob, type AiDay, type AiPlan, type PlanJob } from './ai-plan-store';
 
@@ -25,7 +25,7 @@ export function compactCatalog(all: Awaited<ReturnType<typeof prisma.exercise.fi
   return all.map(e => {
     const x = { id: e.id, equipment: e.equipment as string[], videoUrl: e.videoUrl, tags: e.tags as string[], cmsManaged: e.cmsManaged };
     const place = [availableAt(x, 'home') ? 'home' : null, availableAt(x, 'gym') ? 'gym' : null].filter(Boolean);
-    return { id: e.id, name: e.name.split('—')[0].trim(), muscles: e.primaryMuscles, secondary: e.secondaryMuscles, equipment: e.equipment, place, tracking: e.tracking, level: e.difficulty, tags: e.tags, perSide: !!(e.guidance as { perSide?: boolean } | null)?.perSide, oneSidedVideo: mirrorsSides(e.id), intensity: intensityOf(e.id, e.tags as string[]), video: hasCollectionVideo(x) };
+    return { id: e.id, name: e.name.split('—')[0].trim(), group: groupOf({ primaryMuscles: e.primaryMuscles as string[] }), groups: groupsOf({ primaryMuscles: e.primaryMuscles as string[] }), muscles: e.primaryMuscles, secondary: e.secondaryMuscles, equipment: e.equipment, place, tracking: e.tracking, level: e.difficulty, tags: e.tags, perSide: !!(e.guidance as { perSide?: boolean } | null)?.perSide, oneSidedVideo: mirrorsSides(e.id), intensity: intensityOf(e.id, e.tags as string[]), video: hasCollectionVideo(x) };
   });
 }
 
@@ -37,6 +37,14 @@ async function buildInput(userId: string, week: number, location: 'home' | 'gym'
     prisma.workoutSession.findMany({ where: { userId, status: 'completed', programDay: { not: null }, endedAt: { gte: new Date(Date.now() - 10 * 86400000) } }, include: { feedback: true }, orderBy: { endedAt: 'asc' } }),
   ]);
   const previous = await prisma.aiMemory.findUnique({ where: { userId_key: { userId, key: planKey(p.program, location, week - 1) } } });
+  // Owner check 2026-12-03: the plan also knows the chosen training weekdays (onboarding / Training schedule) and the
+  // moves the user swapped out in Personal plan, so a new week keeps their choices instead of undoing them.
+  const [game, swapRow] = await Promise.all([prisma.gameState.findUnique({ where: { userId }, select: { weekdays: true } }),
+    prisma.aiMemory.findUnique({ where: { userId_key: { userId, key: `plan:swaps:${p.program}:${location}` } } })]);
+  const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const trainingWeekdays = ((game?.weekdays as number[] | undefined) ?? []).filter(d => d >= 0 && d <= 6).sort((a, b) => a - b).map(d => WD[d]);
+  let swapped: { replaced: string; with: string }[] = [];
+  try { swapped = Object.entries(JSON.parse(swapRow?.content ?? '{}') as Record<string, string>).slice(0, 20).map(([from, to]) => ({ replaced: from, with: to })); } catch { /* ignore a broken row */ }
   const body = (p.bodyPreferences ?? {}) as { protectedAreas?: string[]; focusAreas?: string[] };
   const allowed = await libraryFilter(userId); all = all.filter(allowed); // the AI sees only moves this package may use
   const screening = (p.screening ?? {}) as Record<string, boolean>;
@@ -45,6 +53,7 @@ async function buildInput(userId: string, week: number, location: 'home' | 'gym'
     goal: p.goal, weightGoal: p.weightGoal, experience: p.experience, activityLevel: p.activityLevel, trainingLocation: location,
     equipment: p.equipment, daysPerWeek: p.daysPerWeek, sessionMinutes: p.sessionMinutes, focusAreas: body.focusAreas ?? [], protectedAreas: body.protectedAreas ?? [],
     health: Object.entries(screening).filter(([, v]) => v).map(([k]) => k), limitationsText: (p.limitations ?? '').slice(0, 300),
+    trainingWeekdays, userSwaps: swapped,
   };
   const lastWeek = sessions.map(s => ({ day: s.programDay, completionPct: s.completionPct, felt: s.feedback?.difficulty ?? null, pain: s.feedback?.pain ?? false }));
   return { p, user, catalog: compactCatalog(all), all, lastWeek, previous: previous?.content ?? null };
@@ -55,8 +64,10 @@ const SCHEMA = `Return ONLY one JSON object, no markdown:
  "rationaleMy": "the same sentences in natural Myanmar (Burmese) Unicode; keep common English fitness terms",
  "days": [ {"focus": "full|upper|lower|legs|core|cardio|push|pull",
             "blocks": [ {"rounds": <1-5>, "restBetweenRoundsSec": <0-120>,
-                         "exercises": [ {"id": "<catalogue id>", "workSec": <timed moves; per side if oneSidedVideo>, "reps": <rep moves>, "restAfterSec": <5-120>} ] } ] } ]}
-Exactly ${'${days}'} days. At home every move is timed (give workSec, not reps); in the gym use reps for rep moves. Use only catalogue ids whose "place" includes the user's trainingLocation and "video" is true.`;
+                         "exercises": [ {"id": "<catalogue id>", "workSec": <timed moves; per side if oneSidedVideo>, "reps": <rep moves>, "restAfterSec": <5-120>} ] } ],
+            "stretches": ["<catalogue id tagged cooldown>", "<another>"] } ]}
+Exactly ${'${days}'} days. At home every move is timed (give workSec, not reps); in the gym use reps for rep moves. Use only catalogue ids whose "place" includes the user's trainingLocation and "video" is true.
+Stretches: for each day list up to 8 different catalogue moves tagged "cooldown", best first, that stretch the muscles that day's blocks train most (the app plays as many as fit about 20% of the workout time) (legs day: leg stretches; upper day: shoulder/chest/back stretches). They play after the workout and do not count toward the minutes, so never put "cooldown" moves inside blocks.`;
 
 async function callLlm(messages: { role: string; content: string }[], expectedChars: number, onProgress: (f: number) => Promise<void>) {
   const llm = await llmConfig();
@@ -130,7 +141,18 @@ export function checkPlan(raw: { rationale?: string; rationaleMy?: string; days?
     const min = minutesFor(itemsFromBlocks(blocks));
     if (!blocks.length) problems.push(`day ${i + 1} has no usable exercises`);
     else if (min < ctx.minutes * 0.75 || min > ctx.minutes * 1.3) problems.push(`day ${i + 1} plays about ${min} min in the app but the user chose ${ctx.minutes} min: ${min < ctx.minutes ? 'add moves or rounds' : 'remove moves or rounds'} (timed moves rest 10-45 s; rep sets rest restAfterSec, 45-120 s)`);
-    return { focus: String(d.focus ?? 'full').slice(0, 20), blocks };
+    // owner rule 2026-12-04: a day trains every muscle group its focus names (push = chest + shoulders + arms ...),
+    // when the catalogue has a usable main move of that group; warm-up / cool-down moves do not count
+    const focus = String(d.focus ?? 'full').slice(0, 20), split = (focus === 'lower' ? 'legs' : focus) as DaySplit;
+    const main = (id: string) => { const c = byId.get(id); return c && !(c.tags as string[]).some(t => t === 'warmup' || t === 'cooldown') ? c.group : null; };
+    const have = new Set(blocks.flatMap(b => b.exercises.map(x => main(x.id))));
+    for (const g of COVER_GROUPS[split] ?? []) if (blocks.length && !have.has(g)) {
+      const options = ctx.catalog.filter(c => usable(c.id) && main(c.id) === g).slice(0, 4).map(c => c.id);
+      if (options.length) problems.push(`day ${i + 1} (focus ${focus}) has no ${g} move; add one, e.g. ${options.join(', ')}`);
+    }
+    // closing stretches the LLM chose for this day: usable, tagged cooldown, not already in the blocks (getPlan re-checks the package)
+    const stretches = [...new Set((d.stretches ?? []).map(String))].filter(id => usable(id) && (byId.get(id)!.tags as string[]).includes('cooldown') && !used.has(id)).slice(0, 8);
+    return { focus, blocks, stretches };
   });
   if (days.length < ctx.days) problems.push(`need exactly ${ctx.days} days, got ${days.length}`);
   // The Myanmar rationale is kept only when it really is Burmese script; otherwise the English one is the fallback.
@@ -139,7 +161,7 @@ export function checkPlan(raw: { rationale?: string; rationaleMy?: string; days?
 }
 
 export async function startPlanJob(userId: string, week: number, location: 'home' | 'gym', kind: 'first' | 'next') {
-  location = await resolveTrainingPlace(location);
+  location = await resolveTrainingPlace(location, userId);
   // Package feature + credits: without them the rule plan stays (no LLM job); one plan update costs its credits when done.
   if (!await gatewayConfigured() || running.has(userId) || !await canSpend(userId, 'ai_plan')) return readJob(userId);
   const job: PlanJob = { week, location, status: 'running', progress: 2, stage: 'prepare', startedAt: new Date().toISOString(), kind };

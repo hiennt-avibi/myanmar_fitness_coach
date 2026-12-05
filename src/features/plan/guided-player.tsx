@@ -1,4 +1,6 @@
 'use client';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { trimOf, trimProps } from '@/shared/video-trim';
 import { Play } from '@/shared/app-icons';
 import {playbackSource,prefersLightVideo} from '@/shared/video-source';
 import {useActiveClock} from './use-active-clock';
@@ -6,7 +8,7 @@ import {usePlaybackProgress} from './use-playback-progress';
 import {orderedSets} from '@/shared/workout-sequence';
 import {NextVideo} from './next-video';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, List, Minus, Pause, Plus, SkipForward, X } from 'lucide-react';
+import { Check, ChevronLeft, List, Minus, Pause, Plus, SkipBack, SkipForward } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { actionId, api, localExercise, trainingApi, weightValue } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -26,15 +28,21 @@ import { hasApprovedVideo } from '../exercises/exercise-media';
 import { useIntakeLanguage } from '@/shared/intake-language';
 import { getLocation, pctColor } from './plan-view';
 import { countdownRemaining, estimatedSetSeconds, blockRest, DEMANDING_IDS } from '@/shared/workout-timing';
+import { isStretch } from '@/shared/stretch';
+import { stretchUi } from '@/locales/stretch';
 import { mirrorsSides, mirroredVideo, switchesSideNext, SIDE_SWITCH_SECONDS } from '@/shared/sides';
 
 // Guided, one-set-per-screen player for logged sessions: big media, one main button, full-screen rest, one-tap quit reasons.
 type Step = { pid: string; exercise: Exercise; setIndex: number; sets: number; target: number; rest: number; timed: boolean; weightKg: number };
 const QUIT = ['later', 'looking', 'too_hard', 'too_easy', 'unclear', 'pain', 'other'] as const;
 
+// design v3 player clock ("00:10")
+const mmss = (n: number) => { const v = Math.max(0, Math.floor(n)); return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
 export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listView: () => void }) {
   const { data, refresh, notify, go } = useApp(); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
-  const [begun, setBegun] = useState(false);
+  const [begun, setBegun] = useState(false); const readyTotal = 10;
+  // Owner review 2026-12-04: no "Tap to begin" + Next on entry; the Get ready countdown starts by itself (Start on the intro was the tap).
+  useEffect(() => { music.prime(); setBegun(true); }, []);
   const [s, setS] = useState<Workout | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
   const [phase, setPhase] = useState<'ready' | 'work' | 'rest' | 'summary' | 'feedback' | 'result'>('ready');
   const [result, setResult] = useState<{ change: 'up' | 'same' | 'down'; reason: string; pct: number | null; difficulty: string | null } | null>(null);
@@ -201,7 +209,7 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   const gymRemaining = countdownRemaining(gymTargetSeconds, gymElapsed);
   const validLoad = Number.isInteger(reps)&&reps>=1&&reps<=100&&Number.isFinite(kg)&&kg>=0&&kg<=400;
   const media = (e:Exercise) => hasApprovedVideo(e)
-    ? <video key={sideVideo(e,opposite)} className={opposite&&!mirroredVideo(videoFor(e))?'opposite-side':''} data-side={oneSided?(opposite?'2':'1'):undefined} src={sideVideo(e,opposite)!} poster={e.thumbnailUrl??undefined} autoPlay={begun} muted loop playsInline preload="auto" onLoadedData={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onPlaying={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onWaiting={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:false})} onError={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:true})}/>
+    ? <video {...trimProps(trimOf(e))} key={sideVideo(e,opposite)} className={opposite&&!mirroredVideo(videoFor(e))?'opposite-side':''} data-side={oneSided?(opposite?'2':'1'):undefined} src={sideVideo(e,opposite)!} poster={e.thumbnailUrl??undefined} autoPlay={begun} muted loop playsInline preload="auto" onLoadedData={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onPlaying={()=>setMediaState({url:sideVideo(e,opposite)!,ready:true,error:false})} onWaiting={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:false})} onError={()=>setMediaState({url:sideVideo(e,opposite)!,ready:false,error:true})}/>
     : <div className="player-poster"><MuscleMap primary={e.primaryMuscles??[]} secondary={e.secondaryMuscles??[]}/></div>;
   async function nextBlock(){ if(!cur||Date.now()-setStartedAt.current<1000)return; /* ignore double taps right after a set starts */if(cur.timed&&timer>=cur.target)await skipExercise();else await logSet(); }
   const progressRows = s.prescriptions?.filter(p => !p.skipped && !skipped.includes(p.id)) ?? [];
@@ -209,33 +217,57 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   return <section className={`player minimal-player phase-${phase}`} aria-busy={busy}>
     <div className="player-exercise-track" role="progressbar" aria-label={u.exercises} aria-valuemin={0} aria-valuemax={totalSets} aria-valuenow={doneSets}>{progressRows.map(p => { const done = s.sets.filter(x => x.exerciseId === p.exerciseId).length; return <span key={p.id} className={cur?.pid===p.id?'is-current':''}><i style={{width:`${Math.min(100,done/Math.max(1,p.sets)*100)}%`}}/></span>; })}</div>
     <div className="player-bar">
-      <button type="button" className="icon-button" aria-label={u.quit} onClick={()=>setQuit(true)}><X size={26}/></button>
+      <button type="button" className="icon-button player-back" aria-label={u.quit} onClick={()=>setQuit(true)}><ChevronLeft size={24}/></button>
       <span className="player-exercise-position" aria-label={`${Math.max(1,currentExercise+1)} / ${progressRows.length} ${u.exercises}`}>{Math.max(1,currentExercise+1)} / {progressRows.length}</span>
       <button type="button" className="icon-button" aria-label={paused?u.resumeTimer:u.pause} disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={24}/>:<Pause size={24}/>}</button>
     </div>
     {audio.controls}
     <NextVideo src={cur&&oneSided&&!cur.timed&&!opposite?mirroredVideo(videoFor(cur.exercise)):next?sideVideo(next.exercise,mirrorsSides(next.exercise.id)&&next.timed&&next.setIndex%2===1):undefined}/>
-    {cur && ['ready','work','rest'].includes(phase) && <div className="minimal-stage">
-
-      <div className="minimal-caption">
-        <span className="player-state">{phase==='ready'?u.getReady:phase==='rest'?(switching?workoutVoice[locale==='my-MM'?'my':'en'].switchSide:`${u.rest} · ${copy.next}`):side || u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))}</span>
-        <h2>{nm(cur.exercise)}{phase!=='work'&&side?` · ${side}`:''}</h2>
-        <strong key={`${phase}:${phase==='ready'?count:phase==='rest'?restLeft:cur.timed?timer:gymRemaining}`} className={`minimal-count ${phase==='work'?'is-work':''}`} aria-live="off">{phase==='ready'?count:phase==='rest'?restLeft:cur.timed?timer:gymRemaining}<small>s</small></strong>
-        {phase==='work'&&!cur.timed&&<><small className="gym-time-hint">{gymRemaining>0?copy.estimatedSet:copy.finishSet}</small><button type="button" className="text-button gym-target" onClick={()=>{setEditLoad(true);setPaused(true);}}>{reps} {u.reps}{perSide?` · ${tt.perSide}`:''} · {kg} {unit}</button></>}
+    {/* design "3 · Nghỉ giữa set" (2026-12-04 rev): title, big clock, next movement with its video, white "Skip rest" pill */}
+    {cur && phase==='rest' && (()=>{ const wv=workoutVoice[locale==='my-MM'?'my':'en'];
+      const dose=(cur.timed?tt.doseSeconds:tt.doseReps).replace('{sets}',String(cur.sets)).replace('{target}',String(cur.target));
+      return <div className="pr-rest" role="group" aria-label={u.rest}>
+        <div className="pr-top"><h2 className="pr-lab">{switching?wv.switchSide:wv.takeRest}</h2>
+          <span key={restLeft} className="pr-t" role="timer" aria-live="off">{mmss(restLeft)}</span></div>
+        <div className="pr-nx"><span className="pr-k">{wv.nextMovement.replace('{a}',String(Math.max(1,currentExercise+1))).replace('{b}',String(progressRows.length))}</span>
+          <b className="pr-n">{nm(cur.exercise)}{side?` · ${side}`:''}</b><small className="pr-d">{dose}</small></div>
+        <div className="player-media pr-card">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
+        <button type="button" className="pr-skip" disabled={busy} onClick={()=>setRestLeft(0)}>{u.skipRest}</button>
+      </div>; })()}
+    {/* design "1 · Get ready" + "2 · Đang tập" (2026-12-04 rev): one layout. Full-bleed video; panel with state chip +
+        position, name, centred clock, thin orange progress, then Prev / round play / Next. In Get ready, play and Next start now. */}
+    {cur && (phase==='work'||phase==='ready') && (()=>{ const ready=phase==='ready', wv=workoutVoice[locale==='my-MM'?'my':'en'];
+      const pct=Math.min(100,Math.max(0,ready?(readyTotal-count)/Math.max(1,readyTotal)*100:cur.timed?(cur.target-timer)/Math.max(1,cur.target)*100:gymElapsed/Math.max(1,gymTargetSeconds)*100));
+      const clock=ready?count:cur.timed?timer:gymRemaining;
+      return <div className={`minimal-stage pw-stage ${ready?'pw-ready':''}`}>
+      <div className="player-media">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
+      <div className="pw-panel">
+        <div className="pw-row"><span className="pw-chip">{ready?u.getReady:isStretch(cur.exercise)?[stretchUi[locale==='my-MM'?'my':'en'].badge,side].filter(Boolean).join(' · '):side || u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))}</span><span className="pw-pos">{Math.max(1,currentExercise+1)} / {progressRows.length} {u.exercises}</span></div>
+        <h2 className="pw-name">{nm(cur.exercise)}{ready&&side?` · ${side}`:''}</h2>
+        <strong key={`${phase}:${clock}`} className="pw-t" role="timer" aria-live="off">{mmss(clock)}</strong>
+        {!ready&&!cur.timed&&<p className="pw-gym"><small>{gymRemaining>0?copy.estimatedSet:copy.finishSet}</small><button type="button" className="text-button gym-target" onClick={()=>{setEditLoad(true);setPaused(true);}}>{reps} {u.reps}{perSide?` · ${tt.perSide}`:''} · {kg} {unit}</button></p>}
+        <div className="pw-prog" role="progressbar" aria-label={ready?u.getReady:u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{width:`${pct}%`}}/><b style={{left:`${pct}%`}}/></div>
+        <div className="pw-ctl">
+          <button type="button" className="pw-side" disabled aria-label={wv.prev}><SkipBack size={16}/>{wv.prev}</button>
+          {ready
+            ? <button type="button" className="pw-play" aria-label={u.startNow} disabled={busy} onClick={()=>{setPaused(false);setCount(0);}}><Play size={20}/></button>
+            : <button type="button" className="pw-play" aria-label={paused?u.resumeTimer:u.pause} disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={20}/>:<Pause size={20}/>}</button>}
+          {ready
+            ? <button type="button" className="pw-side" aria-label={u.startNow} disabled={busy} onClick={()=>{setPaused(false);setCount(0);}}><SkipForward size={16}/>{u.next}</button>
+            : <button type="button" className="pw-side" aria-label={cur.timed?u.next:u.doneSet} disabled={!begun||busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><SkipForward size={16}/>{busy?'…':cur.timed?u.next:u.doneSet}</button>}
         </div>
-      <div className="player-media">{media(cur.exercise)}{!begun&&<div className="player-begin"><button type="button" className="button primary" onClick={()=>{music.prime();setPaused(false);setBegun(true);}}><Play size={24}/>{workoutVoice[locale==='my-MM'?'my':'en'].tapToBegin}</button></div>}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
-      <div className="player-footer">
-        {/* Progress Next: the fill sweeps left→right as the set's time passes; full = the set ends on its own. Tap = go now. */}
-        {(phase==='ready'||phase==='work')&&<button type="button" className={`player-next progress-next ${paused?'is-paused':''}`} aria-label={cur.timed?u.next:u.doneSet} style={{['--next-p' as string]:`${Math.min(100,Math.max(0,phase==='ready'?(10-count)/10*100:cur.timed?(cur.target-timer)/Math.max(1,cur.target)*100:gymElapsed/Math.max(1,gymTargetSeconds)*100))}%`}} disabled={!begun||phase==='ready'||busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><span className="progress-next-fill" aria-hidden="true"/><span className="progress-next-label">{busy?'…':cur.timed?u.next:u.doneSet}<SkipForward size={24}/></span></button>}
-        {/* Gym rests are 45-120 s: a user who is ready can end the rest early (the fill shows the rest already taken). */}
-        {phase==='rest'&&<button type="button" className={`player-next progress-next rest-skip ${paused?'is-paused':''}`} aria-label={u.skipRest} style={{['--next-p' as string]:`${Math.min(100,Math.max(0,(restTotal-restLeft)/Math.max(1,restTotal)*100))}%`}} disabled={!begun||paused} onClick={()=>setRestLeft(0)}><span className="progress-next-fill" aria-hidden="true"/><span className="progress-next-label">{u.skipRest}<SkipForward size={24}/></span></button>}
       </div>
-    </div>}
+    </div>; })()}
     {editLoad&&<Modal title={tt.weight} close={()=>{setEditLoad(false);setPaused(false);}}><label>{u.reps}<input type="number" min={1} max={100} value={reps} onChange={e=>setReps(Number(e.target.value))}/></label><label>{tt.weight} ({unit})<input type="number" min={0} max={400} step={0.5} value={kg} onChange={e=>setKg(Number(e.target.value))}/></label><label>{tt.rirLabel}<select value={rir??''} onChange={e=>setRir(e.target.value===''?null:Number(e.target.value))}><option value="">{tt.adaptive.unknown}</option>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select></label><button className="button primary" disabled={!Number.isFinite(reps)||reps<1||reps>100||!Number.isFinite(kg)||kg<0||kg>400} onClick={()=>{setEditLoad(false);setPaused(false);}}>{u.doneSet}</button></Modal>}
-    {quit && <Modal title={u.quitTitle} close={() => setQuit(false)}>
-      <p className="muted">{u.quitHint}</p>
-      <div className="quit-reasons">{QUIT.map(r => <button key={r} type="button" className="quiz-option" onClick={() => void quitWith(r)}><strong>{u.quitReasons[r]}</strong></button>)}</div>
-      <button type="button" className="button primary" onClick={() => setQuit(false)}>{u.keepGoing}</button>
-    </Modal>}
+    {/* design "Thoát giữa chừng": bottom sheet, one-tap reasons stacked full width, Keep going */}
+    <Sheet open={quit} onOpenChange={setQuit}>
+      <SheetContent side="bottom" showCloseButton={false} className="mf-qw-sheet mf-quit" aria-describedby="mf-quit-hint">
+        <i className="mf-qw-grab" aria-hidden="true"/>
+        <SheetTitle className="mf-qw-sheet-t">{u.quitTitle}</SheetTitle>
+        <p id="mf-quit-hint" className="mf-quit-hint">{u.quitHint}</p>
+        <div className="mf-quit-reasons">{QUIT.map(r => <button key={r} type="button" onClick={() => void quitWith(r)}>{u.quitReasons[r]}</button>)}</div>
+        <button type="button" className="mf-qw-apply" onClick={() => setQuit(false)}>{u.keepGoing}</button>
+      </SheetContent>
+    </Sheet>
   </section>;
 }

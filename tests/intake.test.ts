@@ -60,7 +60,7 @@ test('one atomic owner-scoped intake creates a real baseline and different Home/
   expect((await previewQuickWorkout(a,{focus:'all',minutes:15,location:'gym'})).items.length).toBeGreaterThan(0); // free workouts open to everyone
   await saveIntake(a,{...input,trainingLocation:'gym',equipment:['machine','cable','dumbbell','barbell','bench']});
   const gym=await previewQuickWorkout(a,{focus:'all',minutes:15,location:'gym'});
-  expect(home.seconds).toBeLessThanOrEqual(900);expect(gym.seconds).toBeLessThanOrEqual(900);
+  expect(home.seconds).toBeLessThanOrEqual(990);expect(gym.seconds).toBeLessThanOrEqual(990); // chosen length +-1.5 min (owner 2026-12-04)
   expect(home.items.every(i=>(HOME_VIDEO_IDS as readonly string[]).includes(i.id))).toBe(true);
   const equipment=await prisma.exercise.findMany({where:{id:{in:gym.items.map(i=>i.id)}}});
   expect(equipment.length).toBeGreaterThan(0);expect(equipment.every(e=>availableAt({id:e.id,equipment:e.equipment as string[]},'gym'))).toBe(true);

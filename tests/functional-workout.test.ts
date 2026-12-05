@@ -12,7 +12,9 @@ const intake={locale:'en',goal:'general_fitness',experience:'beginner',equipment
 test('quick and recommended plans share equipment/ability rules and exact duration choices',async()=>{
   const id=prefix+'plan';await prisma.user.create({data:{id,name:'Disposable',email:id+'@example.test'}});await saveIntake(id,intake);
   for(const minutes of [15,20,30]){const p=await previewQuickWorkout(id,{focus:'all',location:'home',minutes});expect(p.seconds).toBeLessThanOrEqual(minutes*60);expect(p.items.length).toBeGreaterThan(0);}
-  await expect(previewQuickWorkout(id,{focus:'all',location:'home',minutes:10})).rejects.toThrow();
+  // owner decision 2026-12-03: quick workouts offer 10/15/20/30 min; other lengths are still rejected
+  await expect(previewQuickWorkout(id,{focus:'all',location:'home',minutes:10})).resolves.toBeTruthy();
+  await expect(previewQuickWorkout(id,{focus:'all',location:'home',minutes:25})).rejects.toThrow();
   // owner decision: free workouts are fully open (any move, any place)
   expect((await createTraining(id,'free',{name:'Free gym move from a home profile',exercises:[{exerciseId:'gym-leg-press',sets:1,reps:10,restSeconds:90,targetKg:0}]})).id).toBeTruthy();
   { const open=await prisma.workoutSession.findFirst({where:{userId:id,status:{in:['active','paused']}}}); if(open) await prisma.workoutSession.update({where:{id:open.id},data:{status:'abandoned'}}); }

@@ -1,63 +1,240 @@
 'use client';
+import { guardPlace, useBilling } from '../billing/use-billing';
 import { Dumbbell, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Loader2, Compass, RotateCcw, Lock } from 'lucide-react';
-import { useApp } from '@/shared/app-context';
+import { ArrowLeft, ArrowLeftRight, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, FolderHeart, LayoutGrid, ListPlus, Loader2, Lock, Pencil, RotateCcw, Undo2 } from 'lucide-react';
+import { useApp, type View } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
+import { gameApi } from '@/shared/game-client';
 import { useIntakeLanguage } from '@/shared/intake-language';
-import { useLanguage } from '@/shared/language';
+import { errorText, useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { trainingErrorText } from '../training/training-hub';
 import type { Exercise } from '@/shared/types';
-import { StartBar } from './workout-music';
+import { groupOf, groupsOf, type PlanItem, type ProgramKey } from '@/shared/plan';
+import { availableAt } from '@/shared/exercise-place';
+import { enabledPlaces } from '@/shared/training-modes';
+import { DEFAULT_BODY_PREFERENCES, FOCUS_AREAS, readBodyPreferences, toggleFocus, type BodyPreferences } from '@/shared/body-preferences';
+import { Modal } from '@/shared/ui';
+import { MusicPicker, music } from './workout-music';
 import { planLock } from '@/locales/workout-voice';
-import { BeeMessage } from '../gamification/mascot';
+import { personalUi } from '@/locales/personal-ui';
+import { BeeMessage, Mascot } from '../gamification/mascot';
 import { getLocation, startPlanDay, type Plan, type PlanDayView } from './plan-view';
+import { StretchList } from './stretch-list';
 
-// Workout Plan: this week's days with their exercises; the next day is open and has the Start button.
+type PersonalPlan = Plan & { trainingWeekdays?: number[]; bodyPreferences?: BodyPreferences };
+type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' } | { kind: 'schedule' };
+type GoalChoice = 'lose' | 'general_fitness' | 'build_strength' | 'build_muscle' | 'improve_endurance';
+type Level = 'beginner' | 'intermediate' | 'advanced';
+const P = '/images/poster/', B = '/images/banners/';
+// One cover per muscle focus (owner poster artwork, same images as the Workouts cards).
+const COVER: Record<string, string> = { push: P + 'arms.webp', upper: P + 'arms.webp', upper_core: P + 'arms.webp', arms: P + 'arms.webp', shoulders: B + 'push.webp', chest: B + 'chest.webp', chest_focus: B + 'chest.webp',
+  pull: B + 'pull.webp', back: B + 'upper.webp', back_focus: B + 'upper.webp', legs: P + 'legs.webp', lower: P + 'legs.webp', core: P + 'core.webp', cardio: P + 'cardio.webp' };
+const cover = (split: string) => COVER[split] ?? P + 'full-body.webp';
+const PROGRAMS = ['personal', 'four_day', 'gym_beginner'] as const;
+const MINUTES = [10, 20, 30, 45] as const;
+
+// Personal tab (owner design 2026-12-03 v5): plan name, bee stage card, this week's days as a timeline (today expanded
+// with music + Start), day detail with swaps, Edit plan and Training schedule. Locks, Premium plan level and the AI plan
+// overlay come from the server plan / app shell as before.
+// Me > Training schedule and Streak > Change training days open this same Schedule screen (design: one place for
+// training days); back and save return to the screen that opened it.
+let pendingReturn: View | null = null;
+export function openPlanSchedule(go: (v: View) => void, from: View) { pendingReturn = from; go('myplan'); }
+
 export function PlanScreen() {
-  const { data, go, openWorkout, notify } = useApp(); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy=useIntakeLanguage();
-  const [plan, setPlan] = useState<Plan | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
+  const { data, go, openWorkout, openTrain, notify, refresh } = useApp(); const gymLocked = useBilling().locked('gym'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
+  const p = personalUi[locale === 'my-MM' ? 'my' : 'en'], lk = planLock[locale === 'my-MM' ? 'my' : 'en'];
+  const [plan, setPlan] = useState<PersonalPlan | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
   const [location, setLocation] = useState<'home' | 'gym'>('home'); const [busy, setBusy] = useState<number | null>(null);
-  const load = (l: 'home' | 'gym') => trainingApi<Plan>(`plan?location=${l}`).then(setPlan).catch(e => notify(trainingErrorText(e, t, tt)));
-  useEffect(() => { const l = getLocation(data.profile?.trainingLocation); setLocation(l); void load(l); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
+  const [fromMe] = useState(() => { const v = pendingReturn; pendingReturn = null; return v; });
+  const [screen, setScreenState] = useState<Screen>(fromMe ? { kind: 'schedule' } : { kind: 'plan' }); const [programs, setPrograms] = useState(false);
+  const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [swapping, setSwapping] = useState(false);
+  const load = (l: 'home' | 'gym') => trainingApi<PersonalPlan>(`plan?location=${l}`).then(setPlan).catch(e => notify(trainingErrorText(e, t, tt)));
+  useEffect(() => { const l = getLocation(data.profile?.trainingLocation, data.trainingModes); setLocation(l); void load(l); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
+  const setScreen = (s: Screen) => { setScreenState(s); setSwapFor(null); window.scrollTo({ top: 0 }); };
   const ex = (id: string) => library.find(e => e.id === id);
   const name = (id: string) => { const e = ex(id); return e ? localExercise(e, locale).name.split('—')[0].trim() : ''; };
   const title = (d: PlanDayView) => u.splits[d.split as keyof typeof u.splits] ?? d.split;
   const sets = (n: number) => (n === 1 ? u.plural.set1 : u.plural.sets.replace('{n}', String(n)));
-  function switchTo(l: 'home' | 'gym') { setLocation(l); try { localStorage.setItem('mingalar-location', l); } catch { /* optional */ } void load(l); }
+  const dose = (i: PlanItem) => `${sets(i.sets)} × ${i.target} ${i.unit === 'reps' ? u.reps : u.sec}${i.perSide ? ` · ${tt.perSide}` : ''}`;
+  const sameDay = (iso: string | null) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
+  function switchTo(l: 'home' | 'gym') { if (l === location) return; setLocation(l); try { localStorage.setItem('mingalar-location', l); } catch { /* optional */ } void load(l); }
   async function start(d: PlanDayView) {
     if (data.activeSession) { openWorkout(data.activeSession.id); return; }
+    if (!d.items.length) { notify(tt.adaptive.noMatch); return; }
     setBusy(d.day);
     try { const s = await startPlanDay(d, plan!.program, `${u.day} ${d.day} · ${title(d)}`); openWorkout(s.id); }
     catch (e) { notify(trainingErrorText(e, t, tt)); setBusy(null); }
   }
-  return <section className="plan-screen">
-    <div className="ps-top"><button type="button" className="icon-button" aria-label={u.back} onClick={() => go('home')}><ArrowLeft size={22}/></button><h1>{u.planSection}</h1></div>
-    {!plan ? <><div className="sk sk-card"/><div className="sk sk-card"/></> : <>
-      <div className="ps-summary">
-        <div><strong>{u.programs[plan.program].title}</strong><small>{u.week} {plan.week} · {plan.completed}/{plan.total}</small></div>
-        <div className="seg-switch">{(['home', 'gym'] as const).map(l => <button key={l} type="button" className={location === l ? 'selected' : ''} aria-pressed={location === l} onClick={() => switchTo(l)}>{l === 'home' ? <Home size={15}/> : <Dumbbell size={15}/>}{tt[l]}</button>)}</div>
-        <span className="hv-progress"><i style={{ width: `${plan.total ? plan.completed / plan.total * 100 : 0}%` }}/></span>
-      </div>
-      {plan.source === 'ai' && plan.aiRationale && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}/></div>}
-      {(plan.missed ?? 0) > 0 && <div className="coach-warn" role="note"><BeeMessage state="pointing" size={56} text={planLock[locale === 'my-MM' ? 'my' : 'en'].missed.replace('{n}', String(plan.missed)).replace('{d}', String(plan.current))}/></div>}
-      {plan.days.some(d=>d.minutes<plan.sessionMinutes-3)&&<p className="muted">{copy.budgetHint}</p>}
-      {plan.days.map(d => { const current = d.day === plan.current;
-        return <details key={d.day} className={`ps-day ${current ? 'current' : ''} ${d.done ? 'done' : ''}`} open={current}>
-          <summary><span className="ps-dot">{d.done ? <Check size={16}/> : d.day}</span><span><strong>{u.day} {d.day} · {title(d)}</strong><small><Clock size={13}/>{d.minutes} {u.min} · {d.items.length} {u.exercises}</small></span></summary>
-          <ul className="ps-list">{d.items.map(it => { const e = ex(it.id);
-            return <li key={it.id}><span className="ex-thumb" style={e?.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}/>
-              <span><strong>{name(it.id)}</strong><small>{sets(it.sets)} × {it.target}{it.unit === 'reps' ? ` ${u.reps}` : ` ${u.sec}`}</small></span>{d.done && <Check className="ps-done" size={18}/>}</li>; })}</ul>
-          {d.done && (plan.admin || (d.doneOn && new Date(d.doneOn).toDateString() === new Date().toDateString())) && <button type="button" className="button secondary big-start ps-again" disabled={busy !== null} onClick={() => void start(d)}>{busy === d.day ? <Loader2 className="spin" size={20}/> : <RotateCcw size={20}/>}{planLock[locale === 'my-MM' ? 'my' : 'en'].again}</button>}
-          {!d.done && !current && <button type="button" className={`button workout-start big-start ${d.open ? '' : 'is-locked'}`} disabled={busy !== null || !d.open} aria-disabled={!d.open} onClick={() => void start(d)}>{busy === d.day ? <><Loader2 className="spin" size={20}/>{u.starting}</> : <><Play size={20}/>{data.activeSession ? u.resume : u.start}</>}</button>}
-        </details>; })}
-      {(() => { const d = plan.days.find(x => x.day === plan.current && !x.done); if (d && plan.lockedToday && !data.activeSession) { const lk = planLock[locale === 'my-MM' ? 'my' : 'en']; const doneToday = plan.days.find(x => x.done && x.doneOn && new Date(x.doneOn).toDateString() === new Date().toDateString());
-        return <div className="plan-locked" role="status"><BeeMessage state="pointing" size={56} text={lk.locked.replace('{n}', String(d.day))}/>
-          <button type="button" className="start-bar-go is-locked" disabled aria-disabled="true"><Lock size={22}/><span>{u.start} · {u.day} {d.day} · {lk.badge}</span></button>
-          <div className="plan-locked-row">{doneToday && <button type="button" className="button secondary ps-again" disabled={busy !== null} onClick={() => void start(doneToday)}>{busy === doneToday.day ? <Loader2 className="spin" size={20}/> : <RotateCcw size={20}/>}{lk.again} · {u.day} {doneToday.day}</button>}
-          <button type="button" className="button secondary" onClick={() => go('discover')}><Compass size={20}/>{lk.free}</button></div></div>; }
-      return d ? <StartBar label={busy === d.day ? u.starting : data.activeSession ? u.resume : `${u.start} · ${u.day} ${d.day}`} busy={busy !== null} icon={busy === d.day ? <Loader2 className="spin" size={24}/> : undefined} onStart={() => void start(d)}/> : null; })()}
-    </>}
+  async function changeProgram(next: ProgramKey) {
+    try { await trainingApi('program', { program: next }); setPrograms(false); await load(location); } catch (e) { notify(trainingErrorText(e, t, tt)); }
+  }
+  async function swap(item: PlanItem, to: string | null) {
+    setSwapping(true);
+    try { const next = await trainingApi<PersonalPlan>('plan/swap', { from: item.swappedFrom ?? item.id, to, location }); setPlan(next); setSwapFor(null); notify(u.swapSaved); }
+    catch (e) { notify(trainingErrorText(e, t, tt)); } finally { setSwapping(false); }
+  }
+
+  if (!plan) return <section className="mf-ps"><div className="sk sk-title"/><div className="sk sk-card"/><div className="sk sk-card"/></section>;
+
+  if (screen.kind === 'edit') return <EditPlan plan={plan} back={() => setScreen({ kind: 'plan' })} openSchedule={() => setScreen({ kind: 'schedule' })}
+    saved={async () => { await refresh(); await load(location); setScreen({ kind: 'plan' }); notify(p.saved); }}/>;
+  if (screen.kind === 'schedule') return <Schedule initial={plan.trainingWeekdays ?? []} back={() => (fromMe ? go(fromMe) : setScreen({ kind: 'edit' }))}
+    saved={async () => { await refresh(); await load(location); if (fromMe) go(fromMe); else setScreen({ kind: 'edit' }); notify(p.daysSaved); }}/>;
+
+  const dayView = screen.kind === 'day' ? plan.days.find(x => x.day === screen.day) : undefined;
+  if (dayView) {
+    const d = dayView;
+    const again = d.done && (plan.admin || sameDay(d.doneOn));
+    const canStart = !d.done && !!d.open;
+    const alternatives = (item: PlanItem) => { const cur = ex(item.id), g = cur ? groupOf(cur) : null;
+      return library.filter(e => e.id !== item.id && !d.items.some(i => i.id === e.id) && g && groupsOf(e).includes(g) && availableAt(e, location))
+        .sort((a, b) => Number(groupOf(b) === g) - Number(groupOf(a) === g) || Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 8); };
+    const places = enabledPlaces(data.trainingModes);
+    return <section className="mf-ps mf-ps-sub">
+      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={u.back} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
+      {places.length > 1 && <div className="mf-ps-chips" role="radiogroup" aria-label={`${tt.home} / ${tt.gym}`}>{places.map(l => <button key={l} type="button" role="radio" aria-checked={location === l} className={`mf-ps-chip ${location === l ? 'on' : ''} ${l === 'gym' && gymLocked ? 'locked' : ''}`} onClick={() => guardPlace(gymLocked, switchTo)(l)}>{l === 'home' ? <Home size={18}/> : <Dumbbell size={18}/>}{tt[l]}{l === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>}
+      <article className="mf-ps-hero">
+        <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${cover(d.split)})` }} aria-hidden="true"/>
+        <span className="mf-ps-tag">{u.day} {d.day}</span>
+        <div className="mf-ps-hero-tx"><h2>{u.day} {d.day} · {title(d)}</h2><p><span><Clock size={16}/>{d.minutes} {u.min}</span><span aria-hidden="true">·</span><span><Dumbbell size={16}/>{d.items.length} {u.exercises}</span></p></div>
+      </article>
+      {d.split === 'cardio' && <p className="mf-ps-note">{u.cardioNote.replace('{bmi}', plan.bmi ? String(plan.bmi) : '—')}</p>}
+      {!d.items.length && <p className="mf-ps-note">{tt.adaptive.noMatch}</p>}
+      <ul className="mf-ps-exlist">{d.items.map(i => { const e = ex(i.id);
+        return <li key={i.id}><span className="mf-ps-thumb" style={e?.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}/>
+          <span className="mf-ps-ex-tx"><strong>{name(i.id)}</strong><small>{dose(i)}{i.swappedFrom ? ` · ${u.swapped}` : ''}</small></span>
+          {!d.done ? <button type="button" className="mf-ps-swap" onClick={() => setSwapFor(i)} aria-label={`${u.swap}: ${name(i.id)}`}>{u.swap}</button> : <Check className="mf-ps-exdone" size={20} aria-label={p.done}/>}</li>; })}</ul>
+      <StretchList items={d.stretches} library={library}/>
+      {(canStart || again || data.activeSession) && <div className="mf-ps-cta"><MusicPicker iconOnly/>
+        <button type="button" className="mf-ps-go" disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}>
+          {busy === d.day ? <Loader2 className="spin" size={20}/> : again && !data.activeSession ? <RotateCcw size={20}/> : <Play size={20}/>}
+          <span>{busy === d.day ? u.starting : data.activeSession ? u.resume : again ? p.again : p.startNow}</span></button></div>}
+      {!canStart && !d.done && !data.activeSession && <div className="mf-ps-cta"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow} · {lk.badge}</span></button></div>}
+      {swapFor && <Modal title={u.swapTitle.replace('{name}', name(swapFor.id))} close={() => setSwapFor(null)}>
+        <div className="mf-ps-sheet">
+          <p>{p.swapSheetHint.replace('{place}', location === 'gym' ? tt.gym : tt.home)}</p>
+          {swapFor.swappedFrom && <button type="button" className="mf-ps-opt" disabled={swapping} onClick={() => void swap(swapFor, null)}><Undo2 size={18}/><span><strong>{u.undoSwap}</strong><small>{name(swapFor.swappedFrom)}</small></span></button>}
+          {alternatives(swapFor).length ? alternatives(swapFor).map(e => <button key={e.id} type="button" className="mf-ps-opt" disabled={swapping} onClick={() => void swap(swapFor, e.id)}>
+            <span className="mf-ps-thumb sm" style={e.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}/>
+            <span><strong>{name(e.id)}</strong><small>{[...(e.primaryMuscles ?? []).map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m), ...e.equipment.slice(0, 1).map(q => t.equipmentLabels[q as keyof typeof t.equipmentLabels] ?? q)].join(' · ')}</small></span></button>)
+            : <p className="mf-ps-muted">{u.swapNone}</p>}
+          <button type="button" className="mf-ps-cancel" onClick={() => setSwapFor(null)}>{p.cancel}</button>
+        </div></Modal>}
+    </section>;
+  }
+
+  const blockWeek = ((plan.week - 1) % 4) + 1;
+  const current = plan.days.find(x => x.day === plan.current && !x.done) ?? null;
+  const doneToday = plan.days.find(x => x.done && sameDay(x.doneOn));
+  return <section className="mf-ps">
+    <header className="mf-ps-head"><h1>{p.title}</h1><button type="button" className="mf-ps-edit" onClick={() => setScreen({ kind: 'edit' })}><Pencil size={16}/>{p.edit}</button></header>
+    <div className="mf-ps-namerow"><h2 className="mf-ps-name">{plan.program === 'personal' ? p.planName.replace('{goal}', data.profile?.weightGoal === 'lose' ? tt.quiz.goals.lose : t[data.profile?.goal ?? 'general_fitness']) : u.programs[plan.program].title}</h2><button type="button" className="mf-ps-change" onClick={() => setPrograms(true)}>{p.change}</button></div>
+    <div className="mf-ps-stage"><span className="mf-ps-bee"><Mascot state={plan.completed === plan.total && plan.total ? 'celebrating' : 'idle'} size={56} label=""/></span>
+      <span><small>{p.weekOnly.replace('{w}', String(blockWeek)).replace('{m}', '4')}</small>
+        <strong>{u.stages[plan.stage]}{plan.deload ? ` · ${u.deloadWeek}` : ''}</strong></span>
+      <b className="mf-ps-count" aria-label={p.weekOf.replace('{w}', String(blockWeek)).replace('{m}', '4').replace('{d}', String(plan.completed)).replace('{t}', String(plan.total))}><LayoutGrid size={16} aria-hidden="true"/>{plan.completed}/{plan.total}</b></div>
+    {plan.source === 'ai' && plan.aiRationale && <div className="mf-ps-bnote" role="note"><BeeMessage state="pointing" size={48} text={(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}/></div>}
+    {(plan.missed ?? 0) > 0 && <div className="mf-ps-bnote" role="note"><BeeMessage state="pointing" size={48} text={lk.missed.replace('{n}', String(plan.missed)).replace('{d}', String(plan.current))}/></div>}
+    {plan.days.some(d => d.minutes < plan.sessionMinutes - 3) && <p className="mf-ps-muted">{copy.budgetHint}</p>}
+    {!plan.days.length && <p className="mf-ps-muted">{p.noDays}</p>}
+    {plan.days.length > 0 && !current && <div className="mf-ps-bnote"><BeeMessage state="celebrating" size={48} text={u.weekDone}/></div>}
+    <ol className="mf-ps-tl">{plan.days.map(d => { const isToday = current?.day === d.day, locked = isToday && plan.lockedToday && !data.activeSession;
+      return <li key={d.day} className={`${isToday ? 'is-today' : ''} ${d.done ? 'is-done' : ''}`}>
+        <span className="mf-ps-dot" aria-hidden="true">{d.done && <Check size={14} strokeWidth={3}/>}</span>
+        {/* owner design "Your plan" (2026-12-04): today is a photo card with Start now; other days are compact cards with
+            the photo on the right and a Done / Upcoming tag */}
+        {isToday ? <article className="mf-ps-day mf-ps-now">
+          <button type="button" className="mf-ps-day-main" onClick={() => setScreen({ kind: 'day', day: d.day })}>
+            <i className="mf-ps-now-img" style={{ backgroundImage: `url(${cover(d.split)})` }} aria-hidden="true"/>
+            <span className="mf-ps-badge">{locked ? p.lockedTag : p.todayTag}</span>
+            <span className="mf-ps-now-tx"><strong>{u.day} {d.day}</strong><small>{title(d)}</small></span>
+            <span className="mf-ps-now-chips"><span><Clock size={14} aria-hidden="true"/>{d.minutes} {u.min}</span><span><Dumbbell size={14} aria-hidden="true"/>{d.items.length} {u.exercises}</span></span>
+          </button>
+          {locked
+            ? <div className="mf-ps-day-act"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{lk.badge}</span></button></div>
+            : <div className="mf-ps-day-act"><MusicPicker iconOnly/><button type="button" className="mf-ps-go" disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}>
+              {busy === d.day ? <Loader2 className="spin" size={20}/> : <Play size={20}/>}<span>{busy === d.day ? u.starting : data.activeSession ? u.resume : p.startNow}</span></button></div>}
+        </article>
+        : <article className="mf-ps-day mf-ps-next">
+          <button type="button" className="mf-ps-day-main" onClick={() => setScreen({ kind: 'day', day: d.day })}>
+            <span className="mf-ps-next-tx"><span className={`mf-ps-badge ${d.done ? 'done' : ''}`}>{d.done ? p.doneTag : p.upcoming}</span>
+              <strong>{u.day} {d.day}</strong><small>{title(d)}</small><small className="mf-ps-next-m">{d.minutes} {u.min}<i aria-hidden="true"/>{d.items.length} {u.exercises}</small></span>
+            <i className="mf-ps-next-img" style={{ backgroundImage: `url(${cover(d.split)})` }} aria-hidden="true"/>
+          </button>
+        </article>}</li>; })}</ol>
+    {current && plan.lockedToday && !data.activeSession && <div className="mf-ps-locked" role="status"><BeeMessage state="pointing" size={48} text={lk.locked.replace('{n}', String(current.day))}/>
+      <div className="mf-ps-locked-row">{doneToday && <button type="button" className="mf-ps-pill" disabled={busy !== null} onClick={() => void start(doneToday)}>{busy === doneToday.day ? <Loader2 className="spin" size={18}/> : <RotateCcw size={18}/>}{lk.again} · {u.day} {doneToday.day}</button>}
+        <button type="button" className="mf-ps-pill" onClick={() => go('discover')}><Compass size={18}/>{lk.free}</button></div></div>}
+    <section className="mf-ps-more" aria-labelledby="mf-ps-more"><h2 id="mf-ps-more">{p.more}</h2>
+      <button type="button" className="mf-ps-opt-card" onClick={() => go('plans')}><span className="mf-ps-ico" aria-hidden="true"><FolderHeart size={20}/></span><span><strong>{p.savedPlans}</strong><small>{p.savedPlansHint}</small></span><ChevronRight size={20} aria-hidden="true"/></button>
+      <button type="button" className="mf-ps-opt-card" onClick={() => openTrain({ mode: 'free', name: u.myWorkout, rows: [] })}><span className="mf-ps-ico" aria-hidden="true"><ListPlus size={20}/></span><span><strong>{p.buildOwn}</strong><small>{p.buildOwnHint}</small></span><ChevronRight size={20} aria-hidden="true"/></button>
+    </section>
+    {programs && <Modal title={u.chooseProgram} close={() => setPrograms(false)}>
+      <div className="mf-ps-sheet">{PROGRAMS.filter(x => x !== 'gym_beginner' || data.trainingModes?.gym !== false).map(x => <button key={x} type="button" className={`mf-ps-opt ${plan.program === x ? 'on' : ''}`} aria-pressed={plan.program === x} onClick={() => void changeProgram(x)}>
+        <span><strong>{u.programs[x].title}</strong><small>{u.programs[x].desc}</small></span>{plan.program === x && <Check size={20}/>}</button>)}</div>
+    </Modal>}
+  </section>;
+}
+
+// Edit plan: goal, level, focus areas (optional, up to 3) and workout length. Saved through the owner-scoped prefs API;
+// the plan is rebuilt on the next read, so changes apply from today and finished days stay done.
+function EditPlan({ plan, back, openSchedule, saved }: { plan: PersonalPlan; back: () => void; openSchedule: () => void; saved: () => Promise<void> }) {
+  const { data } = useApp(); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const p = personalUi[locale === 'my-MM' ? 'my' : 'en'];
+  const prof = data.profile;
+  const initialGoal: GoalChoice = prof?.weightGoal === 'lose' ? 'lose' : (prof?.goal ?? 'general_fitness');
+  const [goal, setGoal] = useState<GoalChoice>(initialGoal); const [level, setLevel] = useState<Level>((prof?.experience as Level) ?? 'beginner');
+  const [body, setBody] = useState<BodyPreferences>(() => readBodyPreferences(plan.bodyPreferences ?? DEFAULT_BODY_PREFERENCES));
+  const [minutes, setMinutes] = useState<number>(plan.sessionMinutes || prof?.sessionMinutes || 20); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const days = [...(plan.trainingWeekdays ?? [])].sort((a, b) => a - b);
+  async function save() {
+    setBusy(true); setError('');
+    const goalFields = goal === initialGoal ? {} : { goal: goal === 'lose' ? 'general_fitness' : goal, weightGoal: goal === 'lose' ? 'lose' : goal === 'build_muscle' ? 'gain' : 'maintain' };
+    try { await trainingApi('prefs', { ...goalFields, experience: level, sessionMinutes: minutes, bodyPreferences: body }); await saved(); }
+    catch (e) { setError(errorText(e, t)); } finally { setBusy(false); }
+  }
+  const focusOn = (a: typeof FOCUS_AREAS[number]) => body.focusAreas.includes(a);
+  return <section className="mf-ps mf-ps-sub">
+    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ArrowLeft size={22}/></button><h1>{p.editTitle}</h1></header>
+    <p className="mf-ps-intro">{p.editIntro}</p>
+    <label className="mf-ps-field"><span>{p.goal}</span><span className="mf-ps-select"><select value={goal} onChange={e => setGoal(e.target.value as GoalChoice)}>
+      <option value="lose">{tt.quiz.goals.lose}</option>{(['general_fitness', 'build_strength', 'build_muscle', 'improve_endurance'] as const).map(g => <option key={g} value={g}>{t[g]}</option>)}</select><ChevronDown size={20} aria-hidden="true"/></span></label>
+    <label className="mf-ps-field"><span>{p.level}</span><span className="mf-ps-select"><select value={level} onChange={e => setLevel(e.target.value as Level)}>
+      {(['beginner', 'intermediate', 'advanced'] as const).map(l => <option key={l} value={l}>{t[l]}</option>)}</select><ChevronDown size={20} aria-hidden="true"/></span></label>
+    <fieldset className="mf-ps-group"><legend>{p.focus}</legend><p className="mf-ps-muted">{p.focusHint}</p>
+      <div className="mf-ps-chips wrap">{FOCUS_AREAS.map(a => <button key={a} type="button" aria-pressed={focusOn(a)} className={`mf-ps-chip ${focusOn(a) ? 'on' : ''}`} onClick={() => setBody(b => ({ ...b, focusAreas: toggleFocus(b.focusAreas, a) }))}>{tt.quiz.details.focus[a]}</button>)}</div></fieldset>
+    <fieldset className="mf-ps-group"><legend>{p.duration}</legend>
+      <div className="mf-ps-seg" role="radiogroup" aria-label={p.duration}>{MINUTES.map(m => <button key={m} type="button" role="radio" aria-checked={minutes === m} className={minutes === m ? 'on' : ''} onClick={() => setMinutes(m)}>{m} {tt.ux.min}</button>)}</div>
+      <p className="mf-ps-muted">{p.durationHint}</p></fieldset>
+    <button type="button" className="mf-ps-daycard" onClick={openSchedule}><span className="mf-ps-ico" aria-hidden="true"><CalendarCheck size={20}/></span>
+      <strong>{p.changeDays}</strong><small>{p.daysSummary.replace('{days}', days.map(i => t.weekdaysShort[i]).join(', ') || '—').replace('{n}', String(days.length))}</small><ChevronRight className="mf-ps-chev" size={20} aria-hidden="true"/></button>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    <div className="mf-ps-cta"><button type="button" className="mf-ps-go" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="spin" size={20}/>}<span>{p.saveChanges}</span></button></div>
+  </section>;
+}
+
+// Training schedule: the weekday picker (0 = Mon) saved through the game schedule API (also sets days per week).
+function Schedule({ initial, back, saved }: { initial: number[]; back: () => void; saved: () => Promise<void> }) {
+  const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const p = personalUi[locale === 'my-MM' ? 'my' : 'en'];
+  const [days, setDays] = useState<number[]>(() => [...initial].sort((a, b) => a - b)); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const toggle = (i: number) => setDays(d => d.includes(i) ? d.filter(x => x !== i) : d.length >= 6 ? d : [...d, i].sort((a, b) => a - b));
+  async function save() {
+    setBusy(true); setError('');
+    try { await gameApi('schedule', { weekdays: days }); await saved(); } catch (e) { setError(errorText(e, t)); } finally { setBusy(false); }
+  }
+  const valid = days.length >= 1 && days.length <= 6;
+  return <section className="mf-ps mf-ps-sub">
+    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ArrowLeft size={22}/></button><h1>{p.scheduleTitle}</h1></header>
+    <p className="mf-ps-intro">{p.scheduleIntro}</p>
+    <fieldset className="mf-ps-group"><legend>{p.trainingDays}</legend>
+      <div className="mf-ps-chips wrap">{t.weekdaysShort.map((w, i) => <button key={w} type="button" aria-pressed={days.includes(i)} className={`mf-ps-chip ${days.includes(i) ? 'on' : ''}`} onClick={() => toggle(i)}>{w}</button>)}</div>
+      <p className="mf-ps-muted">{p.daysRule}</p></fieldset>
+    <div className="mf-ps-stats"><div><strong>{days.length}</strong><small>{p.perWeek}</small></div><div><strong>{7 - days.length}</strong><small>{p.restDays}</small></div></div>
+    <label className="mf-ps-field"><span>{p.timezone}</span><span className="mf-ps-select is-disabled"><select value="Asia/Yangon" disabled><option value="Asia/Yangon">Asia/Yangon</option></select><ChevronDown size={20} aria-hidden="true"/></span></label>
+    <p className="mf-ps-muted">{p.timezoneNote}</p>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    <div className="mf-ps-cta"><button type="button" className="mf-ps-go" disabled={busy || !valid} onClick={() => void save()}>{busy && <Loader2 className="spin" size={20}/>}<span>{p.save}</span></button></div>
   </section>;
 }

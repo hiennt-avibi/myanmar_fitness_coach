@@ -58,8 +58,8 @@ export function MusicControl({onOpenChange}:{onOpenChange?:(open:boolean)=>void}
     {open&&<Modal title={v.music} close={close}><label>{v.volume}<input aria-label={v.volume} type="range" min={0} max={1} step={0.05} value={value} onChange={e=>change(Number(e.target.value))}/></label><button className="button secondary" onClick={()=>change(value===0?FULL:0)}><VolumeX size={20}/>{value===0?v.music:v.noMusic}</button><button className="button primary" onClick={close}>OK</button></Modal>}</>;
 }
 
-/** Compact chip that opens the track list; shown next to every Start button. */
-export function MusicPicker() {
+/** Compact chip that opens the track list; shown next to every Start button. `iconOnly`: round icon button (Personal tab). */
+export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean } = {}) {
   const { locale } = useLanguage(); const v = workoutVoice[locale === 'my-MM' ? 'my' : 'en'];
   const [open, setOpen] = useState(false), [choice, setChoice] = useState('pump'), [preview, setPreview] = useState<string | null>(null);
   useEffect(() => { const sync = () => setChoice(musicChoice()); sync(); music.preload(); listeners.add(sync); return () => { listeners.delete(sync); }; }, []);
@@ -70,9 +70,10 @@ export function MusicPicker() {
   function pick(id: string) { music.choose(id); setChoice(id); if (id === 'none') { music.stop(); setPreview(null); } }
   function toggle(id: string) { if (preview === id) { music.stop(); setPreview(null); return; } pick(id); music.play(); setPreview(id); }
   return <>
-    <button type="button" className="music-chip" onClick={() => setOpen(true)} aria-haspopup="dialog">
+    {iconOnly ? <button type="button" className="mf-ps-music" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`${v.music}: ${current?.title ?? v.noMusic}`}>{current ? <Music2 size={20}/> : <VolumeX size={20}/>}</button>
+    : <button type="button" className="music-chip" onClick={() => setOpen(true)} aria-haspopup="dialog">
       {current ? <Music2 size={18}/> : <VolumeX size={18}/>}<span><small>{v.music}</small><strong>{current?.title ?? v.noMusic}</strong></span>
-    </button>
+    </button>}
     {open && <Modal title={v.musicTitle} close={() => setOpen(false)}>
       <label>{v.volume}<input aria-label={v.volume} type="range" min={0} max={1} step={0.05} value={loudness} onChange={e=>{setLoudness(Number(e.target.value));music.volume(Number(e.target.value));}}/></label>
       <ul className="music-list" role="listbox" aria-label={v.musicTitle}>

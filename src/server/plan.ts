@@ -1,11 +1,11 @@
 import { requireTrainingPlace, resolveTrainingPlace } from './training-modes';
 import { activeCatalog } from './catalog';
-import { planAccess } from './billing';
+import { hasPaidPackage, planAccess, stretchAccess } from './billing';
 import { eligibleExercises } from '@/shared/workout-policy';
 import { z } from 'zod';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { startingStep, sessionBudget } from '@/shared/training-profile';
-import { fillToMinutes, itemsFromBlocks, minutesFor, trimToMinutes, type PlanItem } from '@/shared/plan';
+import { coverGroups, fillToMinutes, itemsFromBlocks, minutesFor, trimToMinutes, type DaySplit, type PlanItem } from '@/shared/plan';
 import { readAiPlan } from './ai-plan-store';
 import { pickSession, type Split } from '@/shared/program';
 import { prisma } from '@/shared/lib/prisma';
@@ -22,6 +22,7 @@ import { energySummary } from './energy';
 import { workoutKcal } from '@/shared/energy';
 import type { Level } from '@/shared/dose';
 import { bodyPreferencesSchema, focusMuscles, readBodyPreferences } from '@/shared/body-preferences';
+import { dayStretches, stretchPool, stretchSeconds, trainedMuscles } from '@/shared/stretch';
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 async function library() {
@@ -38,7 +39,7 @@ export async function getPlan(userId: string, rawLocation: unknown) {
     prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }), library(),
     prisma.gameState.findUnique({ where: { userId }, select: { weekdays: true } })]);
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
-  const location = await resolveTrainingPlace(requestedLocation ?? (profile.trainingLocation === 'gym' ? 'gym' : 'home'));
+  const location = await resolveTrainingPlace(requestedLocation ?? (profile.trainingLocation === 'gym' ? 'gym' : 'home'), userId);
   const health = profile.screening as Record<string,boolean>;
   // health answers do not block the plan (owner decision); low-impact selection + a coach safety note apply instead
   const program = location === 'home' && profile.program === 'gym_beginner' ? 'personal' : (PROGRAMS as readonly string[]).includes(profile.program) ? profile.program as ProgramKey : 'personal';
@@ -77,8 +78,9 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   const byId = new Map(eligible.map(e => [e.id, e]));
   // user swaps ("replace X with Y") per programme + place; skipped when the target is missing, wrong place or already in that day
   const swaps = await readSwaps(userId, program, location);
-  for (const d of days) d.items = d.items.map(i => { const to = swaps[i.id], e = to ? byId.get(to) : null;
-    return e && availableAt(e, location) && !d.items.some(x => x.id === to) ? { ...i, id: e.id, swappedFrom: i.id } : i; });
+  const applySwaps = () => { for (const d of days) d.items = d.items.map(i => { const to = swaps[i.id], e = to ? byId.get(to) : null;
+    return e && availableAt(e, location) && !d.items.some(x => x.id === to) ? { ...i, id: e.id, swappedFrom: i.id } : i; }); };
+  applySwaps();
   // Gym day still under 75% of the chosen length: add sets (capped at 5 per lift), then eligible library moves of the
   // same focus (compound first, same safety filters) at 3 x 10 with a 90 s rest, one at a time.
   const topUpGym = (items: PlanItem[], split: string, chosen: number) => {
@@ -100,8 +102,13 @@ export async function getPlan(userId: string, rawLocation: unknown) {
       let next = minutesFor(items) < chosen * 0.75 ? fillToMinutes(items, chosen, step) : items;
       for (const extra of d.items) { if (minutesFor(next) >= chosen * 0.75) break; if (next.some(x => x.id === extra.id)) continue;
         next = fillToMinutes([...next, { ...extra, sets: Math.min(extra.sets, 3) }], chosen, step); }
+      // owner rule 2026-12-04: the AI day also trains every group its focus names (checkPlan asks the LLM first; this is the net)
+      const coverSplit = ({ full: 'full', upper: 'upper', push: 'push', pull: 'pull', legs: 'legs', lower: 'legs', core: 'core' } as Record<string, DaySplit>)[a.focus];
+      if (coverSplit) next = coverGroups(next, { split: coverSplit, pool: d.items, library: eligible, location, level, lowImpact: screened || (age ?? 0) >= 65 || /knee|ဒူး/.test(limits), max: next.length, reorder: false });
       if (location === 'gym') next = topUpGym(next, a.focus, chosen);
       d.items = next; d.minutes = minutesFor(d.items); if (['full', 'upper', 'lower', 'legs', 'core', 'cardio', 'push', 'pull'].includes(a.focus)) d.split = a.focus as typeof d.split; } });
+  // the user's swaps also apply to an LLM-designed week (it replaced the rule items above), so a swap is never lost
+  if (ai) applySwaps();
   if (location === 'gym') {
     const suggestions = await progressionFor(userId, [...new Set(days.flatMap(d => d.items.map(i => i.id)))]);
     for (const day of days) for (const item of day.items) {
@@ -126,6 +133,11 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   // Package plan level (CMS): a basic plan keeps the first N moves of each open day (warm-up and main moves first)
   const planMoves = access.planMoves;
   if (planMoves > 0) for (const day of days) if (!byDay.has(day.day) && day.items.length > planMoves) { day.items = day.items.slice(0, planMoves); day.minutes = minutesFor(day.items); }
+  // every day ends with stretches for the muscles it trained (CMS "Giãn cơ" videos; protected areas respected); they
+  // play after the main moves and are not counted in the package move limit or the day's minutes
+  const stretchOk = await stretchAccess(userId), stretches = stretchPool(lib.filter(allowed).filter(stretchOk), avoided), libById = new Map(lib.map(e => [e.id, e]));
+  const paid = await hasPaidPackage(userId);
+  days.forEach((day, i) => { day.stretches = dayStretches(ai?.days[i]?.stretches, trainedMuscles(day.items, libById), stretches, stretchSeconds(day.minutes, paid), day.items.map(x => x.id)); });
   const current = days.find(d => !byDay.has(d.day))?.day ?? null;
   // Plan days open by calendar: day k opens (k - first) days after the first plan day was done. A missed day stays open,
   // so after skipping, both the missed day and today's day are available (catch-up). Free workouts are never locked.
@@ -168,7 +180,7 @@ export async function swapExercise(userId: string, raw: unknown) {
     if (!e) throw new ApiError(404, 'NOT_FOUND');
     if (!availableAt({ id: e.id, equipment: strings(e.equipment) }, b.location) || !hasCollectionVideo({id:e.id,equipment:strings(e.equipment),videoUrl:e.videoUrl})) throw new ApiError(400, 'SWAP_NOT_ALLOWED');
   }
-  await requireTrainingPlace(b.location);
+  await requireTrainingPlace(b.location, userId);
   const swaps = await readSwaps(userId, profile.program, b.location);
   if (b.to && b.to !== b.from) swaps[b.from] = b.to; else delete swaps[b.from];
   if (Object.keys(swaps).length > 40) throw new ApiError(400, 'TOO_MANY_SWAPS');
@@ -206,7 +218,10 @@ export async function dayScores(userId: string, now = new Date()) {
 }
 
 const prefsInput = z.object({ trainTime: z.enum(['morning', 'midday', 'evening']).optional(), activityLevel: z.enum(['sedentary', 'light', 'active']).optional(), sessionMinutes: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(45)]).optional(),
-  nickname: z.string().trim().max(30).optional(), bodyPreferences: bodyPreferencesSchema.optional() }).strict();
+  nickname: z.string().trim().max(30).optional(), bodyPreferences: bodyPreferencesSchema.optional(),
+  // Personal tab "Edit plan": goal + level change the plan from today (rule plan is rebuilt on read; finished days stay done).
+  goal: z.enum(['general_fitness', 'build_strength', 'build_muscle', 'improve_endurance']).optional(), weightGoal: z.enum(['lose', 'maintain', 'gain']).optional(),
+  experience: z.enum(['beginner', 'intermediate', 'advanced']).optional() }).strict();
 export async function getPrefs(userId: string) {
   const profile = await prisma.fitnessProfile.findUnique({ where: { userId } });
   if (!profile) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
@@ -226,7 +241,7 @@ export async function savePrefs(userId: string, raw: unknown) {
 
 export async function setProgram(userId: string, raw: unknown) {
   const { program } = z.object({ program: z.enum(PROGRAMS) }).strict().parse(raw);
-  if (program === 'gym_beginner') await requireTrainingPlace('gym');
+  if (program === 'gym_beginner') await requireTrainingPlace('gym', userId);
   await prisma.$transaction(async tx => {
     const p = await tx.fitnessProfile.findUniqueOrThrow({ where: { userId } });
     if (p.program === program) return;

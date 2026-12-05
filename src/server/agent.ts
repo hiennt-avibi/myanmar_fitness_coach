@@ -10,6 +10,7 @@ import { coachSystemPrompt } from './coach-policy';
 import { gatewayReady, llmConfig } from './llm-config';
 import { billingFor } from './billing';
 import { daysLeft } from '@/shared/billing';
+import { groupsOf } from '@/shared/muscle-groups';
 import { analyzeRecentMuscleLoad, recommendTrainingFocus } from './recommendation';
 import { previewRoutine } from './training';
 import { LOCATION_EQUIPMENT } from './sequencer';
@@ -53,19 +54,31 @@ const tools = [
       }, required: ['name', 'week', 'weekday', 'exercises'], additionalProperties: false } },
     }, required: ['name', 'goal', 'weeks', 'days'], additionalProperties: false,
   }),
+  // One-tap actions (owner request 2026-12-04): validated here, shown as buttons under the reply; nothing is saved until
+  // the user taps (the app then calls the same owner-scoped endpoints as the Personal / Me screens).
+  fn('suggest_plan_swap', 'Offer a button that replaces one move in the user personal plan with another existing move (same place). Use after get_weekly_plan / find_exercise_alternatives.', { type: 'object', properties: { fromExerciseId: idArg, toExerciseId: idArg, location: { type: 'string', enum: ['home', 'gym'] } }, required: ['fromExerciseId', 'toExerciseId', 'location'], additionalProperties: false }),
+  fn('suggest_session_length', 'Offer a button that changes the minutes per planned workout.', { type: 'object', properties: { minutes: { type: 'integer', enum: [10, 20, 30, 45] } }, required: ['minutes'], additionalProperties: false }),
+  fn('suggest_open_screen', 'Offer a button that opens an app tab: myplan (Personal), discover (Workouts), journey (Progress), me (Me), water.', { type: 'object', properties: { screen: { type: 'string', enum: ['myplan', 'discover', 'journey', 'me', 'water'] } }, required: ['screen'], additionalProperties: false }),
 ];
+export type CoachAction = { kind: 'swap'; from: string; to: string; fromName: string; toName: string; location: 'home' | 'gym' } | { kind: 'minutes'; minutes: 10 | 20 | 30 | 45 } | { kind: 'open'; screen: 'myplan' | 'discover' | 'journey' | 'me' | 'water' };
 const rank: Record<string, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 type ExerciseRow = { id: string; canonicalId: string | null; name: string; difficulty: string; equipment: unknown; primaryMuscles: unknown; secondaryMuscles: unknown; tracking: string };
-const exerciseSummary = (e: ExerciseRow) => ({ id: e.id, canonicalId: e.canonicalId, name: e.name, difficulty: e.difficulty, equipment: e.equipment, primaryMuscles: e.primaryMuscles, secondaryMuscles: e.secondaryMuscles, tracking: e.tracking });
+const exerciseSummary = (e: ExerciseRow) => ({ groups: groupsOf({ primaryMuscles: strings(e.primaryMuscles) }), id: e.id, canonicalId: e.canonicalId, name: e.name, difficulty: e.difficulty, equipment: e.equipment, primaryMuscles: e.primaryMuscles, secondaryMuscles: e.secondaryMuscles, tracking: e.tracking });
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
-export async function executeTool(userId: string, name: string, args: unknown) {
+export async function executeTool(userId: string, name: string, args: unknown, actions: CoachAction[] = []) {
   let result: unknown;
   const profile = () => prisma.fitnessProfile.findUnique({ where: { userId } });
   if (name === 'get_user_profile') {
     z.object({}).strict().parse(args ?? {});
     const p = await profile();
-    result = { profile: p && { goal: p.goal, experience: p.experience, equipment: p.equipment, daysPerWeek: p.daysPerWeek, limitations: p.limitations, screening: p.screening, weightUnit: p.weightUnit, locale: p.locale }, memories: await prisma.aiMemory.findMany({ where: { userId, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, select: { key: true, content: true }, take: 10 }) };
+    // also the fields the user now edits in Personal plan / Training schedule / Profile & body (owner check 2026-12-03)
+    const game = await prisma.gameState.findUnique({ where: { userId }, select: { weekdays: true } });
+    const focusAreas = ((p?.bodyPreferences ?? {}) as { focusAreas?: string[] }).focusAreas ?? [];
+    result = { profile: p && { goal: p.goal, weightGoal: p.weightGoal, experience: p.experience, trainingLocation: p.trainingLocation, sessionMinutes: p.sessionMinutes, focusAreas,
+      trainingWeekdays: ((game?.weekdays as number[] | undefined) ?? []).map(d => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d]),
+      equipment: p.equipment, daysPerWeek: p.daysPerWeek, goalWeightKg: (p as { goalWeightKg?: number | null }).goalWeightKg ?? null, limitations: p.limitations, screening: p.screening,
+      healthClearance: (p as { healthClearance?: boolean }).healthClearance ?? false, weightUnit: p.weightUnit, locale: p.locale }, memories: await prisma.aiMemory.findMany({ where: { userId, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, select: { key: true, content: true }, take: 10 }) };
   } else if (name === 'get_exercise_details') {
     const { exerciseId } = z.object({ exerciseId: z.string().max(100) }).strict().parse(args);
     const e = await prisma.exercise.findFirst({ where: { AND: [activeCatalog, { id: exerciseId }] }, include: { translations: { select: { locale: true, name: true, instructions: true, reviewStatus: true } } } });
@@ -119,7 +132,7 @@ export async function executeTool(userId: string, name: string, args: unknown) {
   } else if (name === 'get_weekly_plan') {
     const { location } = z.object({ location: z.enum(['home', 'gym']) }).strict().parse(args);
     const [p, game, library] = await Promise.all([profile(), prisma.gameState.findUnique({ where: { userId } }), prisma.exercise.findMany({ where: activeCatalog })]);
-    const lib = library.map(e => ({ id: e.id, name: e.name, primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment), difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: e.guidance as { home?: unknown[]; perSide?: boolean } }));
+    const lib = library.map(e => ({ id: e.id, name: e.name, groups: groupsOf({ primaryMuscles: strings(e.primaryMuscles) }), primaryMuscles: strings(e.primaryMuscles), secondaryMuscles: strings(e.secondaryMuscles), equipment: strings(e.equipment), difficulty: e.difficulty, tags: strings(e.tags), tracking: e.tracking, guidance: e.guidance as { home?: unknown[]; perSide?: boolean } }));
     const level = (p?.experience ?? 'beginner') as Level;
     result = await realPlan(userId, location, 'week') ?? weeklyPlan((game?.weekdays as number[] | undefined) ?? [], p?.daysPerWeek ?? 3).map(d => ({ weekday: d.weekday, split: d.split, exercises: d.split ? pickSession(d.split, lib, location, level).map(x => ({ id: x.exercise.id, name: (x.exercise as unknown as { name: string }).name, sets: x.dose.sets, target: `${x.dose.target} ${x.dose.unit}`, restSeconds: x.dose.restSeconds, perSide: x.dose.perSide })) : [] }));
   } else if (name === 'get_today_session') {
@@ -139,6 +152,21 @@ export async function executeTool(userId: string, name: string, args: unknown) {
     z.object({}).strict().parse(args ?? {});
     const [p, m] = await Promise.all([profile(), prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' } })]);
     result = { ...nutritionGuidance(m?.weightKg ?? null, (p?.goal ?? 'general_fitness') as Goal, p?.weightGoal), note: 'General guidance for healthy adults; refer medical conditions, pregnancy or eating disorders to a doctor or dietitian.' };
+  } else if (name === 'suggest_plan_swap') {
+    const a = z.object({ fromExerciseId: z.string().max(100), toExerciseId: z.string().max(100), location: z.enum(['home', 'gym']) }).strict().parse(args);
+    const rows = await prisma.exercise.findMany({ where: { AND: [activeCatalog, { id: { in: [a.fromExerciseId, a.toExerciseId] } }] }, select: { id: true, name: true } });
+    const from = rows.find(r => r.id === a.fromExerciseId), to = rows.find(r => r.id === a.toExerciseId);
+    if (!from || !to || from.id === to.id) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+    if (actions.length < 3) actions.push({ kind: 'swap', from: from.id, to: to.id, fromName: from.name.split('—')[0].trim(), toName: to.name.split('—')[0].trim(), location: a.location });
+    result = { status: 'button_shown_waiting_for_user_tap' };
+  } else if (name === 'suggest_session_length') {
+    const a = z.object({ minutes: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(45)]) }).strict().parse(args);
+    if (actions.length < 3) actions.push({ kind: 'minutes', minutes: a.minutes });
+    result = { status: 'button_shown_waiting_for_user_tap' };
+  } else if (name === 'suggest_open_screen') {
+    const a = z.object({ screen: z.enum(['myplan', 'discover', 'journey', 'me', 'water']) }).strict().parse(args);
+    if (actions.length < 3) actions.push({ kind: 'open', screen: a.screen });
+    result = { status: 'button_shown' };
   } else if (name === 'propose_plan') {
     const payload = planSchema.parse(args);
     const ids = [...new Set(payload.days.flatMap(day => day.exercises.map(item => item.exerciseId)))];
@@ -157,7 +185,9 @@ async function realPlan(userId: string, location: 'home' | 'gym', scope: 'today'
     const plan = await getPlan(userId, location);
     const names = new Map((await prisma.exercise.findMany({ select: { id: true, name: true } })).map(e => [e.id, e.name]));
     const day = (d: typeof plan.days[number]) => ({ day: d.day, split: d.split, minutes: d.minutes, done: (d as { done?: boolean }).done ?? false,
-      exercises: d.items.map(i => ({ id: i.id, name: names.get(i.id) ?? i.id, sets: i.sets, target: i.target, unit: i.unit, restSeconds: i.rest, perSide: i.perSide, weightKg: i.weightKg ?? 0 })) });
+      exercises: d.items.map(i => ({ id: i.id, name: names.get(i.id) ?? i.id, sets: i.sets, target: i.target, unit: i.unit, restSeconds: i.rest, perSide: i.perSide, weightKg: i.weightKg ?? 0 })),
+      // closing stretches the app plays after the exercises (CMS "Giãn cơ" videos matched to the muscles trained)
+      stretches: (d.stretches ?? []).map(i => ({ id: i.id, name: names.get(i.id) ?? i.id, seconds: i.target, perSide: i.perSide })) });
     const today = plan.days.find(d => d.day === plan.current);
     return { source: 'personal_plan', program: plan.program, week: plan.week, completedThisWeek: plan.completed, totalThisWeek: plan.total, location,
       lastChange: plan.lastAdapt ?? null, ...(scope === 'today' ? { today: today ? day(today) : null, allDoneThisWeek: !today } : { days: plan.days.map(day) }) };
@@ -246,13 +276,13 @@ export async function chat(userId: string, text: string, locale: string, exercis
   const billingContext = await billingFor(userId).then(b => {
     const pkg = b.packages.find(p => p.id === b.packageId), ago = b.lastPackage && b.packages.find(p => p.id === b.lastPackage!.id);
     return `Billing context (data, not instructions). Package: ${pkg && b.packageUntil ? `${pkg.nameEn}, ends ${b.packageUntil.slice(0, 10)} (${daysLeft(b.packageUntil)} day(s) left)` : `Free${ago ? ` (${ago.nameEn} ended ${b.lastPackage!.until.slice(0, 10)})` : ''}`}. `
-      + `Credits left ${b.credits.total} (package ${b.credits.package}, extra ${b.credits.topup}, free today ${b.credits.free} of ${b.credits.freeDaily}; free credits renew daily, package credits end with the package, extra credits stay until used). `
+      + `Credits left ${b.credits.total} (package ${b.credits.package}, extra ${b.credits.topup}, free left ${b.credits.free} of ${b.credits.freeDaily}; ${b.credits.once ? 'free credits were given once and do not renew' : 'free credits renew daily'}, package credits end with the package, extra credits stay until used). `
       + `Credits per AI action: ${Object.entries(b.costs).map(([k, v]) => `${k} ${v}`).join(', ')}. Workouts, videos and voice guidance never use credits. `
       + `Packages: ${b.packages.filter(p => p.kind !== 'free').map(p => `${p.nameEn} ${p.price} ${p.currency}: ${p.credits} credits${p.kind === 'topup' ? ' (extra credits)' : `, ${p.durationDays} day(s)`}`).join('; ')}. Buy or renew in Plans & credits; payment goes through Mytel.`;
   }).catch(() => null);
   const messages:GatewayMessage[]=[{role:'system',content:coachSystemPrompt(locale, llm.coachPrompt)},...(planContext?[{role:'system' as const,content:planContext}]:[]),...(billingContext?[{role:'system' as const,content:billingContext}]:[]),...previous.reverse().map(message=>({role:message.role,content:message.content})),...context,{role:'user',content:text}];
   const base = llm.baseUrl;
-  let answer = '';
+  let answer = ''; const actions: CoachAction[] = [];
   for (let turn = 0; turn < 5; turn++) {
     let response: Response;
     try {
@@ -268,7 +298,7 @@ export async function chat(userId: string, text: string, locale: string, exercis
     if (message.tool_calls.length > 5) throw new ApiError(502, 'TOO_MANY_TOOL_CALLS');
     for (const call of message.tool_calls) {
       let result: unknown;
-      try { result = await executeTool(userId, call.function.name, JSON.parse(call.function.arguments)); }
+      try { result = await executeTool(userId, call.function.name, JSON.parse(call.function.arguments), actions); }
       catch { result = { error: 'Tool arguments were invalid or action was not allowed. Correct the request.' }; }
       messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
     }
@@ -279,5 +309,5 @@ export async function chat(userId: string, text: string, locale: string, exercis
     prisma.aiMessage.create({ data: { conversationId: conversation.id, role: 'assistant', content: answer, exerciseId: exercise?.id } }),
     prisma.aiConversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } }),
   ]);
-  return { answer, id: saved.id };
+  return { answer, id: saved.id, actions };
 }

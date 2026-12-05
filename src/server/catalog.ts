@@ -14,9 +14,11 @@ export const videoInput = z.object({
   id: z.string().max(150).optional(), exerciseId: z.string().min(1).max(150), trainerId: z.string().max(150).nullable().default(null),
   title: z.string().trim().min(1).max(160), url: mediaUrl, posterUrl: mediaUrl.nullable().default(null),
   status: z.enum(['draft', 'published', 'archived']), rightsConfirmed: z.boolean(),
+  // optional loop window in seconds (the file is not changed); end must be at least 1 s after start
+  trimStart: z.number().min(0).max(600).nullable().default(null), trimEnd: z.number().min(0.5).max(600).nullable().default(null),
   // optional: the exercise's worked muscles, main one first (stored on the exercise, not on the video)
   primaryMuscles: z.array(z.enum(CMS_MUSCLES)).min(1).max(6).optional(),
-}).strict();
+}).strict().refine(v => v.trimStart === null || v.trimEnd === null || v.trimEnd - v.trimStart >= 1, { message: 'TRIM_TOO_SHORT', path: ['trimEnd'] });
 const trainerInput = z.object({ id: z.string().max(150).optional(), name: z.string().trim().min(1).max(100), bio: z.string().trim().max(600).default(''), active: z.boolean().default(true) }).strict();
 
 export async function catalogContents() {
@@ -29,7 +31,7 @@ export async function catalogContents() {
 }
 async function syncExercise(tx: Prisma.TransactionClient, exerciseId: string) {
   const selected = await tx.catalogVideo.findFirst({ where: { exerciseId, status: 'published' }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }] });
-  await tx.exercise.update({ where: { id: exerciseId }, data: { cmsManaged: true, videoUrl: selected?.url ?? null, thumbnailUrl: selected?.posterUrl ?? null, mediaType: selected ? 'video' : 'none',
+  await tx.exercise.update({ where: { id: exerciseId }, data: { cmsManaged: true, videoUrl: selected?.url ?? null, videoTrimStart: selected?.trimStart ?? null, videoTrimEnd: selected?.trimEnd ?? null, thumbnailUrl: selected?.posterUrl ?? null, mediaType: selected ? 'video' : 'none',
     ...(selected?.rightsConfirmed ? { mediaLicenseStatus: 'verified', mediaStatus: 'owner_approved', mediaSource: 'Owner-reviewed CMS upload' } : {}),
   } });
 }
@@ -82,17 +84,17 @@ export async function saveTrainer(raw: unknown) {
 // Basic exercise facts the owner sets in the CMS; the LLM reads them (with the name) to place and order moves.
 // the CMS sets only these two movement tags (jumping: safety filters for knees / 65+ / health answers; cardio: Cardio group);
 // other tags of existing moves (knee-loaded, warmup, floor…) are kept as they are
-export const CMS_FLAGS = ['jumping','cardio','premium'] as const; // premium: needs the package's full exercise library
+export const CMS_FLAGS = ['jumping','cardio','premium','warmup','cooldown'] as const; // premium: needs the package's full exercise library
 const exerciseInput = z.object({ id: z.string().min(1).max(150).optional(),
   name: z.string().trim().min(1).max(160), // instructions are no longer edited in the CMS (owner decision); existing text is kept, new moves start empty
   instructions: z.string().trim().max(4000).optional(),
   places: z.array(z.enum(['home','gym'])).min(1).max(2),
   primaryMuscles: z.array(z.enum(CMS_MUSCLES)).min(1).max(6),
   equipment: z.array(z.enum(['body weight','machine','cable','barbell','dumbbell','bench','band'])).min(1).max(7),
-  // level, tracking and movement tags are no longer edited in the CMS (owner decision): optional, existing values are kept
+  // level and tracking are chosen again in the CMS with one tap each (owner request 2026-12-03); optional, existing values are kept
   difficulty: z.enum(['beginner','intermediate','advanced']).optional(), tracking: z.enum(['timed','reps']).optional(),
   perSide: z.boolean().default(false),
-  tags: z.array(z.enum(CMS_FLAGS)).max(3).optional(),
+  tags: z.array(z.enum(CMS_FLAGS)).max(4).optional(),
 }).strict();
 /** Creates an exercise or updates an existing one (seed or CMS). Saved exercises become CMS-managed, so release seeds
  *  no longer overwrite them; fields the CMS does not send (instructions, level, tracking, tags) are kept. */

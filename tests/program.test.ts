@@ -72,3 +72,12 @@ test('weight-loss intent takes precedence over general fitness nutrition', () =>
   expect(nutritionGuidance(60, 'general_fitness', 'lose')).toMatchObject({ weightGoal: 'lose', energy: 'small_deficit' });
   expect(nutritionGuidance(60, 'general_fitness', 'maintain').energy).toBe('maintenance');
 });
+test('muscle-named cards: a CMS secondary muscle of the card area qualifies, main matches go first, rear delts are not back', () => {
+  const mk = (id: string, primaryMuscles: string[]) => ({ id, name: id, primaryMuscles, secondaryMuscles: [], equipment: ['body weight'], difficulty: 'beginner', tracking: 'reps', tags: ['catalog:home'], cmsManaged: true });
+  const custom = [mk('t-curl', ['biceps']), mk('t-row', ['upper-back', 'biceps']), mk('t-raise', ['front-deltoids', 'back-deltoids']), mk('t-pull', ['upper-back'])];
+  const arms = pickSession('arms', custom as never, 'home', 'beginner', 5, [], true).map(x => x.exercise.id);
+  expect(arms[0]).toBe('t-curl');
+  expect(arms).toContain('t-row');
+  const back = pickSession('back_focus', custom as never, 'home', 'beginner', 5, [], true).map(x => x.exercise.id);
+  expect(back).not.toContain('t-raise');
+});

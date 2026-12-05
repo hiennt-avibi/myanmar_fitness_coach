@@ -12,6 +12,8 @@ const file:Record<MascotState,string>={
   surprised:'expressions/bee_surprised',pointing:'poses/bee_pose_pointing',resting:'poses/bee_pose_sitting',
 };
 export const mascotManifest:Record<MascotState,MascotAsset>=Object.fromEntries(MASCOT_STATES.map(state=>[state,{kind:'image',src:`${base}/${file[state]}-320.webp`,srcSmall:`${base}/${file[state]}-160.webp`,fallback:FALLBACK}])) as Record<MascotState,MascotAsset>;
+// Home coach card: full-body bee frames that cross-fade (idle, waving, pointing), from the owner's design file 2026-12-05.
+export const coachBeeFrames=[`${base}/coach/bee_coach_idle.webp`,`${base}/coach/bee_coach_waving.webp`,`${base}/coach/bee_coach_pointing.webp`] as const;
 export const beeAvatar={idle:`${base}/avatars/bee_avatar_idle`,happy:`${base}/avatars/bee_avatar_happy`} as const;
 // Event -> expression with priority, so a celebration is not immediately replaced by idle.
 export const MASCOT_EVENTS={

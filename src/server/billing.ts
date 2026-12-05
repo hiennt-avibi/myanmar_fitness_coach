@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { prizeSettings } from './prize';
+import { activeCatalog } from './catalog';
+import { stretchPool } from '@/shared/stretch';
 import { channelOf, findPurchase, logPurchase } from './purchase-log';
 import { isPremiumMove, ACTION_FEATURE, CREDIT_ACTIONS, DEFAULT_COSTS, FEATURES, type PublicBillingView, type BillingView, type CreditAction, type FeatureKey, type PackageKind } from '@/shared/billing';
 
@@ -11,6 +13,8 @@ import { isPremiumMove, ACTION_FEATURE, CREDIT_ACTIONS, DEFAULT_COSTS, FEATURES,
 // an empty balance blocks it, and gated features follow the package. The old BillingSetting.freeMode column is ignored.
 type Tx = Prisma.TransactionClient;
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Yangon' });
+/** Free-credit period key: the Asia/Yangon day, or one fixed key when the CMS gives free credits once (never reset). */
+const freeKey = (s: { freeOnce: boolean }) => (s.freeOnce ? 'once' : today());
 const keys = <T extends string>(v: unknown, all: readonly T[]) => all.filter(k => Array.isArray(v) && (v as string[]).includes(k));
 
 async function settings(db: Tx | typeof prisma = prisma) {
@@ -18,7 +22,7 @@ async function settings(db: Tx | typeof prisma = prisma) {
   const raw = (row?.creditCosts ?? {}) as Record<string, unknown>;
   const costs = Object.fromEntries(CREDIT_ACTIONS.map(a => [a, Number.isInteger(raw[a]) && (raw[a] as number) >= 0 ? raw[a] as number : DEFAULT_COSTS[a]])) as Record<CreditAction, number>;
   // gated = features limited by package (stored in the former premiumFeatures column); anything else is open to everyone
-  return { demoPurchase: row?.demoPurchase ?? true, costs, gated: keys(row?.premiumFeatures, FEATURES) };
+  return { demoPurchase: row?.demoPurchase ?? true, freeOnce: row?.freeOnce ?? false, costs, gated: keys(row?.premiumFeatures, FEATURES) };
 }
 const kindOf = (k: string): PackageKind => k === 'free' || k === 'topup' ? k : 'subscription';
 type PkgRow = { id: string; kind: string; features: unknown; sortOrder: number; active: boolean };
@@ -37,15 +41,15 @@ async function state(db: Tx | typeof prisma, userId: string) {
     db.billingPackage.findMany({ orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }] })]);
   const free = packages.find(p => kindOf(p.kind) === 'free' && p.active) ?? packages.find(p => kindOf(p.kind) === 'free');
   const sub = wallet?.packageId && wallet.packageUntil && wallet.packageUntil.getTime() > Date.now() ? packages.find(p => p.id === wallet.packageId) : undefined;
-  const freeDaily = free?.credits ?? 0, d = today();
-  const credits = { free: Math.max(0, freeDaily - (wallet?.freeDay === d ? wallet.freeUsed : 0)), freeDaily, package: sub ? wallet!.packageCredits : 0, topup: wallet?.topupCredits ?? 0, total: 0 };
+  const freeDaily = free?.credits ?? 0, d = freeKey(s);
+  const credits = { free: Math.max(0, freeDaily - (wallet?.freeDay === d ? wallet.freeUsed : 0)), freeDaily, once: s.freeOnce, package: sub ? wallet!.packageCredits : 0, topup: wallet?.topupCredits ?? 0, total: 0 };
   credits.total = credits.free + credits.package + credits.topup;
   const features = FEATURES.filter(f => !s.gated.includes(f) || keys(free?.features, FEATURES).includes(f) || (!!sub && effectiveFeatures(sub, packages).includes(f)));
   return { s, wallet, packages, sub, credits, features };
 }
 
 function publicPackages(packages: Awaited<ReturnType<typeof prisma.billingPackage.findMany>>) {
-  return packages.filter(p => p.active).map(p => ({ id: p.id, code: p.code, kind: kindOf(p.kind), nameEn: p.nameEn, nameMy: p.nameMy, taglineEn: p.taglineEn, taglineMy: p.taglineMy, price: p.price, currency: p.currency, durationDays: p.durationDays, credits: p.credits, planMoves: p.planMoves, features: effectiveFeatures(p, packages), autoRenew: p.autoRenew, recommended: p.recommended }));
+  return packages.filter(p => p.active).map(p => ({ id: p.id, code: p.code, kind: kindOf(p.kind), nameEn: p.nameEn, nameMy: p.nameMy, taglineEn: p.taglineEn, taglineMy: p.taglineMy, price: p.price, currency: p.currency, durationDays: p.durationDays, credits: p.credits, planMoves: p.planMoves, stretchVideos: p.stretchVideos, features: effectiveFeatures(p, packages), autoRenew: p.autoRenew, recommended: p.recommended }));
 }
 
 /** Public prices and effective benefits. No user lookup or write. */
@@ -63,8 +67,25 @@ export async function billingFor(userId: string): Promise<BillingView> {
     demoPurchase: s.demoPurchase, packageId: sub?.id ?? null, packageUntil: sub ? wallet!.packageUntil!.toISOString() : null, credits, costs: s.costs,
     lastPackage: !sub && wallet?.packageId && wallet.packageUntil && Date.now() - wallet.packageUntil.getTime() < 3 * 86400000 ? { id: wallet.packageId, until: wallet.packageUntil.toISOString() } : null,
     gated: s.gated, features, locked: FEATURES.filter(f => !features.includes(f)),
-    packages: publicPackages(packages),
+    packages: publicPackages(packages), stretchOpen: await openStretchIds(packageOf(sub, packages)?.stretchVideos ?? 0),
   };
+}
+
+const packageOf = (sub: { stretchVideos: number } | null | undefined, packages: { kind: string; active: boolean; stretchVideos: number }[]) => sub ?? packages.find(p => kindOf(p.kind) === 'free' && p.active);
+/** Stretch videos a package opens: the first `limit` playable stretches, oldest first (null = every stretch). */
+async function openStretchIds(limit: number) {
+  if (limit <= 0) return null;
+  const rows = await prisma.exercise.findMany({ where: activeCatalog, select: { id: true, tags: true, videoUrl: true, equipment: true, cmsManaged: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+  return stretchPool(rows.map(r => ({ ...r, tags: r.tags as string[], equipment: r.equipment as string[] }))).slice(0, limit).map(e => e.id);
+}
+/** Stretch filter for this user's package (getPlan, quick workouts, session start). */
+/** True while the user has an active paid package (more closing stretches in the plan than Free). */
+export async function hasPaidPackage(userId: string) { return !!(await state(prisma, userId)).sub; }
+
+export async function stretchAccess(userId: string) {
+  const { sub, packages } = await state(prisma, userId);
+  const open = await openStretchIds(packageOf(sub, packages)?.stretchVideos ?? 0);
+  return <T extends { id: string }>(e: T) => !open || open.includes(e.id);
 }
 
 /** Max moves per plan day for this user's package (0 = full plan). */
@@ -114,7 +135,7 @@ export async function reserveCredits(userId: string, action: CreditAction): Prom
   if (feature && !features.includes(feature)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature });
   const cost = s.costs[action];
   if (!cost) return null;
-  const d = today(), now = new Date(), freeDaily = credits.freeDaily;
+  const d = freeKey(s), now = new Date(), freeDaily = credits.freeDaily;
   await prisma.creditWallet.upsert({ where: { userId }, create: { userId }, update: {} });
   const hold = (part: Partial<Record<'free' | 'package' | 'topup', number>>) => ({ userId, action, day: d, free: 0, package: 0, topup: 0, ...part });
   let taken: CreditHold = null;
@@ -231,8 +252,8 @@ export async function billingAdmin() {
   return { ...s, library: { total: moves.length, premium: moves.filter(isPremiumMove).length }, features: FEATURES, actions: CREDIT_ACTIONS, actionFeature: ACTION_FEATURE, packages: packages.map(p => ({ ...p, kind: kindOf(p.kind), features: keys(p.features, FEATURES), inherited: inheritedFeatures(p, packages) })) };
 }
 export async function saveBillingSettings(raw: unknown) {
-  const d = z.object({ demoPurchase: z.boolean().optional(), gated: z.array(z.enum(FEATURES)).max(FEATURES.length), costs: z.object(Object.fromEntries(CREDIT_ACTIONS.map(a => [a, z.number().int().min(0).max(100)])) as Record<CreditAction, z.ZodNumber>).strict() }).strict().parse(raw);
-  await prisma.billingSetting.upsert({ where: { id: 'main' }, create: { id: 'main', freeMode: false, premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs, prizeAmounts: [500000, 400000, 300000, 200000, 100000], xpRules: {} }, update: { freeMode: false, ...(d.demoPurchase === undefined ? {} : { demoPurchase: d.demoPurchase }), premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs } });
+  const d = z.object({ demoPurchase: z.boolean().optional(), freeOnce: z.boolean().optional(), gated: z.array(z.enum(FEATURES)).max(FEATURES.length), costs: z.object(Object.fromEntries(CREDIT_ACTIONS.map(a => [a, z.number().int().min(0).max(100)])) as Record<CreditAction, z.ZodNumber>).strict() }).strict().parse(raw);
+  await prisma.billingSetting.upsert({ where: { id: 'main' }, create: { id: 'main', freeMode: false, freeOnce: d.freeOnce ?? false, premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs, prizeAmounts: [500000, 400000, 300000, 200000, 100000], xpRules: {} }, update: { freeMode: false, ...(d.demoPurchase === undefined ? {} : { demoPurchase: d.demoPurchase }), ...(d.freeOnce === undefined ? {} : { freeOnce: d.freeOnce }), premiumFeatures: [...new Set(d.gated)], creditCosts: d.costs } });
   return settings();
 }
 const packageInput = z.object({
@@ -240,7 +261,7 @@ const packageInput = z.object({
   kind: z.enum(['free', 'subscription', 'topup']), nameEn: z.string().trim().min(1).max(60), nameMy: z.string().trim().min(1).max(60),
   taglineEn: z.string().trim().max(80).default(''), taglineMy: z.string().trim().max(80).default(''),
   price: z.number().int().min(0).max(100_000_000), currency: z.string().trim().min(1).max(8), durationDays: z.number().int().min(0).max(3660),
-  credits: z.number().int().min(0).max(1_000_000), planMoves: z.number().int().min(0).max(20), features: z.array(z.enum(FEATURES)).max(FEATURES.length),
+  credits: z.number().int().min(0).max(1_000_000), planMoves: z.number().int().min(0).max(20), stretchVideos: z.number().int().min(0).max(200).default(0), features: z.array(z.enum(FEATURES)).max(FEATURES.length),
   autoRenew: z.boolean(), recommended: z.boolean(), active: z.boolean(), sortOrder: z.number().int().min(0).max(999),
 }).strict();
 export async function saveBillingPackage(raw: unknown) {
@@ -252,7 +273,7 @@ export async function saveBillingPackage(raw: unknown) {
   const inherited = inheritedFeatures({ id: id ?? '', kind: d.kind, features: [], sortOrder: d.sortOrder, active: d.active }, others);
   const data = { ...d, features: [...new Set(d.features)].filter(f => !inherited.includes(f)), tier: d.kind === 'free' ? 'free' : 'premium',
     ...(d.kind === 'free' ? { price: 0, durationDays: 0, autoRenew: false, recommended: false } : {}),
-    ...(d.kind === 'topup' ? { durationDays: 0, autoRenew: false, features: [], planMoves: 0 } : {}) };
+    ...(d.kind === 'topup' ? { durationDays: 0, autoRenew: false, features: [], planMoves: 0, stretchVideos: 0 } : {}) };
   return prisma.$transaction(async tx => {
     if (await tx.billingPackage.findFirst({ where: { code: data.code, ...(id ? { NOT: { id } } : {}) } })) throw new ApiError(400, 'CODE_TAKEN');
     if (id && !await tx.billingPackage.findUnique({ where: { id } })) throw new ApiError(404, 'NOT_FOUND');

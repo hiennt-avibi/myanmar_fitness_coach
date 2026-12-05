@@ -1,13 +1,14 @@
 'use client';
+import { guardPlace, useBilling } from '../billing/use-billing';
 import { Droplets, Dumbbell, Flame, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, Camera, Check, ChevronDown, Clock, ListPlus, MessageCircle, Repeat, Timer, TrendingDown, TrendingUp, Undo2, Utensils, X } from 'lucide-react';
+import { ArrowLeftRight, Camera, Crown, Check, ChevronDown, Clock, ListPlus, MessageCircle, Repeat, Timer, TrendingDown, TrendingUp, Undo2, Utensils, X } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import type { Exercise } from '@/shared/types';
-import { groupOf, placeOf, type BalanceIssue, type PlanDay, type PlanItem, type ProgramKey, type StepStage } from '@/shared/plan';
+import { groupOf, groupsOf, placeOf, type BalanceIssue, type PlanDay, type PlanItem, type ProgramKey, type StepStage } from '@/shared/plan';
 import { availableAt } from '@/shared/exercise-place';
 import { Modal } from '@/shared/ui';
 import { Button } from '@/components/ui/button';
@@ -34,11 +35,14 @@ export const pctColor = (p: number | null | undefined) => (p === null || p === u
 
 export async function startPlanDay(day: PlanDayView, program: ProgramKey, title: string) {
   return trainingApi<{ id: string }>('free', { name: title.slice(0, 100), location:day.items.every(i=>i.unit==='seconds')?'home':'gym', program: { key: program, day: day.day },
-    exercises: day.items.map(i => ({ exerciseId: i.id, sets: i.sets * (i.perSide && i.unit === 'seconds' ? 2 : 1), reps: i.target, restSeconds: Math.max(10, i.rest), targetKg: i.weightKg ?? 0, timed: i.unit === 'seconds' })) });
+    exercises: sessionRows([...day.items, ...(day.stretches ?? [])]) });
 }
+/** Plan / workout items as session rows (one-sided timed moves play each side); stretches are simply items placed last. */
+export const sessionRows = (items: PlanItem[]) => items.filter((i, n) => items.findIndex(x => x.id === i.id) === n).slice(0, 20)
+  .map(i => ({ exerciseId: i.id, sets: Math.min(8, i.sets * (i.perSide && i.unit === 'seconds' ? 2 : 1)), reps: i.target, restSeconds: Math.max(10, i.rest), targetKg: i.weightKg ?? 0, timed: i.unit === 'seconds' }));
 
 export function PlanView() {
-  const { data, openWorkout, notify, go, openTrain } = useApp(); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
+  const { data, openWorkout, notify, go, openTrain } = useApp(); const gymLocked = useBilling().locked('gym'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
   const [plan, setPlan] = useState<Plan | null>(null); const [scores, setScores] = useState<Scores | null>(null); const [library, setLibrary] = useState<Exercise[]>([]); const [error, setError] = useState('');
   const [location, setLocation] = useState<'home' | 'gym'>('home'); const [open, setOpen] = useState<PlanDayView | null>(null); const [programs, setPrograms] = useState(false);
   const [busy, setBusy] = useState(false); const [history, setHistory] = useState(false); const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [quick, setQuick] = useState(false);
@@ -62,8 +66,8 @@ export function PlanView() {
     catch (e) { notify(trainingErrorText(e, t, tt)); } finally { setBusy(false); }
   }
   const alternatives = (item: PlanItem) => { const cur = ex(item.id), g = cur ? groupOf(cur) : null;
-    return library.filter(e => e.id !== item.id && !open?.items.some(i => i.id === e.id) && g && groupOf(e) === g && availableAt(e,location))
-      .sort((a, b) => Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 8); };
+    return library.filter(e => e.id !== item.id && !open?.items.some(i => i.id === e.id) && g && groupsOf(e).includes(g) && availableAt(e,location))
+      .sort((a, b) => Number(groupOf(b) === g) - Number(groupOf(a) === g) || Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 8); };
   const goPlan = (l: 'home' | 'gym') => { if (l !== location) switchLocation(l); requestAnimationFrame(() => document.getElementById('my-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
   if (error) return <section className="plan-view"><p className="error-text" role="alert">{error}</p></section>;
   if (!plan) return <section className="plan-view"><div className="sk sk-title"/><div className="sk sk-hero"/><div className="sk sk-card"/></section>;
@@ -113,7 +117,7 @@ export function PlanView() {
 
       <section className="week-card">
         <div className="program-row"><div><small>{u.program}: {u.programs[plan.program].title}</small><strong>{u.week} {plan.week} · {u.stages[plan.stage]}{plan.deload ? ` · ${u.deloadWeek}` : ''}</strong></div>
-          <div className="seg-switch place-switch">{enabledPlaces(data.trainingModes).map(l => <button key={l} type="button" className={location === l ? 'selected' : ''} aria-pressed={location === l} onClick={() => switchLocation(l)}>{l === 'home' ? <Home size={15}/> : <Dumbbell size={15}/>}{tt[l]}</button>)}</div></div>
+          <div className="seg-switch place-switch">{enabledPlaces(data.trainingModes).map(l => <button key={l} type="button" className={location === l ? 'selected' : ''} aria-pressed={location === l} onClick={() => guardPlace(gymLocked, switchLocation)(l)}>{l === 'home' ? <Home size={15}/> : <Dumbbell size={15}/>}{tt[l]}{l === 'gym' && gymLocked && <Crown size={13} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div></div>
         {plan.lastAdapt && <p className={`change-note ${plan.lastAdapt.change}`}>{plan.lastAdapt.change === 'up' ? <TrendingUp size={16}/> : plan.lastAdapt.change === 'down' ? <TrendingDown size={16}/> : <Check size={16}/>}
           {u.lastSession.replace('{pct}', String(plan.lastAdapt.pct ?? 100))} {u.adaptReason[plan.lastAdapt.reason as keyof typeof u.adaptReason]} {u.adaptChange[plan.lastAdapt.change]}</p>}
         {plan.tired && <p className="change-note down">{u.tiredToday}</p>}

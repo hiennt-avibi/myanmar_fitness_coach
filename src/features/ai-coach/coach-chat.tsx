@@ -3,7 +3,10 @@ import { useEnglishServerVoice } from '@/shared/voice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, Square, Volume2 } from 'lucide-react';
 import { useRef as useAudioRef } from 'react';
-import { api } from '@/shared/client';
+import { api, trainingApi } from '@/shared/client';
+import { useApp } from '@/shared/app-context';
+import { coachActions } from '@/locales/coach-actions';
+import type { CoachAction } from '@/server/agent';
 import { errorText, useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { BeeAvatar } from '../gamification/mascot';
@@ -12,7 +15,7 @@ import { CreditCost } from '../billing/plans-sheet';
 import { BillingCoachNotice } from '../billing/billing-notice';
 import { plansUi } from '@/locales/plans-ui';
 
-type Message = { id: string; role: string; content: string; pending?: boolean; failed?: boolean };
+type Message = { id: string; role: string; content: string; pending?: boolean; failed?: boolean; actions?: CoachAction[] };
 export type CoachState = { configured: boolean; messages: Message[] };
 
 // Optimistic chat: the user's message appears immediately, then the Bee "thinking" row,
@@ -22,6 +25,16 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
   const [noCredits, setNoCredits] = useState(false);
   const [state, setState] = useState<CoachState | null>(null); const [message, setMessage] = useState(initialMessage); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const end = useRef<HTMLDivElement>(null);
+  // one-tap actions from the coach: nothing is saved until the user taps (same endpoints as Personal / Me)
+  const { go, notify, refresh } = useApp(), ca = coachActions[locale === 'my-MM' ? 'my' : 'en'];
+  const [doneActs, setDoneActs] = useState<string[]>([]), [actBusy, setActBusy] = useState('');
+  async function runAction(key: string, a: CoachAction) {
+    if (a.kind === 'open') { go(a.screen); return; }
+    if (actBusy) return; setActBusy(key);
+    try { if (a.kind === 'swap') await trainingApi('plan/swap', { from: a.from, to: a.to, location: a.location }); else await trainingApi('prefs', { sessionMinutes: a.minutes });
+      setDoneActs(d => [...d, key]); notify(ca.saved); void refresh(); }
+    catch { notify(ca.failed, true); } finally { setActBusy(''); }
+  }
   // Read coach answers aloud: Burmese answers use the server voice; English uses the device speech engine.
   const audio = useAudioRef<HTMLAudioElement | null>(null); const [speaking, setSpeaking] = useState('');
   const stopVoice = () => { audio.current?.pause(); audio.current = null; if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); setSpeaking(''); };
@@ -47,8 +60,8 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     const temp: Message = { id: `pending-${Date.now()}`, role: 'user', content, pending: true };
     setState(s => s && { ...s, messages: [...s.messages, temp] });
     try {
-      const { answer, id } = await api<{ answer: string; id?: string }>('coach/chat', { message: content, locale, ...(exerciseId ? { exerciseId } : {}) });
-      setState(s => s && { ...s, messages: [...s.messages.map(m => m.id === temp.id ? { ...m, pending: false } : m), { id: id ?? `answer-${Date.now()}`, role: 'assistant', content: answer }] });
+      const { answer, id, actions } = await api<{ answer: string; id?: string; actions?: CoachAction[] }>('coach/chat', { message: content, locale, ...(exerciseId ? { exerciseId } : {}) });
+      setState(s => s && { ...s, messages: [...s.messages.map(m => m.id === temp.id ? { ...m, pending: false } : m), { id: id ?? `answer-${Date.now()}`, role: 'assistant', content: answer, actions }] });
       onAnswered?.(); void loadBilling(true);
     } catch (e) {
       setState(s => s && { ...s, messages: s.messages.map(m => m.id === temp.id ? { ...m, pending: false, failed: true } : m) });
@@ -65,7 +78,8 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     <div className="messages" aria-live="polite">
       {!state ? <p>{t.loading}</p> : state.messages.length ? state.messages.map(item => <div className={`message ${item.role} ${item.failed ? 'failed' : ''}`} key={item.id} data-pending={item.pending ? 'true' : undefined}>
         {item.role === 'assistant' && <BeeAvatar mood="happy" size={32}/>}
-        <div className="bubble"><span className="message-label">{item.role === 'assistant' ? t.coach : t.you}</span>{item.role === 'assistant' ? <Markdown text={item.content}/> : <p>{item.content}</p>}{item.role === 'assistant' && <button type="button" className="text-button speak-button" onClick={() => speak(item)} aria-label={speaking === item.id ? tt.stopVoice : tt.listenMessage}>{speaking === item.id ? <Square size={14}/> : <Volume2 size={14}/>}{speaking === item.id ? tt.stopVoice : tt.listenMessage}</button>}{item.failed && <small className="error-text">{tt.sendFailed}</small>}</div>
+        <div className="bubble"><span className="message-label">{item.role === 'assistant' ? t.coach : t.you}</span>{item.role === 'assistant' ? <Markdown text={item.content}/> : <p>{item.content}</p>}{item.actions?.length ? <span className="coach-acts">{item.actions.map((x, n) => { const key = `${item.id}-${n}`, done = doneActs.includes(key);
+          return <button key={key} type="button" className={`coach-act ${done ? 'done' : ''}`} disabled={done || actBusy === key} onClick={() => void runAction(key, x)}>{done ? ca.done : x.kind === 'swap' ? ca.swap.replace('{from}', x.fromName).replace('{to}', x.toName) : x.kind === 'minutes' ? ca.minutes.replace('{n}', String(x.minutes)) : ca.open[x.screen]}</button>; })}</span> : null}{item.role === 'assistant' && <button type="button" className="text-button speak-button" onClick={() => speak(item)} aria-label={speaking === item.id ? tt.stopVoice : tt.listenMessage}>{speaking === item.id ? <Square size={14}/> : <Volume2 size={14}/>}{speaking === item.id ? tt.stopVoice : tt.listenMessage}</button>}{item.failed && <small className="error-text">{tt.sendFailed}</small>}</div>
       </div>) : <div className="chat-empty"><BeeAvatar mood="idle" size={compact ? 56 : 72}/><p>{exerciseId ? tt.coachExerciseHint : t.noMessages}</p></div>}
       {busy && <div className="message assistant thinking-row" role="status"><BeeAvatar mood="idle" size={32} thinking/><div className="bubble"><span className="typing" aria-hidden="true"><i/><i/><i/></span><span className="sr-only">{t.thinking}</span><small>{t.thinking}</small></div></div>}
       <div ref={end}/>

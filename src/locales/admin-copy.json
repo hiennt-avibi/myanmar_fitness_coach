@@ -2266,5 +2266,253 @@
   "Weekly plan updates": {
     "en": "Weekly plan updates",
     "my-MM": "အပတ်စဉ်အစီအစဉ် ပြင်ဆင်မှု"
+  },
+  "Back · Lats · Biceps / Pull (Phòng tập)": {
+    "en": "Back · Lats · Biceps / Pull (gym)",
+    "my-MM": "Back · Lats · Biceps / Pull (အားကစားရုံ)"
+  },
+  "Bài chính": {
+    "en": "Main move",
+    "my-MM": "အဓိက လေ့ကျင့်ခန်း"
+  },
+  "Bài chỉ hiện trong app khi đã có video được xuất bản.": {
+    "en": "A move shows in the app only once it has a published video.",
+    "my-MM": "ထုတ်ဝေထားသော ဗီဒီယို ရှိမှသာ app တွင် ပေါ်ပါမည်။"
+  },
+  "Bài này sẽ xuất hiện ở thẻ": {
+    "en": "This move will appear in",
+    "my-MM": "ဤလေ့ကျင့်ခန်း ပေါ်မည့် ကတ်များ"
+  },
+  "Cardio": {
+    "en": "Cardio",
+    "my-MM": "Cardio"
+  },
+  "Chest · Shoulders (Nhà) / Push (Phòng tập)": {
+    "en": "Chest · Shoulders (home) / Push (gym)",
+    "my-MM": "Chest · Shoulders (အိမ်) / Push (အားကစားရုံ)"
+  },
+  "Chính": {
+    "en": "Main",
+    "my-MM": "အဓိက"
+  },
+  "Chọn nơi tập và nhóm cơ chính để xem.": {
+    "en": "Choose a place and a main muscle to see it.",
+    "my-MM": "ကြည့်ရန် နေရာနှင့် အဓိက ကြွက်သားကို ရွေးပါ။"
+  },
+  "Core / Abs · Core": {
+    "en": "Core / Abs · Core",
+    "my-MM": "Core / Abs · Core"
+  },
+  "Cách tính": {
+    "en": "Count by",
+    "my-MM": "ရေတွက်ပုံ"
+  },
+  "Có nhảy": {
+    "en": "Jumping",
+    "my-MM": "ခုန်ခြင်းပါ"
+  },
+  "Giãn cơ": {
+    "en": "Cool-down",
+    "my-MM": "ကြွက်သားဆန့်"
+  },
+  "Không vào thẻ nào: chỉ dùng cho phần khởi động / giãn cơ của buổi tập.": {
+    "en": "Not in any card: used only for the warm-up / cool-down of a session.",
+    "my-MM": "မည်သည့်ကတ်တွင်မျှ မပါ - သွေးပူလေ့ကျင့်ခန်း / ကြွက်သားဆန့်ရန်သာ သုံးသည်။"
+  },
+  "Khởi động": {
+    "en": "Warm-up",
+    "my-MM": "သွေးပူလေ့ကျင့်ခန်း"
+  },
+  "Legs (từng bên)": {
+    "en": "Legs (one side at a time)",
+    "my-MM": "Legs (တစ်ဖက်စီ)"
+  },
+  "Legs / Legs · Glutes": {
+    "en": "Legs / Legs · Glutes",
+    "my-MM": "Legs / Legs · Glutes"
+  },
+  "Loại bài": {
+    "en": "Move type",
+    "my-MM": "လေ့ကျင့်ခန်း အမျိုးအစား"
+  },
+  "Người mới": {
+    "en": "Beginner",
+    "my-MM": "စတင်သူ"
+  },
+  "Nhóm cơ chính quyết định bài nằm ở thẻ nào trên Today / Workouts. Bài ở Nhà chỉ được dùng thiết bị: trọng lượng cơ thể, dây kháng lực, tạ đơn. Thẻ Full body tự lấy bài từ mọi nhóm, không cần chọn riêng.": {
+    "en": "The main muscle decides which Today / Workouts card a move goes in. Home moves can only use body weight, bands or dumbbells. Full body takes moves from every group, nothing to choose.",
+    "my-MM": "အဓိက ကြွက်သားက Today / Workouts ကတ်ကို ဆုံးဖြတ်သည်။ အိမ်လေ့ကျင့်ခန်းတွင် ကိုယ်အလေးချိန်၊ ကြိုး၊ dumbbell သာ သုံးနိုင်သည်။ Full body သည် အုပ်စုအားလုံးမှ ယူသည်။"
+  },
+  "Nâng cao": {
+    "en": "Advanced",
+    "my-MM": "အဆင့်မြင့်"
+  },
+  "Phụ": {
+    "en": "Also",
+    "my-MM": "အပို"
+  },
+  "Trung bình": {
+    "en": "Intermediate",
+    "my-MM": "အလယ်အလတ်"
+  },
+  "Tính giây": {
+    "en": "Seconds",
+    "my-MM": "စက္ကန့်"
+  },
+  "Từng bên": {
+    "en": "One side at a time",
+    "my-MM": "တစ်ဖက်စီ"
+  },
+  "Xem ví dụ điền thông tin (Core, Legs, Chest, Back, Cardio)": {
+    "en": "See filled-in examples (Core, Legs, Chest, Back, Cardio)",
+    "my-MM": "ဖြည့်ပုံ နမူနာများ ကြည့်ရန် (Core, Legs, Chest, Back, Cardio)"
+  },
+  "Điền thử": {
+    "en": "Use this",
+    "my-MM": "ဤနမူနာ သုံးရန်"
+  },
+  "Đếm số lần": {
+    "en": "Reps",
+    "my-MM": "အကြိမ်ရေ"
+  },
+  "Độ khó": {
+    "en": "Level",
+    "my-MM": "အဆင့်"
+  },
+  "Để trống: tự lấy khung hình ở giây 2–3 của video": {
+    "en": "Leave empty: a frame 2–3 s into the video is used",
+    "my-MM": "ဗလာထားပါ - ဗီဒီယို စက္ကန့် 2–3 မှ ပုံကို သုံးမည်"
+  },
+  "Tạo ảnh bìa tự động (giây thứ 2–3)": {
+    "en": "Create covers automatically (2–3 s frame)",
+    "my-MM": "မျက်နှာဖုံးပုံ အလိုအလျောက် ဖန်တီးရန် (စက္ကန့် 2–3)"
+  },
+  "{n} video chưa có ảnh bìa": {
+    "en": "{n} videos have no cover",
+    "my-MM": "မျက်နှာဖုံးပုံ မရှိသော ဗီဒီယို {n} ခု"
+  },
+  "Đang tạo {done}/{total}…": {
+    "en": "Creating {done}/{total}…",
+    "my-MM": "ဖန်တီးနေသည် {done}/{total}…"
+  },
+  "Đã tạo ảnh bìa cho {done}/{total} video.": {
+    "en": "Created covers for {done}/{total} videos.",
+    "my-MM": "ဗီဒီယို {done}/{total} ခုအတွက် မျက်နှာဖုံးပုံ ဖန်တီးပြီး။"
+  },
+  "Nơi tập": {
+    "en": "Place",
+    "my-MM": "လေ့ကျင့်ရာနေရာ"
+  },
+  "Nhóm cơ": {
+    "en": "Muscle group",
+    "my-MM": "ကြွက်သားအုပ်စု"
+  },
+  "Tất cả nhóm cơ": {
+    "en": "All muscle groups",
+    "my-MM": "ကြွက်သားအုပ်စု အားလုံး"
+  },
+  "Lưng": {
+    "en": "Back",
+    "my-MM": "ကျော"
+  },
+  "Vai": {
+    "en": "Shoulders",
+    "my-MM": "ပခုံး"
+  },
+  "Tay": {
+    "en": "Arms",
+    "my-MM": "လက်မောင်း"
+  },
+  "Chân · mông": {
+    "en": "Legs · glutes",
+    "my-MM": "ခြေထောက် · တင်ပါး"
+  },
+  "Bụng · core": {
+    "en": "Abs · core",
+    "my-MM": "ဗိုက် · core"
+  },
+  "Khởi động / giãn cơ": {
+    "en": "Warm-up / cool-down",
+    "my-MM": "အပူပေး / ပြန်ဖြေ"
+  },
+  "Chưa chọn nhóm cơ": {
+    "en": "No muscle group yet",
+    "my-MM": "ကြွက်သားအုပ်စု မရွေးရသေး"
+  },
+  "Đủ 6 bài mỗi buổi tập tự do (không có: 3 bài + \"Xem thêm\" khoá)": {
+    "en": "All 6 moves per free workout (without it: 3 moves + locked \"See more\")",
+    "my-MM": "လေ့ကျင့်ခန်းတိုင်း လှုပ်ရှားမှု 6 ခု (မရှိလျှင် 3 ခု + \"ထပ်ကြည့်ရန်\" သော့ခတ်)"
+  },
+  "Mỗi lần bấm \"Đổi bài\" (AI coach chọn bộ bài mới)": {
+    "en": "Each \"Change moves\" tap (the AI coach picks a new set)",
+    "my-MM": "\"လှုပ်ရှားမှု ပြောင်းရန်\" တစ်ကြိမ်လျှင် (AI နည်းပြ အသစ်ရွေး)"
+  },
+  "Cắt đoạn lặp": {
+    "en": "Trim loop",
+    "my-MM": "ထပ်ခါပြသမည့် အပိုင်း ဖြတ်ရန်"
+  },
+  "Giữ {n} giây": {
+    "en": "Keep {n} s",
+    "my-MM": "{n} စက္ကန့် ထားမည်"
+  },
+  "Bắt đầu": {
+    "en": "Start",
+    "my-MM": "အစ"
+  },
+  "Đang phát": {
+    "en": "Playing",
+    "my-MM": "ဖွင့်နေသည်"
+  },
+  "Kết thúc": {
+    "en": "End",
+    "my-MM": "အဆုံး"
+  },
+  "Đặt đầu tại đây": {
+    "en": "Set start here",
+    "my-MM": "ဤနေရာကို အစ သတ်မှတ်ရန်"
+  },
+  "Đặt cuối tại đây": {
+    "en": "Set end here",
+    "my-MM": "ဤနေရာကို အဆုံး သတ်မှတ်ရန်"
+  },
+  "Dùng cả video": {
+    "en": "Use whole video",
+    "my-MM": "ဗီဒီယို အပြည့် သုံးရန်"
+  },
+  "Video gốc không bị thay đổi. App chỉ phát và lặp lại đoạn đã chọn; xem thử ở trên để kiểm tra chỗ nối vòng lặp.": {
+    "en": "The original file is not changed. The app plays and loops only the chosen part; preview above to check the loop seam.",
+    "my-MM": "မူရင်းဖိုင် မပြောင်းလဲပါ။ App သည် ရွေးထားသော အပိုင်းကိုသာ ဖွင့်ပြီး ထပ်ခါပြသည်။ အပေါ်တွင် စမ်းကြည့်ပါ။"
+  },
+  "phụ": {
+    "en": "secondary",
+    "my-MM": "အရန်"
+  },
+  " · {0} video giãn cơ": {
+    "en": " · {0} stretch videos",
+    "my-MM": " · ကြွက်သားဆန့် ဗီဒီယို {0} ခု"
+  },
+  "Số video giãn cơ được xem (0 = tất cả; video cũ nhất mở trước)": {
+    "en": "Stretch videos included (0 = all; oldest open first)",
+    "my-MM": "ပါဝင်သော ကြွက်သားဆန့် ဗီဒီယို (0 = အားလုံး; အဟောင်းဆုံးကို ဦးစွာဖွင့်)"
+  },
+  "Credit gói Miễn phí: tặng 1 lần": {
+    "en": "Free package credits: given once",
+    "my-MM": "Free အစီအစဉ် ခရက်ဒစ်: တစ်ကြိမ်သာ ပေးမည်"
+  },
+  "Đang bật: số credit của gói Miễn phí được tặng 1 lần cho mỗi tài khoản, không reset, không hết hạn.": {
+    "en": "On: each account gets the Free package credits once; they do not reset or expire.",
+    "my-MM": "ဖွင့်ထားသည်: အကောင့်တစ်ခုစီသည် Free အစီအစဉ် ခရက်ဒစ်ကို တစ်ကြိမ်သာ ရရှိပြီး ပြန်မစ၊ သက်တမ်းမကုန်ပါ။"
+  },
+  "Đang tắt: số credit của gói Miễn phí reset mỗi ngày (giờ Yangon).": {
+    "en": "Off: the Free package credits reset every day (Yangon time).",
+    "my-MM": "ပိတ်ထားသည်: Free အစီအစဉ် ခရက်ဒစ်ကို နေ့စဉ် (ရန်ကုန်အချိန်) ပြန်စပါသည်။"
+  },
+  "Tặng 1 lần": {
+    "en": "Give once",
+    "my-MM": "တစ်ကြိမ်ပေး"
+  },
+  "{0} credit tặng 1 lần": {
+    "en": "{0} credits given once",
+    "my-MM": "ခရက်ဒစ် {0} တစ်ကြိမ်ပေး"
   }
 }

@@ -128,3 +128,23 @@ test('CMS packages: credits and features per package, unique code, kinds validat
   await deleteBillingPackage({ id: a.id, confirm: true }); await deleteBillingPackage({ id: top.id, confirm: true });
   await expect(saveBillingSettings({ gated: [], costs: { ...COSTS, ai_coach: -1 } })).rejects.toThrow();
 });
+
+// Owner 2026-12-04: full_workout limited in the CMS -> a Free user gets 3 moves (refitted to the chosen length) + a locked count;
+// with the feature open (not limited) the full set comes back. Coach one-tap actions are validated, never saved by the tool.
+test('free workout: 3 moves + See more when full_workout is limited; coach actions only show buttons', async () => {
+  const s = await prisma.billingSetting.findUnique({ where: { id: 'main' } });
+  await prisma.billingSetting.update({ where: { id: 'main' }, data: { premiumFeatures: ['full_workout'] } });
+  try {
+    const locked = await previewQuickWorkout(id, { focus: 'all', minutes: 15, location: 'home' }) as { items: unknown[]; seconds: number; moreLocked?: number };
+    expect(locked.items).toHaveLength(3); expect(locked.moreLocked ?? 0).toBeGreaterThan(0); expect(Math.abs(locked.seconds - 900)).toBeLessThanOrEqual(90);
+    await prisma.billingSetting.update({ where: { id: 'main' }, data: { premiumFeatures: [] } });
+    const open = await previewQuickWorkout(id, { focus: 'all', minutes: 15, location: 'home' }) as { items: unknown[]; moreLocked?: number };
+    expect(open.items.length).toBeGreaterThan(3); expect(open.moreLocked ?? 0).toBe(0);
+  } finally { await prisma.billingSetting.update({ where: { id: 'main' }, data: { premiumFeatures: (s?.premiumFeatures ?? []) as never } }); }
+  const { executeTool, type: _t } = { ...(await import('../src/server/agent')), type: 0 }; void _t;
+  const actions: import('../src/server/agent').CoachAction[] = [];
+  await executeTool(id, 'suggest_session_length', { minutes: 30 }, actions);
+  await expect(executeTool(id, 'suggest_plan_swap', { fromExerciseId: 'not-real', toExerciseId: 'vid-sumo-squat', location: 'home' }, actions)).rejects.toBeTruthy();
+  expect(actions).toEqual([{ kind: 'minutes', minutes: 30 }]);
+  expect((await prisma.fitnessProfile.findUnique({ where: { userId: id } }))?.sessionMinutes).toBe(20); // nothing saved until the user taps
+});

@@ -3,10 +3,10 @@ import { activeCatalog } from './catalog';
 import {getPlan} from './plan';
 import {recommendFor,ISOLATION,patternOf} from '@/shared/program';
 import {llmBannerPick,bannerPickCached} from './banner-llm';
-import {libraryFilter,refundCredits,requireFeature,reserveCredits} from './billing';
-import {FREE_FOCUS} from '@/shared/billing';
+import {featureOpen,libraryFilter,refundCredits,requireFeature,reserveCredits,stretchAccess} from './billing';
+import {FREE_FOCUS,FREE_MOVES} from '@/shared/billing';
 import {progressionFor} from './progression';
-import {trimToMinutes,minutesFor} from '@/shared/plan';
+import {trimToMinutes,minutesFor,applyIntensity,intensify,fitMinutes,FIT_SLACK} from '@/shared/plan';
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
@@ -17,11 +17,12 @@ import { buildWeek, bmiOf, secondsFor, MAX_STEP, type DaySplit } from '@/shared/
 import { readBodyPreferences, focusMuscles } from '@/shared/body-preferences';
 import { startingStep } from '@/shared/training-profile';
 import type { Level } from '@/shared/dose';
+import { stretchItem, stretchPool } from '@/shared/stretch';
 
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
 export async function previewQuickWorkout(userId: string, raw: unknown) {
-  const input = z.object({ focus: z.enum(['all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), minutes: z.union([z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional() }).strict().parse(raw);
-  await requireTrainingPlace(input.location);
+  const input = z.object({ focus: z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), minutes: z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional(), level:z.enum(['beginner','intermediate','advanced']).optional() }).strict().parse(raw);
+  await requireTrainingPlace(input.location, userId);
   const [profile, measurement, all] = await Promise.all([prisma.fitnessProfile.findUnique({where:{userId}}),
     prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany({ where: activeCatalog })]);
   if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
@@ -30,7 +31,7 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   if (input.exerciseId) { const ex = all.find(e => e.id === input.exerciseId); if (ex && !allowed(ex)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'full_library' }); }
   // Premium flags; an explicit "Try" of one exercise stays free
   if(!input.exerciseId&&!FREE_FOCUS.includes(input.focus))await requireFeature(userId,'workout_groups');
-  if((input.shuffle??0)>0||input.intensity==='light'||input.intensity==='hard')await requireFeature(userId,'workout_options');
+  if((input.shuffle??0)>0||input.intensity==='light'||input.intensity==='hard'||input.level)await requireFeature(userId,'workout_options');
   const main=await getPlan(userId,input.location);
   const selectedStep=main.adaptive.todayChoice?.lighter?Math.max(0,main.step-1):main.step;
   const body = readBodyPreferences(profile.bodyPreferences), screening = profile.screening as Record<string,boolean>;
@@ -47,6 +48,16 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   const whole=library, everything=library.filter(e=>!cmsPlaced(e)||availableAt(e,input.location));
   const inPlace=library.filter(e=>availableAt(e,input.location)&&hasCollectionVideo(e));
   library=inPlace;
+  // Stretching card (owner 2026-12-04): the CMS "Giãn cơ" videos this package opens, repeated in rounds to about the
+  // chosen length; videos beyond the package's number show as a locked "See more" row
+  if(input.focus==='stretch'&&!input.exerciseId){
+    const all=stretchPool(whole), ok=await stretchAccess(userId), open=all.filter(ok);
+    if(!open.length)throw new ApiError(422,'NO_EXERCISE_MATCH');
+    // the most rounds (1-4) that still fit the chosen length
+    const withSets=(sets:number)=>open.map(e=>({...stretchItem(e),sets}));
+    let items=withSets(1);for(let s=2;s<=4&&secondsFor(withSets(s))<=input.minutes*60+FIT_SLACK;s++)items=withSets(s);
+    return {day:1,week:1,split:'full' as DaySplit,items,minutes:minutesFor(items),stretches:[],seconds:secondsFor(items),requestedMinutes:input.minutes,location:input.location,picker:'rules' as const,planOverlap:false,moreLocked:all.length-open.length};
+  }
   if(input.exerciseId){
     const base=library.find(e=>e.id===input.exerciseId)??whole.find(e=>e.id===input.exerciseId);
     if(!base)throw new ApiError(404,'NOT_FOUND');
@@ -62,7 +73,11 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   const bodyweight=input.exerciseId?[]:everything.filter(e=>availableAt(e,'home')&&hasCollectionVideo(e)&&!library.includes(e));
   // free-workout choices: lighter/harder moves the step one down/up (never harder for health-screened or 65+ users);
   // "Change moves" (shuffle) treats the moves just shown as done so different ones come first
-  const step=Math.max(0,Math.min(MAX_STEP,selectedStep+(input.intensity==='light'?-1:input.intensity==='hard'&&!lowImpact?1:0)));
+  // Workouts level chips (owner check 2026-12-03): a chosen level moves the step into that level's band (beginner 0-3,
+  // intermediate 4-6, advanced 7-8), so its moves can appear; health-screened or 65+ users are never raised above their own step.
+  const BAND:Record<string,[number,number]>={beginner:[0,3],intermediate:[4,6],advanced:[7,MAX_STEP]};
+  const levelStep=input.level?(()=>{const [lo,hi]=BAND[input.level];const s=Math.min(hi,Math.max(lo,selectedStep));return lowImpact?Math.min(s,selectedStep):s;})():selectedStep;
+  const step=Math.max(0,Math.min(MAX_STEP,levelStep+(input.intensity==='light'?-1:input.intensity==='hard'&&!lowImpact?1:0)));
   const daySeed=seed+(input.shuffle??0)*13;
   // moves of today's open plan day are left out, so the free workout adds something different from the plan
   const yangon=(d:Date|string)=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Yangon'}), today=yangon(new Date());
@@ -72,13 +87,15 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   const build=(pick?:string[],onPool?:Parameters<typeof buildWeek>[0]['onPool'])=>buildWeek({program:'personal',daysPerWeek:1,library:full,location:input.location,step,bmi:bmiOf(measurement?.weightKg,profile.heightCm),week:profile.planWeek,sessionMinutes:input.minutes,lowImpact,priorityMuscles:focusMuscles(body),factors,splitOverride:split,seed:daySeed,recentExerciseIds:avoid,pick,onPool})[0];
   let pool:{id:string;fresh:boolean}[]=[],want=0,keep:string[]=[];
   let day=build(undefined,(p,w,k)=>{pool=p;want=w;keep=k;}), picker:'llm'|'rules'='rules';
-  if(!input.exerciseId&&day){
+  // speed (owner 2026-12-04): opening a card uses the rules pick at once; the AI coach arranges moves only when the user
+  // taps "Change moves" (Premium workout_options; spends the CMS workout_pick credits, refunded when the AI does not answer)
+  if(!input.exerciseId&&day&&(input.shuffle??0)>0){
     const byId=new Map(full.map(e=>[e.id,e]));
     const key=[userId,input.focus,input.location,input.minutes,step,daySeed,[...new Set(avoid)].sort().join(',')].join('|');
     // AI arrangement spends its CMS credit cost (0 by default: workouts are free); without credits the rules pick
     const cached=bannerPickCached(key);
     const hold=cached?null:await reserveCredits(userId,'workout_pick').catch(()=>undefined);
-    const pick=hold===undefined?null:await llmBannerPick({userId,key,day:seed,focus:input.focus,location:input.location,want,keep,pool:pool.map(p=>({...p,muscles:byId.get(p.id)?.primaryMuscles??[],compound:!ISOLATION.has(patternOf(byId.get(p.id)??{id:p.id}))}))});
+    const pick=hold===undefined?null:await llmBannerPick({userId,key,day:seed,focus:input.focus,location:input.location,want,keep,pool:pool.map(p=>({...p,name:byId.get(p.id)?.name,level:byId.get(p.id)?.difficulty,muscles:byId.get(p.id)?.primaryMuscles??[],compound:!ISOLATION.has(patternOf(byId.get(p.id)??{id:p.id}))}))});
     if(pick){const d=build(pick);if(d?.items.length){day=d;picker='llm';}}
     if(hold&&picker!=='llm')await refundCredits(hold);
   }
@@ -89,8 +106,17 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   if(input.location==='gym'&&day?.items.length){const loads=await progressionFor(userId,day.items.map(i=>i.id));day.items=day.items.map(i=>({...i,weightKg:(main.adaptive.decision.change!=='same'&&loads[i.id]?.suggestion?.note==='ADD_LOAD')?Math.max(0,...(loads[i.id]?.suggestion?.previous??[]).map(s=>s.weightKg)):loads[i.id]?.suggestion?.weightKg??0}));day.items=trimToMinutes(day.items,input.minutes);day.minutes=minutesFor(day.items);}
   // Light / Hard: one set less or more per move, shorter or longer work, more or less rest (the length can change);
   // never harder for health-screened or 65+ users
-  if(day?.items.length&&!input.exerciseId&&(input.intensity==='light'||(input.intensity==='hard'&&!lowImpact))){const light=input.intensity==='light';
-    day.items=day.items.map(i=>({...i,sets:light?Math.max(2,i.sets-1):Math.min(5,i.sets+1),target:i.unit==='seconds'?(light?Math.max(15,Math.round(i.target*0.8/5)*5):Math.min(60,Math.round(i.target*1.2/5)*5)):(light?Math.max(6,i.target-2):i.target+2),rest:light?i.rest+10:Math.max(15,i.rest-5)}));day.minutes=minutesFor(day.items);}
+  // Light / Hard change each set (work or reps, rest); every free workout then plays within +-1.5 min of the chosen
+  // length: more rounds, then extra moves of the same focus (a second pick without today's moves), never harder for
+  // health-screened or 65+ users
+  if(day?.items.length&&!input.exerciseId){const it=input.intensity==='hard'&&lowImpact?'medium':input.intensity??'medium';
+    const short=()=>secondsFor(intensify(day!.items,it))<input.minutes*60-FIT_SLACK;
+    const extras=short()?(buildWeek({program:'personal',daysPerWeek:1,library:full,location:input.location,step,bmi:bmiOf(measurement?.weightKg,profile.heightCm),week:profile.planWeek,sessionMinutes:input.minutes,lowImpact,priorityMuscles:focusMuscles(body),factors,splitOverride:split,seed:daySeed+7,recentExerciseIds:[...avoid,...day.items.map(i=>i.id),...day.items.map(i=>i.id)]})[0]?.items??[]).filter(x=>!day!.items.some(i=>i.id===x.id)):[];
+    day.items=applyIntensity(day.items,it,input.minutes,step,extras);day.minutes=minutesFor(day.items);}
+  // Free package (when the CMS limits full_workout): the first FREE_MOVES moves (one per named group comes first), refitted
+  // to the chosen length; the client shows a locked "See more" row for the rest
+  let moreLocked=0;
+  if(day?.items.length&&!input.exerciseId&&day.items.length>FREE_MOVES&&!(await featureOpen(userId,'full_workout'))){moreLocked=day.items.length-FREE_MOVES;day.items=fitMinutes(day.items.slice(0,FREE_MOVES),input.minutes,step);day.minutes=minutesFor(day.items);}
   if (!day?.items.length) {
     // the plan builder found nothing (e.g. gym core/cardio): build the session from suggestions, any place if needed
     const level=profile.experience as Level, focus=input.focus, minutes=input.minutes;
@@ -100,5 +126,6 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
     if(!s.items.length)throw new ApiError(422,'NO_EXERCISE_MATCH');
     return {...s,requestedMinutes:minutes,location:input.location};
   }
-  return {...day,seconds:secondsFor(day.items),requestedMinutes:input.minutes,location:input.location,picker,planOverlap};
+  // free workouts have no closing stretches (owner 2026-12-04: only plan sessions end with stretching)
+  return {...day,seconds:secondsFor(day.items),requestedMinutes:input.minutes,location:input.location,picker,planOverlap,moreLocked};
 }

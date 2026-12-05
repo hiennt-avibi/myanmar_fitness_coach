@@ -1,44 +1,91 @@
 'use client';
-import { Droplets } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { CupSoda, GlassWater, Milk, Undo2 } from 'lucide-react';
+import { ChevronLeft, Undo2, UtensilsCrossed } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
+import { useApp } from '@/shared/app-context';
+import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
+import { FOOD_PRESETS } from '@/shared/energy';
 import { buzz } from '@/shared/wake-lock';
+import { waterMeals } from '@/locales/water-meals';
 import { NutritionView } from '../training/nutrition-view';
+import { QuickFoodLog } from '../training/quick-log';
 import { BeeTip } from '../gamification/bee-tip';
 import { MealPhoto } from './meal-photo';
 
 type Water = { day: string; totalMl: number; targetMl: number; weightKg: number | null; workedOut: boolean; entries: { id: string; ml: number; at: string }[]; week: { day: string; ml: number }[] };
+type Food = { id: string; meal: string; description: string; kcal: number; proteinG: number };
+type Energy = { targetIntake: number | null; protein: [number, number] | null; daily: { intake: number; protein: number }[]; foodsToday: Food[] };
+const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack'; };
+const fmt = (n: number) => n.toLocaleString('en-US').replace(/,/g, ' ');
 
-// Water + food tab: daily water target from body weight, one-tap logging, then calories and nutrition guidance.
+// Glass that fills with the day's water. Shape, layers and motion copied from the design "Water & meals" (mg-wc2-cup):
+// round tumbler with an elliptic rim and thick base, two waves drifting in opposite directions, a surface ellipse, and
+// on every add a splash wave plus three rising bubbles (keyed by the entry count so they replay). Decorative only.
+const CUP = 'M12 12C5 36 3 60 9 82C13 98 24 112 44 112C64 112 75 98 79 82C85 60 83 36 76 12';
+const CLIP = 'M15 12C9 36 8 58 13 76C16 89 27 100 44 100C61 100 72 89 75 76C80 58 79 36 73 12Z';
+const WV1 = 'M0 4Q20 -1 40 4T80 4T120 4T160 4T200 4T240 4V130H0Z', WV2 = 'M0 4Q20 9 40 4T80 4T120 4T160 4T200 4T240 4V130H0Z', WV3 = 'M0 4Q20 -8 40 4T80 4T120 4T160 4T200 4T240 4V130H0Z';
+function Glass({ pct, adds }: { pct: number; adds: number }) {
+  const gp = Math.min(100, pct), ty = 98 - gp * 0.86;
+  return <svg className="wm-glass" viewBox="0 0 88 120" aria-hidden="true">
+    <defs><clipPath id="wm-cl"><path d={CLIP}/></clipPath>
+      <linearGradient id="wm-gr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="88"><stop offset="0" stopColor="#0fcdff"/><stop offset="1" stopColor="#0d8df5"/></linearGradient></defs>
+    <ellipse cx="44" cy="12" rx="32" ry="6.5" className="wm-rim"/>
+    <path d={CUP + 'Z'} className="wm-bd"/>
+    {gp > 0 && <g clipPath="url(#wm-cl)"><g className="wm-lv" style={{ transform: `translateY(${ty.toFixed(1)}px)` }}>
+      <path className="wm-w2" d={WV2}/><path className="wm-w1" d={WV1}/><path key={`s${adds}`} className="wm-w3" d={WV3}/>
+      <ellipse cx="44" cy="4" rx="38" ry="4.5" className="wm-sf"/>
+      <g key={`b${adds}`}><circle cx="30" cy="70" r="2" className="wm-b"/><circle cx="48" cy="78" r="1.6" className="wm-b b2"/><circle cx="38" cy="84" r="1.2" className="wm-b b3"/></g>
+    </g></g>}
+    <path d="M13 80C16 96 27 112 44 112C61 112 72 96 75 80C72 91 61 100 44 100C27 100 16 91 13 80Z" className="wm-base"/>
+    <ellipse cx="44" cy="106" rx="14" ry="2.6" className="wm-bs"/>
+    <ellipse cx="44" cy="12" rx="28" ry="4.8" className="wm-rim2"/>
+    <path d="M13 30C10 46 10 60 14 74" className="wm-hl"/><path d="M76 34C79 48 78 60 75 72" className="wm-hl2"/>
+  </svg>;
+}
+
+// Water & meals (design 2026-12-04): water card with a filling glass and one-tap adds, then today's meals with quick
+// presets and the AI text log. Older extras (meal photo, last 7 days, how the goal is set, eating tips) stay below.
 export function WaterView() {
-  const tt = useTrainingLanguage(); const u = tt.ux;
-  const [w, setW] = useState<Water | null>(null); const [busy, setBusy] = useState(false); const [tab, setTab] = useState<'water' | 'food'>(() => { try { const v = sessionStorage.getItem('mingalar-tab'); sessionStorage.removeItem('mingalar-tab'); return v === 'food' ? 'food' : 'water'; } catch { return 'water'; } });
-  useEffect(() => { trainingApi<Water>('water').then(setW).catch(() => {}); }, []);
+  const tt = useTrainingLanguage(); const u = tt.ux; const { locale } = useLanguage(); const { go } = useApp();
+  const c = waterMeals[locale === 'my-MM' ? 'my' : 'en'];
+  const [w, setW] = useState<Water | null>(null); const [e, setE] = useState<Energy | null>(null); const [busy, setBusy] = useState(false);
+  const loadEnergy = () => trainingApi<Energy>('energy').then(setE).catch(() => {});
+  useEffect(() => { trainingApi<Water>('water').then(setW).catch(() => {}); void loadEnergy(); }, []);
   async function add(ml: number) { setBusy(true); try { setW(await trainingApi<Water>('water', { ml })); buzz(20); } finally { setBusy(false); } }
   async function undo() { setBusy(true); try { setW(await trainingApi<Water>('water/undo', {})); } finally { setBusy(false); } }
+  async function addFood(p: (typeof FOOD_PRESETS)[number]) { setBusy(true); try { await trainingApi('energy/food', { meal: mealNow(), description: tt.foods[p.key], kcal: p.kcal, proteinG: p.protein }); buzz(20); await loadEnergy(); } finally { setBusy(false); } }
+  async function removeFood(id: string) { setBusy(true); try { await trainingApi('energy/delete', { kind: 'food', id }); await loadEnergy(); } finally { setBusy(false); } }
   const pct = w ? Math.min(100, Math.round(w.totalMl / w.targetMl * 100)) : 0;
   const max = Math.max(1, ...(w?.week.map(d => Math.max(d.ml, w.targetMl)) ?? [1]));
-  return <section className="water-view">
-    <div className="page-heading"><span className="overline"><Droplets size={14}/> {u.waterTab}</span><h1>{u.waterTitle}</h1></div>
-    <div className="seg-switch tab-switch">{(['water', 'food'] as const).map(k => <button key={k} type="button" className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{u.waterTabs[k]}</button>)}</div>
-    {tab === 'water' && <>
+  const today = e?.daily.at(-1);
+  return <section className="water-view wm">
+    <div className="wm-head"><button type="button" className="icon-button" aria-label={c.back} onClick={() => go('home')}><ChevronLeft size={24}/></button><h1>{c.title}</h1></div>
+    <section className="wm-card">
+      <h2 className="wm-label">{c.water}</h2>
       {!w ? <div className="sk sk-hero"/> : <>
-        <div className="water-ring" style={{ ['--p' as string]: `${pct}%` }} role="img" aria-label={`${w.totalMl} / ${w.targetMl} ml`}>
-          <div><strong>{(w.totalMl / 1000).toFixed(2)}</strong><small>/ {(w.targetMl / 1000).toFixed(1)} L</small><span>{pct}%</span></div></div>
-        <p className="muted center">{pct >= 100 ? u.waterDone : u.waterLeft.replace('{ml}', String(Math.max(0, w.targetMl - w.totalMl)))}</p>
-        <div className="water-buttons">
-          {([[150, CupSoda, u.cup], [250, GlassWater, u.glass], [500, Milk, u.bottle]] as const).map(([ml, Icon, label]) =>
-            <button key={ml} type="button" className="water-add" disabled={busy} onClick={() => void add(ml)}><Icon size={26}/><strong>+{ml} ml</strong><small>{label}</small></button>)}
-        </div>
-        {w.entries.length > 0 && <button type="button" className="text-button" disabled={busy} onClick={() => void undo()}><Undo2 size={15}/>{u.undo} ({w.entries[0].ml} ml)</button>}
-        <section className="panel"><h3>{u.last7}</h3>
-          <div className="water-week">{w.week.map(d => <div key={d.day} title={`${d.day}: ${d.ml} ml`}><span style={{ height: `${d.ml / max * 100}%` }} className={d.ml >= w.targetMl ? 'met' : ''}/><small>{d.day.slice(8)}</small></div>)}</div></section>
-        <details className="explain-box"><summary>{u.howTarget}</summary><p>{u.targetExplain.replace('{kg}', w.weightKg ? String(w.weightKg) : '—').replace('{ml}', String(w.targetMl))}{w.workedOut ? ` ${u.workoutExtra}` : ''}</p></details>
+        <div className="wm-top"><div><p className="wm-big"><strong>{(w.totalMl / 1000).toFixed(2)}</strong> <span>{c.of.replace('{n}', (w.targetMl / 1000).toFixed(1))}</span></p><p className="wm-sub">{pct >= 100 ? u.waterDone : c.pctGoal.replace('{p}', String(pct))}</p></div><Glass pct={pct} adds={w.entries.length}/></div>
+        <p className="wm-note">{c.rule}{w.workedOut ? c.ruleWorkout : ''}.</p>
+        <div className="wm-chips">{[150, 250, 500].map(ml => <button key={ml} type="button" className="wm-chip" disabled={busy} onClick={() => void add(ml)}>+{ml} ml</button>)}
+          <button type="button" className="wm-chip" disabled={busy || !w.entries.length} onClick={() => void undo()}><Undo2 size={15} aria-hidden="true"/>{u.undo}{w.entries.length ? ` (${w.entries[0].ml} ml)` : ''}</button></div>
       </>}
-      <BeeTip context="nutrition"/>
-    </>}
-    {tab === 'food' && <><MealPhoto/><NutritionView/></>}
+    </section>
+    <section className="wm-card">
+      <span className="wm-ico" aria-hidden="true"><UtensilsCrossed size={20}/></span>
+      <h2 className="wm-label">{c.mealsToday}</h2>
+      {!e || !today ? <div className="sk sk-row"/> : <>
+        <div className="wm-stats"><p><strong>{fmt(today.intake)}</strong><small>{c.ofKcal.replace('{n}', e.targetIntake ? fmt(e.targetIntake) : '—')}</small></p>
+          <p><strong>{today.protein}<span> g</span></strong><small>{c.ofProtein.replace('{n}', e.protein ? String(e.protein[0]) : '—')}</small></p></div>
+        {e.foodsToday.length > 0 && <ul className="wm-foods">{e.foodsToday.map(f => <li key={f.id}><span><b>{f.description}</b><small>{tt.meals[f.meal as keyof typeof tt.meals] ?? f.meal} · {f.kcal} kcal · {Math.round(f.proteinG)} g</small></span><button type="button" className="wm-rm" disabled={busy} onClick={() => void removeFood(f.id)}>{tt.remove2}</button></li>)}</ul>}
+        <QuickFoodLog onSaved={loadEnergy}/>
+        <div className="wm-chips" aria-label={c.quick}>{FOOD_PRESETS.slice(0, 6).map(p => <button key={p.key} type="button" className="wm-chip" disabled={busy} onClick={() => void addFood(p)}>{tt.foods[p.key]}</button>)}</div>
+      </>}
+    </section>
+    <MealPhoto/>
+    {w && <section className="panel"><h3>{u.last7}</h3>
+      <div className="water-week">{w.week.map(d => <div key={d.day} title={`${d.day}: ${d.ml} ml`}><span style={{ height: `${d.ml / max * 100}%` }} className={d.ml >= w.targetMl ? 'met' : ''}/><small>{d.day.slice(8)}</small></div>)}</div></section>}
+    {w && <details className="explain-box"><summary>{u.howTarget}</summary><p>{u.targetExplain.replace('{kg}', w.weightKg ? String(w.weightKg) : '—').replace('{ml}', String(w.targetMl))}{w.workedOut ? ` ${u.workoutExtra}` : ''}</p></details>}
+    <BeeTip context="nutrition"/>
+    <NutritionView/>
   </section>;
 }

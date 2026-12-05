@@ -25,6 +25,9 @@ export function billingRefusal(e: unknown, feature?: FeatureKey) {
 }
 
 /** enabled=false (signed out) skips loading so the sign-in screen makes no billing request. */
+/** Gym is a package benefit when the CMS limits it (owner sheet 2026-12-05): picking a locked gym opens the plans sheet. */
+export const guardPlace = (gymLocked: boolean, pick: (p: 'home' | 'gym') => void) => (p: 'home' | 'gym') => { if (gymLocked && p === 'gym') openPlans('gym'); else pick(p); };
+
 export function useBilling(enabled = true) {
   const billing = useSyncExternalStore(subscribe, () => state, () => null);
   useEffect(() => { if (!enabled) { if (state) { state = null; listeners.forEach(l => l()); } return; } if (!state) void loadBilling(true); const f = () => void loadBilling(true); window.addEventListener('focus', f); return () => window.removeEventListener('focus', f); }, [enabled]);

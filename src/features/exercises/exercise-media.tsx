@@ -1,4 +1,5 @@
 'use client';
+import { trimOf, watchTrim } from '@/shared/video-trim';
 import { useEffect, useRef, useState } from 'react';
 import {playbackSource,prefersLightVideo} from '@/shared/video-source';
 import { VideoOff } from 'lucide-react';
@@ -21,7 +22,7 @@ export function ExerciseMedia({ exercise, autoPlay = false, compact = false }: {
   useEffect(() => { const v = video.current; if (!v) return; v.muted = true; if (autoPlay && !lowData) void v.play().catch(() => {}); else v.pause(); }, [autoPlay, exercise.videoUrl, lowData]);
   if (hasApprovedVideo(exercise) && !failed) {
     return <div className={`exercise-media ${compact ? 'compact' : ''}`}>
-      <video ref={video} src={playbackSource(exercise.videoUrl,lightVideo)!} poster={exercise.thumbnailUrl ?? undefined} muted loop playsInline autoPlay={autoPlay} controls={!compact} preload={lowData ? 'none' : autoPlay ? 'auto' : 'metadata'} onError={() => setFailed(true)}/>
+      <video ref={v => { video.current = v; watchTrim(v, trimOf(exercise)); }} src={playbackSource(exercise.videoUrl,lightVideo)!} poster={exercise.thumbnailUrl ?? undefined} muted loop playsInline autoPlay={autoPlay} controls={!compact} preload={lowData ? 'none' : autoPlay ? 'auto' : 'metadata'} onError={() => setFailed(true)}/>
       {!compact && exercise.mediaStatus === 'demo_unreviewed' && <span className="demo-badge">{tt.demoUnreviewed}</span>}
     </div>;
   }

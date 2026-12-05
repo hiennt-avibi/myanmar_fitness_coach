@@ -84,7 +84,8 @@ test('LLM catalogue explains sides and intensity; thin check keeps per-side only
   expect(ex).toHaveLength(10);
   expect(ex.find(e => e.id === 'vid-heel-digs')!.perSide).toBe(true);
   expect(ex.find(e => e.id === 'vid-reverse-lunge')!.perSide).toBe(false);
-  expect(problems).toEqual([]);
+  // only the muscle-group rule speaks: this full day has no chest / back move (owner rule 2026-12-04)
+  expect(problems.filter(p => !/has no (chest|back) move; add one/.test(p))).toEqual([]); expect(problems.some(p => p.includes('has no chest move'))).toBe(true);
   // a rep-tracked move at Home becomes timed (Home days are circuits), per side when its clip is one-sided
   const home = checkPlan({ rationale: 'x', days: [{ focus: 'full', blocks: [{ rounds: 2, exercises: [{ id: 'curated-knee-push', reps: 12, restAfterSec: 15 }, { id: 'curated-bird-dog', reps: 10, restAfterSec: 15 }, { id: 'vid-v-step', workSec: 45, restAfterSec: 15 }, { id: 'vid-side-steps', workSec: 45, restAfterSec: 15 }, { id: 'vid-sumo-squat', workSec: 40, restAfterSec: 15 }, { id: 'curated-squat', workSec: 40, restAfterSec: 15 }] }] }] }, { days: 1, minutes: 10, location: 'home', catalog, health: [], protectedTags: new Set() });
   const hx = home.plan.days[0].blocks[0].exercises;

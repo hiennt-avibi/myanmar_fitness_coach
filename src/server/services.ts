@@ -1,3 +1,4 @@
+import { isStretch } from '@/shared/stretch';
 import { modeExerciseFilter, requireModeExercises } from './training-modes';
 import { activeCatalog } from './catalog';
 import { Prisma } from '@prisma/client';
@@ -65,7 +66,7 @@ export async function approveProposal(userId: string, proposalId: string) {
 export async function startSession(userId: string, dayId: string) {
   const ownedDay = await prisma.planDay.findFirst({where:{id:dayId,plan:{userId}},include:{exercises:true}});
   if (!ownedDay) throw new ApiError(404, 'NOT_FOUND');
-  await requireModeExercises(ownedDay.exercises.map(e => e.exerciseId));
+  await requireModeExercises(ownedDay.exercises.map(e => e.exerciseId), userId);
   return prisma.$transaction(async tx => {
     const day = await tx.planDay.findFirst({ where: { id: dayId, plan: { userId } } });
     if (!day) throw new ApiError(404, 'NOT_FOUND');
@@ -115,8 +116,11 @@ export async function finishSession(userId: string, id: string, note: string) {
     if (await tx.workoutSet.count({ where: { sessionId: id, completed: true } }) === 0) throw new ApiError(400, 'LOG_A_SET_FIRST');
     const now=new Date();
     const rx=await tx.sessionExercise.findMany({where:{sessionId:id}}), done=await tx.workoutSet.findMany({where:{sessionId:id,completed:true,kind:{not:'warmup'}}});
-    const planned=rx.reduce((n,p)=>n+p.sets,0);
-    const actual=rx.reduce((n,p)=>n+done.filter(x=>x.exerciseId===p.exerciseId&&x.setIndex<p.sets).reduce((m,x)=>m+Math.min(1,(p.timed?x.seconds:x.reps)/Math.max(1,p.reps)),0),0);
+    // closing stretches are optional: skipping them never lowers the completion % that adapts the plan
+    const stretchIds=new Set((await tx.exercise.findMany({where:{id:{in:rx.map(p=>p.exerciseId)}},select:{id:true,tags:true}})).filter(isStretch).map(e=>e.id));
+    const main=rx.filter(p=>!stretchIds.has(p.exerciseId)), counted=main.length?main:rx;
+    const planned=counted.reduce((n,p)=>n+p.sets,0);
+    const actual=counted.reduce((n,p)=>n+done.filter(x=>x.exerciseId===p.exerciseId&&x.setIndex<p.sets).reduce((m,x)=>m+Math.min(1,(p.timed?x.seconds:x.reps)/Math.max(1,p.reps)),0),0);
     const completionPct=planned?Math.min(100,Math.round(actual/planned*100)):null;
     const checkpoint=await tx.aiMemory.findUnique({where:{userId_key:{userId,key:`playback:${id}`}}});
     let observed:number|null=null;try{observed=checkpoint?JSON.parse(checkpoint.content).activeSeconds:null;}catch{/* legacy session */}
@@ -144,7 +148,7 @@ export async function dashboard(userId: string) {
     const key = d.toISOString().slice(0, 10);
     return { date: key, count: sessions.filter(session => civilDay(session.endedAt ?? session.startedAt,zone) === key).length };
   });
-  return { trainingModes: modes, profile: profile ? { ...profile, trainingLocation: (await import('@/shared/training-modes')).effectivePlace(profile.trainingLocation === 'gym' ? 'gym' : 'home', modes) } : null, activeSession, measurements, stats: {
+  return { trainingModes: modes, profile: profile ? { ...profile, trainingLocation: await (await import('./training-modes')).resolveTrainingPlace(profile.trainingLocation === 'gym' ? 'gym' : 'home', userId) } : null, activeSession, measurements, stats: {
     completed: sessions.length, planCount, exerciseCount, streak: game?.streak.current??0,
     sets: sessions.reduce((sum, session) => sum + session.sets.length, 0),
     volumeKg: sessions.reduce((sum, session) => sum + session.sets.reduce((n, set) => n + set.reps * set.weightKg, 0), 0), week,

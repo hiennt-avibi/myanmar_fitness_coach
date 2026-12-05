@@ -1,6 +1,6 @@
 'use client';
 import { useContext, useEffect, useState } from 'react';
-import { ArrowLeft, Check, Crown, Loader2, Lock, Minus, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, Crown, Loader2, Lock, Minus, Sparkles, Trophy, Zap } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
 import { PurchaseCelebration, type Purchased } from './purchase-celebration';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,20 @@ export function PlanBadge() {
   return <PlanBadgeButton label={label} credits={billing?.credits.total ?? null} premium={!!pkg} ariaLabel={`${x.yourPlan}: ${label}${billing ? ` · ${billing.credits.total} ${x.credits}` : ''}`}/>;
 }
 
+/** Profile banner (owner request 2026-12-04, replaces the header badge): package, credits left, opens the plans sheet. */
+export function PlanBanner() {
+  const { billing } = useBilling(), { x, L } = useText();
+  const pkg = billing?.packages.find(p => p.id === billing.packageId);
+  const label = pkg ? nameOf(pkg, L) : x.free;
+  const left = pkg && billing?.packageUntil ? x.daysLeft(daysLeft(billing.packageUntil)) : null;
+  return <button type="button" className={`mf-plan-bn ${pkg ? 'premium' : ''}`} onClick={() => openPlans()}>
+    <span className="mf-plan-bn-ic" aria-hidden="true"><Crown size={22}/></span>
+    <span className="mf-plan-bn-tx"><small>{x.yourPlan}</small><strong>{label}</strong>
+      <span className="mf-plan-bn-meta">{billing ? <><Zap size={13} aria-hidden="true"/>{num(billing.credits.total)} {x.creditsLeft.toLowerCase()}</> : '…'}{left ? ` · ${left}` : ''}</span></span>
+    <span className="mf-plan-bn-cta">{x.seePlans}<ChevronRight size={16} aria-hidden="true"/></span>
+  </button>;
+}
+
 /** Same header control for members and visitors; visitors never load a personal wallet. */
 export function PlanBadgeButton({ label, credits = null, premium = false, ariaLabel }: { label: string; credits?: number | null; premium?: boolean; ariaLabel: string }) {
   const fullCredits = credits === null ? null : num(credits);
@@ -38,7 +52,8 @@ export function PlanBadgeButton({ label, credits = null, premium = false, ariaLa
 /** Small lock tag for an item the user's package does not include. */
 export function PremiumTag() {
   const { x } = useText();
-  return <span className="ds-premium-tag"><Lock size={12} aria-hidden="true"/>{x.locked}</span>;
+  // owner 2026-12-05: every locked feature wears the same gold crown, so it reads as "needs a package"
+  return <span className="ds-premium-tag mf-crown-badge"><Crown size={12} aria-hidden="true"/>{x.locked}</span>;
 }
 
 /** Locked state for a screen: feature not in the package, or no credits left for an AI action. */
@@ -120,18 +135,20 @@ export function PlansSheet({ catalog, signIn }: { catalog?: PublicBillingView; s
   const content = <>
       <header className="ds-plans-head"><a className="icon-button" href="/" aria-label={x.back}><ArrowLeft size={20}/></a><h1>{x.title}</h1><p id="plans-sub">{x.subtitle}</p></header>
       <div className="ds-plans-body">
+        {/* opened from a locked feature (owner 2026-12-05): say which one needs a package, with the same gold crown */}
+        {focus && <div className="ds-plans-focus" role="status"><span className="mf-crown-badge"><Crown size={12} aria-hidden="true"/>{x.locked}</span><strong>{x.features[focus]}</strong><small>{x.lockedBody}</small></div>}
         {/* Mytel feedback: subscription packages only. Comparison table, credit packs and history are not shown here. */}
         {account && c && <section className="ds-my-plan" aria-label={x.myPlan}>
           {/* package countdown + credit balance: the one place to see how long the package lasts and what is left */}
           <div className="ds-my-plan-row">
             <span className="ds-my-plan-name"><Crown size={16} aria-hidden="true"/><strong>{current ? nameOf(current, L) : x.free}</strong></span>
-            {current && account.packageUntil ? <span className="ds-my-plan-days">{x.daysLeft(daysLeft(account.packageUntil))}</span> : <small>{x.freeDaily(c.freeDaily)}</small>}
+            {current && account.packageUntil ? <span className="ds-my-plan-days">{x.daysLeft(daysLeft(account.packageUntil))}</span> : <small>{c.once ? x.freeOnce(c.freeDaily) : x.freeDaily(c.freeDaily)}</small>}
           </div>
           {current && account.packageUntil && <><div className="ds-my-plan-bar" role="progressbar" aria-label={x.daysLeft(daysLeft(account.packageUntil))} aria-valuemin={0} aria-valuemax={current.durationDays} aria-valuenow={Math.min(current.durationDays, daysLeft(account.packageUntil))}><i style={{ width: `${Math.min(100, daysLeft(account.packageUntil) / Math.max(1, current.durationDays) * 100)}%` }}/></div>
             <small className="ds-my-plan-ends">{x.endsOn(new Date(account.packageUntil).toLocaleDateString('en-GB', { timeZone: 'Asia/Yangon' }))}</small></>}
           <div className="ds-my-plan-credits">
             <span><Zap size={16} aria-hidden="true"/><strong>{num(c.total)}</strong> {x.creditsLeft.toLowerCase()}</span>
-            <small>{current ? `${x.fromPackage} ${num(c.package)} · ` : ''}{x.fromTopup} {num(c.topup)} · {x.freeToday(c.free, c.freeDaily)}</small>
+            <small>{current ? `${x.fromPackage} ${num(c.package)} · ` : ''}{x.fromTopup} {num(c.topup)} · {c.once ? x.freeLeft(c.free, c.freeDaily) : x.freeToday(c.free, c.freeDaily)}</small>
           </div>
         </section>}
         <BillingCoachNotice/>

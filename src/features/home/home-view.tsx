@@ -1,9 +1,8 @@
 'use client';
-import { CalendarCheck, Droplet, Dumbbell, Flame, Play } from '@/shared/app-icons';
+import { Play } from '@/shared/app-icons';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Clock, Lock, Plus, Sparkles } from 'lucide-react';
+import { Bell, ChevronRight, Clock, Crown, Flame as FlameIcon, Lock, Plus, UserRound } from 'lucide-react';
 import { useCountUp } from '@/shared/use-count-up';
-import { StatRing } from './stat-ring';
 import { useApp } from '@/shared/app-context';
 import { trainingApi } from '@/shared/client';
 import { cheers, homeToday, planLock } from '@/locales/workout-voice';
@@ -20,12 +19,14 @@ import { getLocation, type Plan } from '../plan/plan-view';
 import { useBilling, openPlans } from '../billing/use-billing';
 import { useBillingCoachLine } from '../billing/billing-notice';
 import { PremiumTag } from '../billing/plans-sheet';
+import { coachBeeFrames } from '../gamification/mascot-manifest';
+import { HomeGame } from './home-game';
 import { plansUi } from '@/locales/plans-ui';
 import { FREE_FOCUS } from '@/shared/billing';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
 // Categories live in ./workout-catalog (shared with the Workouts tab).
-import { bannersFor, type Banner } from './workout-catalog';
+import { todayBanners, type Banner } from './workout-catalog';
 import { dsUi } from '@/locales/ds-ui';
 
 export function HomeView() {
@@ -52,8 +53,10 @@ export function HomeView() {
   const missedLine = !data.activeSession && (plan?.missed ?? 0) > 0 ? planLock[locale === 'my-MM' ? 'my' : 'en'].missed.replace('{n}', String(plan!.missed)).replace('{d}', String(plan!.current)) : null;
   // package ended / no credits / package ending: the coach says it first and the line opens the plans page
   const billingLine = useBillingCoachLine()?.text ?? null;
+  const coachLocked = premium.locked('ai_coach'); // Premium flag: the coach opens for packages that include it
   const line = billingLine ? billingLine : missedLine ? missedLine : !data.activeSession && waterLow ? w.waterLow.replace('{ml}', String(water!.totalMl)) : planLine;
-  const liters = (ml: number) => (ml / 1000).toFixed(1);
+  // Free (coach locked): only the water reminder, nothing else; Premium: every live message (package, missed day, water, plan)
+  const coachText = coachLocked ? (!data.activeSession && waterLow && water ? w.waterLow.replace('{ml}', String(water.totalMl)) : null) : line;
   // week milestone: celebrate once when every plan day of this week is done
   useEffect(() => { if (!plan || !plan.total || plan.completed < plan.total) return; const key = `mf-cheer-week:${plan.program}:${plan.week}`; try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* optional */ } setCheer('week'); }, [plan]);
   // streak milestone: celebrate when the streak grew since this device last saw it (never on the very first visit)
@@ -65,44 +68,90 @@ export function HomeView() {
   const [splash, setSplash] = useState(false);
   if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={h.banners[selectedWorkout.key]} image={selectedWorkout.img} back={()=>setSelectedWorkout(null)}/>;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
-  // DESIGN.md v2 / design-system/pages/today.md: greeting -> plan hero -> today's numbers -> picks rail
-  return <section className="ds-today">
-    <button type="button" className="ds-greeting" onClick={() => billingLine ? openPlans() : data.activeSession ? openWorkout(data.activeSession.id) : go(!missedLine && waterLow ? 'water' : 'coach')}>
-      <h1>{u.coachHi.replace('{name}', who)}</h1>
-      <span className="ds-greeting-line"><Sparkles size={16} aria-hidden="true"/><span>{line}</span><ChevronRight size={16} aria-hidden="true"/></span>
+  // Owner design "Home" (2026-12-03 v3): flat dark page, photo plan card with a ring and three numbers, a row of three
+  // glass health cards (water bar, streak dots, week segments) and 4:3 workout cards. Same data and actions as before.
+  const banners = todayBanners(getLocation(data.profile?.trainingLocation, data.trainingModes));
+  const weekPct = plan?.total ? Math.round(plan.completed / plan.total * 100) : 0, num = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n));
+  const lit = Math.min(7, data.stats.streak);
+  return <section className="ds-today mf-hc">
+    <header className="mf-top">
+      <button type="button" className="mf-who" onClick={() => go('me')}>
+        <span className="mf-dot" aria-hidden="true"><UserRound size={18}/></span>
+        <span className="mf-who-t"><strong>{ds.welcome}, {who}</strong><small>Mingalar Fit</small></span>
+      </button>
+      <div className="mf-top-act">
+        {/* design: streak flame with the day count (packages stay on the coach card, Me and every Premium tag) */}
+        <button type="button" className="mf-streak-btn" onClick={() => go('journey')} aria-label={`${ds.streak}: ${data.stats.streak} ${ds.days}`} title={ds.streak}><FlameIcon size={26} aria-hidden="true"/><b>{data.stats.streak}</b></button>
+        <button type="button" className="mf-icon-btn" onClick={() => go('inbox')} aria-label={ds.inbox} title={ds.inbox}><Bell size={18}/></button>
+      </div>
+    </header>
+
+    {/* AI coach bar under Welcome (owner request 2026-12-03): the bee as before the redesign, v3 glass style, a Premium
+        crown; tapping opens the coach, or the plans sheet when the user's package does not include it. The line keeps the
+        live message (package, missed day, water, today's plan). */}
+    <button type="button" className="mf-coach" onClick={() => coachLocked ? openPlans('ai_coach') : go('coach')}>
+      {/* design: gold-bordered card, a sweeping shine, the full-body bee standing out of the card (3 frames) with sparkles */}
+      <span className="mf-coach-bg" aria-hidden="true"><span className="mf-coach-shine"/></span>
+      <span className="mf-coach-bee" aria-hidden="true">{coachBeeFrames.map((src, i) => <img key={src} className={`b${i + 1}`} src={src} alt=""/>)}<span className="mf-sp s1"/><span className="mf-sp s2"/></span>
+      <span className="mf-coach-t"><strong>{ds.coachLine}<span className="mf-crown-badge" title="Premium"><Crown size={12} aria-hidden="true"/><span>Premium</span></span></strong>{coachText && <small>{coachText}</small>}</span>
+      <ChevronRight size={18} aria-hidden="true"/>
     </button>
 
-    {plan ? <article className="ds-plan" style={{ backgroundImage: `url(${PLAN_POSTER})` }}>
-      <div className="ds-plan-body">
-        <small>{u.programs[plan.program].title} · {u.week} {plan.week}</small>
-        {(plan.planMoves || premium.locked('ai_plan')) && <button type="button" className="ds-plan-ai" onClick={() => openPlans('ai_plan')}>{plan.planMoves ? plansUi[locale === 'my-MM' ? 'my' : 'en'].basicPlanTag(plan.planMoves) : plansUi[locale === 'my-MM' ? 'my' : 'en'].features.ai_plan}<PremiumTag/></button>}
-        <h2>{next ? `${u.day} ${next.day} · ${title(next.split)}` : u.coachWeekDone}</h2>
-        {next && <span className="ds-meta"><Clock size={16} aria-hidden="true"/>{next.minutes} {u.min}<Dumbbell size={16} aria-hidden="true"/>{next.items.length} {u.exercises}</span>}
-        <span className="ds-plan-progress" role="progressbar" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.completed} aria-label={`${plan.completed}/${plan.total}`}><i style={{ width: `${plan.total ? plan.completed / plan.total * 100 : 0}%` }}/></span>
-        <button type="button" className={`ds-btn ${locked ? 'ds-btn-secondary' : 'ds-btn-primary'}`} onClick={() => go('myplan')}>
-          {locked ? <><Lock size={18} aria-hidden="true"/>{planLock[locale === 'my-MM' ? 'my' : 'en'].badge}</> : <><Play size={18} aria-hidden="true"/>{next ? ds.openPlan : u.planSection}</>}
-        </button>
+    {plan ? <article className="mf-plan mf-glass">
+      <div className="mf-plan-top"><div className="mf-plan-t"><h2>{ds.activePlan}</h2><small>{u.programs[plan.program].title} · {u.week} {plan.week}{next ? ` · ${title(next.split)}` : ''}</small></div>
+        <MfGauge pct={weekPct}/></div>
+      {(plan.planMoves || premium.locked('ai_plan')) && <button type="button" className="ds-plan-ai" onClick={() => openPlans('ai_plan')}>{plan.planMoves ? plansUi[locale === 'my-MM' ? 'my' : 'en'].basicPlanTag(plan.planMoves) : plansUi[locale === 'my-MM' ? 'my' : 'en'].features.ai_plan}<PremiumTag/></button>}
+      <div className="mf-pstats">
+        <MfStat value={`${next?.day ?? plan.days.length}/${plan.days.length}`} label={ds.day} pct={weekPct}/>
+        <MfStat value={next ? `${next.minutes} ${ds.min}` : '–'} label={ds.time} pct={data.activeSession ? 50 : 0}/>
+        <MfStat value={next ? String(next.items.length) : '–'} label={ds.moves} pct={0}/>
       </div>
-    </article> : <div className="ds-plan sk"/>}
+      <button type="button" className={`mf-btn ${locked ? 'mf-btn-glass' : 'mf-btn-primary'}`} onClick={() => go('myplan')}>
+        {locked ? <><Lock size={16} aria-hidden="true"/>{planLock[locale === 'my-MM' ? 'my' : 'en'].badge}</> : <><Play size={16} aria-hidden="true"/>{next ? ds.openPlan : u.planSection}</>}
+      </button>
+    </article> : <div className="mf-plan mf-glass sk"/>}
 
-    <h2 className="ds-section-title">{ds.today}</h2>
-    <div className="ds-stats">
-      <div className={`ds-stat water ${waterLow ? 'low' : ''} ${splash ? 'splash' : ''}`}>
-        <button type="button" className="ds-stat-main" onClick={() => go('water')}>
-          <StatRing pct={waterPct}><Droplet size={20}/></StatRing>
-          <strong>{water ? liters(waterShown) : '–'}<small> / {water ? liters(water.targetMl) : '–'} L</small></strong><small>{w.water}</small>
-        </button>
-        <button type="button" className="ds-stat-add" disabled={adding || !water} onClick={() => void addWater()} aria-label={`${w.water} ${w.addGlass}`}><Plus size={16}/>250</button>
+    <div className="mf-section-hd"><h2>{ds.myHealth}</h2><button type="button" className="mf-link" onClick={() => go('water')}>{ds.viewAll}</button></div>
+    <div className="mf-hrow">
+      <div className={`mf-ht ${waterLow ? 'low' : ''} ${splash ? 'splash' : ''}`}>
+        <div className="mf-ht-top"><button type="button" className="mf-ht-label" onClick={() => go('water')}>{ds.water}</button>
+          <button type="button" className="mf-icon-btn" disabled={adding || !water} onClick={() => void addWater()} aria-label={ds.addWater} title={ds.addWater}><Plus size={16}/></button></div>
+        <button type="button" className="mf-ht-val" onClick={() => go('water')}><strong>{water ? num(waterShown) : '–'}</strong><small>/ {water ? num(water.targetMl) : '–'} ml</small></button>
+        <span className="mf-progress" role="img" aria-label={`${ds.water}: ${water?.totalMl ?? 0} / ${water?.targetMl ?? 0} ml`}><i style={{ width: `${waterPct}%` }}/></span>
       </div>
-      <button type="button" className={`ds-stat streak ${data.stats.streak > 0 ? 'lit' : ''} ${cheer === 'streak' ? 'pop' : ''}`} onClick={() => go('journey')}><StatRing pct={Math.min(100, data.stats.streak / 7 * 100)}><Flame size={20}/></StatRing><strong>{Math.round(streakShown)}</strong><small>{w.streak}</small></button>
-      <button type="button" className="ds-stat week" onClick={() => go('myplan')}><StatRing pct={plan?.total ? plan.completed / plan.total * 100 : 0}><CalendarCheck size={20}/></StatRing><strong>{plan ? `${Math.round(weekShown)}/${plan.total}` : '–'}</strong><small>{w.week}</small></button>
+      <button type="button" className={`mf-ht ${cheer === 'streak' ? 'pop' : ''}`} onClick={() => go('journey')}>
+        <span className="mf-ht-top"><span className="mf-ht-label">{ds.streak}</span></span>
+        <span className="mf-ht-val"><strong>{Math.round(streakShown)}</strong><small>{ds.days}</small></span>
+        <span className="mf-segs" role="img" aria-label={`${ds.streak}: ${data.stats.streak}`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={`is-dot ${i >= 7 - lit ? 'is-on' : ''}`}/>)}</span>
+      </button>
+      <button type="button" className="mf-ht" onClick={() => go('myplan')}>
+        <span className="mf-ht-top"><span className="mf-ht-label">{ds.thisWeek}</span></span>
+        <span className="mf-ht-val"><strong>{plan ? `${Math.round(weekShown)}/${plan.total}` : '–'}</strong><small>{ds.workouts}</small></span>
+        <span className="mf-segs" role="img" aria-label={`${ds.thisWeek}: ${plan?.completed ?? 0}/${plan?.total ?? 0}`}>{Array.from({ length: Math.max(1, plan?.total ?? 5) }, (_, i) => <i key={i} className={i < (plan?.completed ?? 0) ? 'is-on' : ''}/>)}</span>
+      </button>
     </div>
 
-    <div className="ds-section-head"><h2 className="ds-section-title">{ds.forYou}</h2><button type="button" className="ds-link" onClick={() => go('discover')}>{ds.seeAll}<ChevronRight size={16} aria-hidden="true"/></button></div>
-    <div className="ds-rail">{bannersFor(getLocation(data.profile?.trainingLocation, data.trainingModes)).slice(0, 5).map(b => <button key={b.key} type="button" className={`ds-cat ${groupLocked(b.focus) ? 'locked' : ''}`} onClick={() => groupLocked(b.focus) ? openPlans('workout_groups') : setSelectedWorkout(b)}>
-      <i className="ds-cat-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
-      <span><strong>{h.banners[b.key]}</strong><small>{b.minutes} {u.min}</small>{groupLocked(b.focus) && <PremiumTag/>}</span>{groupLocked(b.focus) ? <b className="ds-cat-go lock" aria-hidden="true"><Lock size={16}/></b> : <b className="ds-cat-go" aria-hidden="true"><Play size={16}/></b>}</button>)}</div>
+    <HomeGame/>
+
+    <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({banners.length})</span></h2><button type="button" className="mf-link" onClick={() => go('discover')}>{ds.viewAll}</button></div>
+    <div className="mf-wk-list">{banners.map(b => <button key={b.key} type="button" className={`mf-wk ${groupLocked(b.focus) ? 'locked' : ''}`} onClick={() => groupLocked(b.focus) ? openPlans('workout_groups') : setSelectedWorkout(b)}>
+      <i className="mf-wk-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
+      <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{b.minutes} {ds.min}</span>{groupLocked(b.focus) && <PremiumTag/>}</span>
+      <strong className="mf-wk-title">{h.banners[b.key]}</strong>
+      <b className="mf-wk-play" aria-hidden="true">{groupLocked(b.focus) ? <Lock size={18}/> : <Play size={18}/>}</b>
+    </button>)}</div>
     {cheerView}
     <span className="sr-only">{t.loading}</span>
   </section>;
+}
+
+/** Ring with the week's completion (design "av-gauge", 64 px). */
+export function MfGauge({ pct }: { pct: number }) {
+  const r = 27, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
+  return <span className="mf-gauge" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p}>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={r} className="mf-gauge-track"/><circle cx="32" cy="32" r={r} className="mf-gauge-fill" strokeDasharray={`${c * p / 100} ${c}`}/></svg>
+    <span className="mf-gauge-val">{p}</span></span>;
+}
+export function MfStat({ value, label, pct }: { value: string; label: string; pct: number }) {
+  return <div className="mf-pstat"><strong>{value}</strong><small>{label}</small><span className="mf-progress" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}/></span></div>;
 }

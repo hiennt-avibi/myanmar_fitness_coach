@@ -7,6 +7,7 @@ import { startPlanJob, checkPlan } from '../src/server/ai-plan';
 import { readJob } from '../src/server/ai-plan-store';
 import { activatePackage } from '../src/server/billing';
 import { DEFAULT_BODY_PREFERENCES } from '../src/shared/body-preferences';
+import { groupOf } from '../src/shared/plan';
 
 // A fake OpenAI-compatible gateway that streams a plan (no paid model call).
 const prefix = `aiplan-${Date.now()}`; let server: http.Server; let reply = '';
@@ -34,7 +35,11 @@ test('LLM plan: streamed, checked, saved, and used by the plan screen', async ()
   const job = await readJob(id); expect(job?.status).toBe('done'); expect(job?.progress).toBe(100);
   const plan = await getPlan(id, 'home');
   expect(plan.source).toBe('ai'); expect(plan.aiRationale).toContain('Steady');
-  expect(plan.days[0].items.map(i => i.id)).toEqual(['vid-sumo-squat', 'vid-bicycle-crunch', 'curated-knee-push', 'vid-reverse-lunge', 'vid-high-knees']);
+  // the LLM's day is kept in its order; a "full" day without a back move gets one in place of a repeated group (owner rule 2026-12-04)
+  const ids0 = plan.days[0].items.map(i => i.id);
+  expect(ids0.slice(0, 3)).toEqual(['vid-sumo-squat', 'vid-bicycle-crunch', 'curated-knee-push']); expect(ids0).toHaveLength(5);
+  const lib0 = await prisma.exercise.findMany({ where: { id: { in: ids0 } } });
+  expect(new Set(lib0.map(e => groupOf({ primaryMuscles: e.primaryMuscles as string[] })))).toEqual(new Set(['legs', 'core', 'chest', 'back']));
   expect(plan.days[0].items[0]).toMatchObject({ sets: 3, target: 40, unit: 'seconds', rest: 20 });
   expect(plan.days[2].items.some(i => i.id === 'not-a-real-id')).toBe(false);
 });

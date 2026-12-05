@@ -3,17 +3,39 @@ import { useEffect, useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { track } from '@/shared/analytics';
-// White is the default; saved system/dark preferences remain available.
-type Mode = 'system' | 'light' | 'dark';
+// Dark is the default (design 2026-12-03); saved light/system preferences remain available.
+export type ThemeMode = 'system' | 'light' | 'dark';
+type Mode = ThemeMode;
 const KEY = 'mingalar-theme';
 export function applyTheme(mode: Mode) {
   const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
+const EVENT = 'mingalar-theme-change';
+export function readThemeMode(): Mode { try { const v = localStorage.getItem(KEY); return v === 'system' || v === 'light' || v === 'dark' ? v : 'dark'; } catch { return 'dark'; } }
+/** Settings screen: save + apply a mode and tell every mounted toggle (topbar) so they stay in sync. */
+export function setThemeMode(mode: Mode) {
+  try { localStorage.setItem(KEY, mode); } catch { /* optional */ }
+  applyTheme(mode); window.dispatchEvent(new CustomEvent<Mode>(EVENT, { detail: mode }));
+}
+/** Current mode + live updates; also follows the OS while the mode is "system". */
+export function useThemeMode() {
+  const [mode, setMode] = useState<Mode>('dark');
+  useEffect(() => {
+    setMode(readThemeMode());
+    const on = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
+    window.addEventListener(EVENT, on); return () => window.removeEventListener(EVENT, on);
+  }, []);
+  return mode;
+}
 export function ThemeToggle() {
   const tt = useTrainingLanguage();
-  const [mode, setMode] = useState<Mode>('light');
-  useEffect(() => { try { setMode((localStorage.getItem(KEY) as Mode) || 'light'); } catch { /* optional */ } }, []);
+  const [mode, setMode] = useState<Mode>('dark');
+  useEffect(() => {
+    setMode(readThemeMode());
+    const on = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
+    window.addEventListener(EVENT, on); return () => window.removeEventListener(EVENT, on);
+  }, []);
   useEffect(() => {
     applyTheme(mode);
     if (mode !== 'system') return;
