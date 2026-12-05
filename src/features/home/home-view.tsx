@@ -19,7 +19,7 @@ import { getLocation, type Plan } from '../plan/plan-view';
 import { useBilling, openPlans } from '../billing/use-billing';
 import { useBillingCoachLine } from '../billing/billing-notice';
 import { PremiumTag } from '../billing/plans-sheet';
-import { coachBeeFrames } from '../gamification/mascot-manifest';
+import { CoachCard } from './coach-card';
 import { HomeGame } from './home-game';
 import { plansUi } from '@/locales/plans-ui';
 import { FREE_FOCUS } from '@/shared/billing';
@@ -89,13 +89,7 @@ export function HomeView() {
     {/* AI coach bar under Welcome (owner request 2026-12-03): the bee as before the redesign, v3 glass style, a Premium
         crown; tapping opens the coach, or the plans sheet when the user's package does not include it. The line keeps the
         live message (package, missed day, water, today's plan). */}
-    <button type="button" className="mf-coach" onClick={() => coachLocked ? openPlans('ai_coach') : go('coach')}>
-      {/* design: gold-bordered card, a sweeping shine, the full-body bee standing out of the card (3 frames) with sparkles */}
-      <span className="mf-coach-bg" aria-hidden="true"><span className="mf-coach-shine"/></span>
-      <span className="mf-coach-bee" aria-hidden="true">{coachBeeFrames.map((src, i) => <img key={src} className={`b${i + 1}`} src={src} alt=""/>)}<span className="mf-sp s1"/><span className="mf-sp s2"/></span>
-      <span className="mf-coach-t"><strong>{ds.coachLine}<span className="mf-crown-badge" title="Premium"><Crown size={12} aria-hidden="true"/><span>Premium</span></span></strong>{coachText && <small>{coachText}</small>}</span>
-      <ChevronRight size={18} aria-hidden="true"/>
-    </button>
+    <CoachCard title={ds.coachLine} text={coachText} onClick={() => coachLocked ? openPlans('ai_coach') : go('coach')}/>
 
     {plan ? <article className="mf-plan mf-glass">
       <div className="mf-plan-top"><div className="mf-plan-t"><h2>{ds.activePlan}</h2><small>{u.programs[plan.program].title} · {u.week} {plan.week}{next ? ` · ${title(next.split)}` : ''}</small></div>

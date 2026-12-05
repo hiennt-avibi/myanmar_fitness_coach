@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ChevronRight, Clock, Crown, Plus } from 'lucide-react';
+import { ChevronRight, Clock, Crown, Flame as FlameIcon, Plus } from 'lucide-react';
 import { Bell, CalendarCheck, Home, Dumbbell, ChartNoAxesCombined, UserRound, Play } from '@/shared/app-icons';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
@@ -14,7 +14,7 @@ import { HOME_BANNERS } from './workout-catalog';
 import { MfGauge, MfStat } from './home-view';
 import { dsUi } from '@/locales/ds-ui';
 import { openPlans } from '../billing/use-billing';
-import { BeeAvatar } from '../gamification/mascot';
+import { CoachCard } from './coach-card';
 
 /** The member Home layout (owner design "Home", 2026-12-03 v3), with unavailable personal values rather than invented
  *  statistics. Every action leads to sign-in. */
@@ -28,15 +28,11 @@ export function PublicHome({ open }: { open: (view: View) => void }) {
         <span className="mf-who-t"><strong>{ds.welcome}</strong><small>Mingalar Fit</small></span>
       </button>
       <div className="mf-top-act">
-        <button type="button" className="mf-icon-btn" onClick={() => openPlans()} aria-label={ds.plans} title={ds.plans}><Crown size={18}/></button>
+        <button type="button" className="mf-streak-btn" onClick={() => open('journey')} aria-label={`${ds.streak}: 0 ${ds.days}`} title={ds.streak}><FlameIcon size={26} aria-hidden="true"/><b>0</b></button>
         <button type="button" className="mf-icon-btn" onClick={() => open('inbox')} aria-label={ds.inbox} title={ds.inbox}><Bell size={18}/></button>
       </div>
     </header>
-    <button type="button" className="mf-coach" onClick={() => open('coach')}>
-      <BeeAvatar mood="happy" size={44} label=""/>
-      <span className="mf-coach-t"><strong>{ds.coachLine}<span className="mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span></strong><small>{x.intro}</small></span>
-      <ChevronRight size={18} aria-hidden="true"/>
-    </button>
+    <CoachCard title={ds.coachLine} text={x.intro} onClick={() => open('coach')}/>
     <article className="mf-plan mf-glass">
       <div className="mf-plan-top"><div className="mf-plan-t"><h2>{ds.activePlan}</h2><small>{x.plan}</small></div><MfGauge pct={0}/></div>
       <div className="mf-pstats"><MfStat value="–" label={ds.day} pct={0}/><MfStat value="–" label={ds.time} pct={0}/><MfStat value="–" label={ds.moves} pct={0}/></div>
