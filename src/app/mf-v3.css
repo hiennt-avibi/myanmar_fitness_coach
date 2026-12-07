@@ -440,11 +440,11 @@ div.mf-ht{cursor:default}
 .ob3-person svg{position:absolute;top:10px;right:10px;color:#1c1f24;background:#ff7e00;border-radius:999px;padding:3px;width:24px;height:24px}
 .ob3-person.on{border:2px solid #ff7e00}
 .ob3-review{display:flex;flex-direction:column;gap:8px}
-.ob3-review button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;border-radius:12px;background:rgb(255 255 255/.1);color:#fff;text-align:left;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ob3-review button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:12px 16px;border:1px solid rgb(255 255 255/.14);border-radius:16px;background:rgb(255 255 255/.06);color:#fff;text-align:left;cursor:pointer;box-shadow:none}
 .ob3-review span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ob3-review strong{font:500 14px/1.4 var(--ds-head)}
 .ob3-review small{font:400 13px/1.4 var(--ds-font);color:rgb(255 255 255/.78)}
-.ob3-review em{flex:none;font:500 13px/1 var(--ds-font);font-style:normal;color:#ff9a3d}
+.ob3-review em{flex:none;font:500 14px/1 var(--ds-font);font-style:normal;color:rgb(255 255 255/.85)}
 :lang(my) .ob3-review strong,:lang(my) .ob3-review small{line-height:1.7}
 .ob3-foot{display:flex;flex-direction:column;gap:8px}
 .ob3-next{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:999px;background:#ff7e00;color:#1c1f24;font:500 16px/1 var(--ds-font);cursor:pointer}
@@ -699,12 +699,11 @@ div.mf-ht{cursor:default}
 .ob3[data-step=sex] .ob3-body,.ob3[data-step=place] .ob3-body{overflow:hidden;padding-bottom:8px}
 .ob3-place{flex:1 1 0;min-height:0}
 .ob3-place .ob3-person{height:auto;min-height:0;max-height:420px}
-.ob3-review{gap:6px!important}
-.ob3-review button{padding-block:8px!important}
+.ob3-review{gap:8px!important}
 .ob3-place{grid-template-rows:minmax(0,1fr)}
-.ob3-review button{min-height:44px!important}
-.ob3-review span{flex-direction:row!important;align-items:baseline;justify-content:space-between;gap:12px!important;flex:1}
-.ob3-review small{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob3-review button{min-height:64px!important;padding:12px 16px!important}
+.ob3-review span{flex-direction:column!important;align-items:flex-start;justify-content:center;gap:2px!important;flex:1}
+.ob3-review small{text-align:left;overflow:visible;text-overflow:unset;white-space:normal;color:rgb(255 255 255/.65)}
 /* water glass: rises after an add, waves keep sloshing */
 /* Water glass: copied from the design's mg-wc2-cup (2026-12-04). --muted stands in for the design's --ink-muted. */
 .wm-bd{fill:color-mix(in srgb,#fff 8%,transparent);stroke:var(--muted);stroke-opacity:.7;stroke-width:1.5;stroke-linejoin:round}
@@ -969,13 +968,10 @@ div.mf-ht{cursor:default}
 .wm-card .wm-log.wm-card{padding:0;background:transparent}
 .wm,.wm-card,.wm-chips,.wm-foods,.wm-log{max-width:100%;min-width:0}
 .wm-chips{flex-wrap:wrap}
-.ob3[data-busy="1"] .ob3-body>:not(.ob3-making){display:none}
-.ob3-making{display:flex;flex-direction:column;gap:12px;padding:8px 0 24px}
-.ob3-making h2{margin:0;font:500 22px/1.4 var(--ds-head)}
-.ob3-making p,.ob3-making li{margin:0;color:inherit;opacity:.85}
-.ob3-making ol{margin:0;padding-left:1.2rem;display:grid;gap:6px}
-.ob3-making-bar{height:8px;border-radius:999px;background:rgb(127 127 127/.25);overflow:hidden}
-.ob3-making-bar>i{display:block;height:100%;background:var(--ds-primary,#ff7e00);width:0}
+.ob3-mk{position:relative;width:100%;height:52px;border-radius:999px;background:rgb(255 255 255/.16);overflow:hidden}
+.ob3-mk-f{display:flex;align-items:center;min-width:4.5em;height:100%;overflow:hidden;border-radius:inherit;background:linear-gradient(90deg,#ff7e00,color-mix(in srgb,#ff7e00 60%,#fff));color:#1c1f24;white-space:nowrap;transition:width .25s linear}
+.ob3-mk-p{padding-left:16px;font:600 15px/24px var(--ds-font);font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.ob3-mk-f{transition:none}}
 .number-picker.vertical .picker-value{display:flex;align-items:baseline;justify-content:center;gap:8px;font:600 40px/1.1 var(--ds-head)}
 .number-picker.vertical .picker-value span{font:500 16px/1 var(--ds-font);opacity:.7}
 /* nav height follows the measured bar */

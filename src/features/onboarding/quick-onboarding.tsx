@@ -102,13 +102,8 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
     <div className="ob3-bg" aria-hidden="true"/>
     <div className="ob3-top">{i > 0 ? <button type="button" className="ob3-back" aria-label={tt.ux.back} disabled={busy} onClick={back}><ArrowLeft size={22}/></button> : <span className="ob3-back-space"/>}
       <div className="ob3-progress" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1}><i style={{ width: `${(i + 1) / STEPS.length * 100}%` }}/></div><small>{i + 1}/{STEPS.length}</small></div>
-    <h1 className="ob3-title">{busy ? q.making : titles[step]}</h1>
+    <h1 className="ob3-title">{titles[step]}</h1>
     <div className="ob3-body">
-      {busy && <div className="ob3-making" role="status" aria-live="polite">
-        <p>{q.makingHint}</p>
-        <div className="ob3-making-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(making)}><i style={{ width: `${making}%` }}/></div>
-        <ol>{q.makingSteps.map(stepName => <li key={stepName}>{stepName}</li>)}</ol>
-      </div>}
       {/* design ob4: both figures are black silhouettes until one is chosen; the chosen one shows the photo and grows */}
       {step === 'sex' && <div className="ob3-sx"><div className="ob3-sx-row" role="group" aria-label={u.sex}>{(['male', 'female'] as const).map(v => <div key={v} className={`ob3-sx-col ${sex === v ? 'on' : ''}`}>
           <img src={sexImg[v]} alt="" aria-hidden="true" draggable={false} onClick={() => setSex(v)}/>
@@ -136,7 +131,8 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
         {(screening.heart || screening.chestPain || screening.dizziness || screening.pregnancy) && <p className="ob3-note" role="note">{u.reviewRequired}</p>}</>}
       {step === 'review' && <div className="ob3-review">{overview.map(([title, value, n, tab]) => <button type="button" key={title} disabled={busy} onClick={() => edit(n, tab)}><span><strong>{title}</strong><small>{value}</small></span><em>{ds.edit}</em></button>)}</div>}
     </div>
-    {!busy && <div className="ob3-foot">{errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
-      <button type="button" className="ob3-next" disabled={!valid || busy} onClick={() => last ? void finish() : next()}>{last ? ds.createPlan : ds.next}</button></div>}
+    <div className="ob3-foot">{errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
+      {busy ? <div className="ob3-mk" role="progressbar" aria-label={q.making} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(making)} aria-valuetext={`${Math.round(making)}%`}><span className="ob3-mk-f" style={{ width: `${making}%` }}><span className="ob3-mk-p">{Math.round(making)}%</span></span></div>
+        : <button type="button" className="ob3-next" disabled={!valid} onClick={() => last ? void finish() : next()}>{last ? ds.createPlan : ds.next}</button>}</div>
   </section>;
 }
