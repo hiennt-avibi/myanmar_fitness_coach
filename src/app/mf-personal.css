@@ -48,7 +48,6 @@
 :root[data-theme=dark] .is-done>.mf-ps-dot{color:#042f2e}
 .mf-ps-day{display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:16px;background:var(--ps-card);border:1px solid var(--ps-line);min-width:0}
 .is-today .mf-ps-day{border-color:var(--ps-or)}
-.is-done .mf-ps-day{border-color:var(--ps-success);background:var(--ps-success-soft)}
 .mf-ps-day-main{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;text-align:left;min-width:0}
 .mf-ps-chev{flex:none;color:var(--ps-muted)}
 .mf-ps-day-act{display:flex;align-items:center;gap:12px}
