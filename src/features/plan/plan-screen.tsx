@@ -1,5 +1,5 @@
 'use client';
-import { guardPlace, useBilling } from '../billing/use-billing';
+import { guardPlace, openPlans, useBilling } from '../billing/use-billing';
 import { Dumbbell, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, LayoutGrid, Loader2, Lock, Pencil, RotateCcw, Undo2 } from 'lucide-react';
@@ -69,7 +69,7 @@ export function PlanScreen() {
   const setScreen = (s: Screen) => { setScreenState(s); setSwapFor(null); window.scrollTo({ top: 0 }); };
   const ex = (id: string) => library.find(e => e.id === id);
   const name = (id: string) => { const e = ex(id); return e ? localExercise(e, locale).name.split('—')[0].trim() : ''; };
-  const title = (d: PlanDayView) => u.splits[d.split as keyof typeof u.splits] ?? d.split;
+  const title = (d: PlanDayView) => plan?.program === 'push_pull' && d.split === 'push' ? p.dayPush : plan?.program === 'push_pull' && d.split === 'pull' ? p.dayPull : u.splits[d.split as keyof typeof u.splits] ?? d.split;
   const sets = (n: number) => (n === 1 ? u.plural.set1 : u.plural.sets.replace('{n}', String(n)));
   const dose = (i: PlanItem) => `${sets(i.sets)} × ${i.target} ${i.unit === 'reps' ? u.reps : u.sec}${i.perSide ? ` · ${tt.perSide}` : ''}`;
   const sameDay = (iso: string | null) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
@@ -83,8 +83,14 @@ export function PlanScreen() {
   }
   async function changeProgram(next: ProgramKey) {
     if (programBusy || next === plan?.program) return;
+    if (next === 'gym_beginner' && gymLocked) { openPlans('gym'); return; }
+    const place = next === 'gym_beginner' ? 'gym' : location;
     setProgramBusy(true);
-    try { await trainingApi('program', { program: next }); await load(location); } catch (e) { notify(trainingErrorText(e, t, tt)); }
+    try {
+      if (place !== location) { setLocation(place); try { localStorage.setItem('mingalar-location', place); } catch { /* optional */ } }
+      await trainingApi('program', { program: next });
+      await load(place);
+    } catch (e) { notify(trainingErrorText(e, t, tt)); }
     finally { setProgramBusy(false); }
   }
   async function swap(item: PlanItem, to: string | null) {

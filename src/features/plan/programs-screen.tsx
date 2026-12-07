@@ -1,6 +1,7 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { Modal } from '@/shared/ui';
 import { PROGRAMS, type ProgramKey } from '@/shared/plan';
 import type { PersonalText } from '@/locales/personal-ui';
 
@@ -8,8 +9,8 @@ type Copy = { title: string; desc: string };
 const COVERS: Record<ProgramKey, string> = {
   personal: '/images/poster/full-body.webp',
   four_day: '/images/banners/upper.webp',
-  gym_beginner: '/images/banners/chest.webp',
-  push_pull: '/images/banners/push.webp',
+  gym_beginner: '/images/onboarding/place-gym.webp',
+  push_pull: '/images/banners/pull.webp',
 };
 
 // My programmes (design frame): one large Active card, then the other programmes. Use this stays on this screen. No Build a workout.
@@ -17,9 +18,11 @@ export function ProgramsScreen({ active, gymOn, atHome, busy, titles, copy, back
   active: ProgramKey; gymOn: boolean; atHome: boolean; busy: boolean; titles: Record<ProgramKey, Copy>; copy: PersonalText;
   backLabel: string; onBack: () => void; onUse: (program: ProgramKey) => void; onViewWeek: () => void;
 }) {
+  const [askGym, setAskGym] = useState(false);
+  const choose = (x: ProgramKey) => { if (x === 'gym_beginner' && atHome) { setAskGym(true); return; } onUse(x); };
   const list = PROGRAMS.filter(x => {
     if (x === 'four_day' && x !== active) return false;
-    if (x === 'gym_beginner' && (atHome || !gymOn)) return false;
+    if (x === 'gym_beginner' && !gymOn) return false;
     return true;
   });
   const rest = list.filter(x => x !== active);
@@ -34,10 +37,14 @@ export function ProgramsScreen({ active, gymOn, atHome, busy, titles, copy, back
       <h2 className="mf-ps-sec">{copy.otherProgrammes}</h2>
       <ul className="mf-ps-prog-list">{rest.map(x => <li key={x}>
         <ProgramCard program={x} copy={titles[x]}>
-          <button type="button" className="mf-ps-go" disabled={busy} onClick={() => onUse(x)} aria-label={`${copy.useThis}: ${titles[x].title}`}><span>{copy.useThis}</span></button>
+          <button type="button" className="mf-ps-go" disabled={busy} onClick={() => choose(x)} aria-label={`${copy.useThis}: ${titles[x].title}`}><span>{copy.useThis}</span></button>
         </ProgramCard>
       </li>)}</ul>
     </>}
+    {askGym && <Modal title={titles.gym_beginner.title} close={() => setAskGym(false)}>
+      <p>{copy.gymNotice}</p>
+      <button type="button" className="mf-ps-go" onClick={() => { setAskGym(false); onUse('gym_beginner'); }}>{copy.gymSwitch}</button>
+    </Modal>}
   </section>;
 }
 

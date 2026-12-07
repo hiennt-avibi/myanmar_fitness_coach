@@ -74,8 +74,8 @@
 .mf-ps-prog p{margin:0;font:400 14px/1.5 var(--ds-font);color:rgb(255 255 255/.78)}
 :lang(my) .mf-ps-prog h2,:lang(my) .mf-ps-prog p{line-height:1.7}
 :lang(my) .mf-ps-prog.is-active h2{font-size:22px}
-.mf-ps-prog .mf-ps-go{align-self:flex-start;background:rgb(255 255 255/.18);color:#fff;border:0;backdrop-filter:blur(8px)}
-.mf-ps-prog .mf-ps-pill{align-self:flex-start}
+.mf-ps-prog .mf-ps-go{align-self:flex-start;background:rgb(255 255 255/.18);color:#fff;border:1px solid rgb(255 255 255/.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.mf-ps-prog .mf-ps-pill{align-self:flex-start;background:#ff7e00;color:#1c1f24;border:0}
 :root[data-theme=dark] .mf-ps-daycard .mf-ps-ico{background:#0d0d0e;color:var(--ps-ink)}
 /* sub screens */
 .mf-ps-bar{display:flex;align-items:center;gap:12px;min-height:56px}
