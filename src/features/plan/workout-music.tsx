@@ -98,19 +98,21 @@ export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean } = {}) {
       {current ? <Music2 size={iconOnly ? 20 : 18}/> : <VolumeX size={iconOnly ? 20 : 18}/>}
       {iconOnly ? <span>{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
     </button>
-    {open && <Modal title={v.musicTitle} close={dismiss}>
-      <label>{v.volume}<input aria-label={v.volume} type="range" min={0} max={1} step={0.05} value={loudness} onChange={e=>{setLoudness(Number(e.target.value));music.volume(Number(e.target.value));}}/></label>
+    {open && <Modal title={v.musicTitle} close={dismiss} align="center">
+      <div className="music-sheet">
+      <label className="music-vol">{v.volume}<input aria-label={v.volume} type="range" min={0} max={1} step={0.05} value={loudness} style={{ ['--pct' as string]: `${Math.round(loudness * 100)}%` }} onChange={e=>{setLoudness(Number(e.target.value));music.volume(Number(e.target.value));}}/></label>
       <ul className="music-list" role="listbox" aria-label={v.musicTitle}>
         <li><div className={`music-row ${draft === 'none' ? 'on' : ''}`} role="option" aria-selected={draft === 'none'}>
-          <span className="music-ico"><VolumeX size={20}/></span>
+          <span className="music-ico" aria-hidden="true"><VolumeX size={18}/></span>
           <button type="button" className="music-name" onClick={() => { music.stopPreview(); setPreview(null); setDraft('none'); }}><strong>{v.noMusic}</strong></button>
-          {draft === 'none' && <Check size={20}/>}</div></li>
+          {draft === 'none' && <Check className="music-check" size={18} aria-hidden="true"/>}</div></li>
         {TRACKS.map(t => <li key={t.id}><div className={`music-row ${draft === t.id ? 'on' : ''}`} role="option" aria-selected={draft === t.id}>
-          <button type="button" className="music-ico" aria-label={`${v.preview} ${t.title}`} onClick={() => previewToggle(t.id)}>{preview === t.id ? <Pause size={20}/> : <Play size={20}/>}</button>
+          <button type="button" className="music-ico" aria-label={`${v.preview} ${t.title}`} onClick={() => previewToggle(t.id)}>{preview === t.id ? <Pause size={18}/> : <Play size={18}/>}</button>
           <button type="button" className="music-name" onClick={() => setDraft(t.id)}><strong>{t.title}</strong><small>{t.mood}</small></button>
-          {draft === t.id && <Check size={20}/>}</div></li>)}
+          {draft === t.id && <Check className="music-check" size={18} aria-hidden="true"/>}</div></li>)}
       </ul>
-      <div className="music-actions"><button type="button" className="button secondary" onClick={dismiss}>{v.cancel}</button><button type="button" className="button primary" onClick={ok}>{v.ok}</button></div>
+      <button type="button" className="button primary music-done" onClick={ok}>{v.musicDone}</button>
+      </div>
     </Modal>}
   </>;
 }

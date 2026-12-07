@@ -39,7 +39,7 @@ html[data-nav-kind=pop]::view-transition-new(page){animation:mt-axis-in-left 300
 
 /* ---- expandable plan days, length picker, selections ---- */
 .ps-day[open]>.ps-list{animation:mt-rise 240ms var(--m-decel) both}
-.wi-length button.on,.music-list button.on{animation:mt-select 260ms var(--m-decel)}
+.wi-length button.on,.music-row.on{animation:mt-select 260ms var(--m-decel)}
 @keyframes mt-select{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:none}}
 .wi-video{animation:mt-fade-through 240ms var(--m-decel) both}
 
@@ -56,7 +56,7 @@ html[data-nav-kind=pop]::view-transition-new(page){animation:mt-axis-in-left 300
   ::view-transition-old(page),::view-transition-new(page){animation:none!important}
   .workout-intro,.ex-intro,.plan-screen,.minimal-player .minimal-caption,.start-bar-go,.toast,.wi-video,
   :is(.wi-exercises>li,.ex-set-list>li,.ps-day,.media-grid>.media-card,.link-list>button,.hv-banners>.hv-banner,.music-list>li,.quick-row>.quick-card,.hv-today>*),
-  .mobile-nav button.active svg,.ps-day[open]>.ps-list,.wi-length button.on,.music-list button.on{animation:none!important}
+  .mobile-nav button.active svg,.ps-day[open]>.ps-list,.wi-length button.on,.music-row.on{animation:none!important}
 }
 
 /* ---- theme switch: new colours reveal as a circle from the toggle ---- */
