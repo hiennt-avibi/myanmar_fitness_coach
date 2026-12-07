@@ -79,6 +79,8 @@ test('clear home / gym split; home has more cardio; gym days use gym equipment',
   expect(placeOf({ equipment: ['machine'] })).toBe('gym'); expect(placeOf({ equipment: ['body weight'] })).toBe('home'); expect(placeOf({ equipment: ['dumbbell', 'bench'] })).toBe('gym');
   expect(splitsAt('personal', 4, 'home').filter(s => s === 'cardio')).toHaveLength(2);
   expect(splitsAt('personal', 4, 'gym').includes('cardio')).toBe(false);
+  expect(splitsAt('push_pull', 3, 'gym')).toEqual(['push', 'pull', 'push']);
+  expect(splitsAt('push_pull', 4, 'home')).toEqual(['push', 'pull', 'push', 'pull']);
   const gym = buildWeek({ program: 'personal', daysPerWeek: 3, library: lib, location: 'gym', step: 4, bmi: 24, week: 1, sessionMinutes: 45 });
   const ids = gym.flatMap(d => d.items.map(i => i.id));
   expect(ids.some(id => placeOf(lib.find(e => e.id === id)!) === 'gym')).toBe(true);

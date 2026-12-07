@@ -26,7 +26,7 @@ Tên miền UAT và production cần chốt với DevOps: `fitness.aibinhdan.vn`
 
 | Đường dẫn | Công việc |
 | --- | --- |
-| `prisma/schema.prisma` | Provider Mongo, ánh xạ `_id`, quan hệ, unique/index và null/missing |
+| `prisma/schema.prisma` | Provider Mongo, ánh xạ `_id`, quan hệ, unique/index và null/missing. `FitnessProfile.waterGoalMl` (`Int?`, ml/ngày) phải đi cùng: `null` hoặc thiếu field = công thức `waterTargetMl` (~35 ml/kg, +500 ml ngày có tập, kẹp 1500–5000). Không đổi `WaterLog`. |
 | `src/shared/lib/prisma.ts` | Kết nối, giới hạn pool/timeouts, đóng kết nối đúng; loại bỏ cấu hình SQLite nếu có |
 | `src/server/auth.ts` | Adapter hiện ghi cứng sqlite; chứng minh adapter Mongo tương thích Better Auth đang khóa phiên bản |
 | `src/server/{billing,gamification,intake,training,adaptation,notifications,admin-users,catalog}.ts` | Rà transaction, quan hệ, retry, owner isolation, thao tác xóa và chống trùng |
