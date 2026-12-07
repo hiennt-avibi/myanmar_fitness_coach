@@ -13,11 +13,10 @@ import { dsUi } from '@/locales/ds-ui';
 import { NumberPicker } from './number-picker';
 import { bodyPlausible } from '@/shared/body-check';
 
-// Onboarding v3 (owner design 2026-12-03): nine steps on a dark photo. Questions that left the onboarding (activity,
-// movement preferences, focus area, waist / glutes) keep their previous answer or a neutral default; focus area is
-// edited later in Personal plan. In "Your details" the Next button walks birth year -> height -> weight, so the user
-// never has to switch the tabs by hand (the tabs only show where they are).
-const STEPS = ['sex', 'age', 'height', 'weight', 'goal', 'level', 'place', 'schedule', 'weekdays', 'health', 'review'] as const;
+// Onboarding (design 2026-12-07): nine steps. Birth year, height and weight share one screen and a three-tab control.
+// Questions that left the onboarding keep their previous answer or a neutral default.
+const STEPS = ['sex', 'body', 'goal', 'level', 'place', 'schedule', 'weekdays', 'health', 'review'] as const;
+type BodyTab = 'year' | 'height' | 'weight';
 type Step = typeof STEPS[number];
 type Goal = 'lose' | 'muscle' | 'strength' | 'fit';
 const EMPTY_HEALTH = { heart: false, chestPain: false, dizziness: false, joint: false, medication: false, pregnancy: false, other: false };
@@ -28,7 +27,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const { data, refresh, go } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const q = tt.quiz, u = useIntakeLanguage();
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
   const p = data.profile; const thisYear = new Date().getUTCFullYear();
-  const [i, setI] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [making, setMaking] = useState(8);
+  const [i, setI] = useState(0), [bodyTab, setBodyTab] = useState<BodyTab>('year'), [busy, setBusy] = useState(false), [error, setError] = useState(''), [making, setMaking] = useState(8);
   useEffect(() => { void import('../plan/ai-plan-overlay'); }, []);
   useEffect(() => {
     if (!busy) return;
@@ -61,8 +60,8 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const age = thisYear - birthYear;
   const bodyOk = bodyPlausible(height, weight);
   const valid = step === 'sex' ? !!sex : step === 'goal' ? !!goal : step === 'level' ? !!level : step === 'place' ? !!place
-    : step === 'schedule' ? !!days && !!minutes : step === 'weekdays' ? weekdays.length === days : step === 'health' ? healthAnswered : step === 'weight' ? bodyOk : step === 'review' ? bodyOk : true;
-  const titles: Record<Step, string> = { sex: ds.onbSex, age: ds.onbAge, height: ds.onbHeight, weight: ds.onbWeight, goal: ds.onbGoal, level: ds.onbLevel, place: ds.onbPlace, schedule: ds.onbSchedule, weekdays: ds.onbDays, health: ds.onbHealth, review: ds.onbReview };
+    : step === 'schedule' ? !!days && !!minutes : step === 'weekdays' ? weekdays.length === days : step === 'health' ? healthAnswered : step === 'body' || step === 'review' ? bodyOk : true;
+  const titles: Record<Step, string> = { sex: ds.onbSex, body: ds.onbBody, goal: ds.onbGoal, level: ds.onbLevel, place: ds.onbPlace, schedule: ds.onbSchedule, weekdays: ds.onbDays, health: ds.onbHealth, review: ds.onbReview };
   const errorMessage = !error ? '' : error === 'GOAL_BMI_TOO_LOW' ? u.lowWeightGoal : error === 'BODY_IMPLAUSIBLE' ? ds.bodyImplausible : error === 'HEALTH_REVIEW_REQUIRED' ? u.reviewRequired : error === 'UNAUTHORIZED' ? u.sessionExpired : error === 'INVALID_ORIGIN' ? u.retryConnection : error === 'INVALID_INPUT' ? u.checkAnswers : u.saveError;
   const goTo = (n: number) => setI(n);
   function next() {
@@ -91,8 +90,9 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const sexImg = { male: '/images/onboarding/male.webp', female: '/images/onboarding/female.webp', unspecified: '/images/onboarding/neutral.webp' };
   const health = Object.entries(screening).filter(([, v]) => v).map(([k]) => u.conditions[k as keyof typeof u.conditions]).join(' · ') || u.none;
   const at = (k: Step) => STEPS.indexOf(k);
-  const overview: [string, string, number][] = [
-    [u.sex, sex ? u.sexes[sex] : '', at('sex')], [ds.birthYear, String(birthYear), at('age')], [`${ds.height} (cm)`, `${height} cm`, at('height')], [`${ds.weight} (kg)`, `${weight} kg`, at('weight')],
+  const edit = (stepIndex: number, tab?: BodyTab) => { if (tab) setBodyTab(tab); goTo(stepIndex); };
+  const overview: [string, string, number, BodyTab?][] = [
+    [u.sex, sex ? u.sexes[sex] : '', at('sex')], [ds.birthYear, String(birthYear), at('body'), 'year'], [`${ds.height} (cm)`, `${height} cm`, at('body'), 'height'], [`${ds.weight} (kg)`, `${weight.toFixed(1)} kg`, at('body'), 'weight'],
     [ds.onbGoal, goal ? q.goals[goal] : '', at('goal')], [ds.onbLevel, level ? q.levels[level] : '', at('level')], [ds.onbPlace, place ? q.places[place] : '', at('place')],
     [ds.daysPerWeek, String(days ?? ''), at('schedule')], [ds.timePerWorkout, minutes ? `${minutes} ${tt.ux.min}` : '', at('schedule')],
     [ds.trainingDays, weekdays.map(d => ds.weekdaysShort[d]).join(' · '), at('weekdays')], [u.health, health, at('health')],
@@ -114,11 +114,15 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
           <img src={sexImg[v]} alt="" aria-hidden="true" draggable={false} onClick={() => setSex(v)}/>
           <button type="button" className={`ob3-gc ${sex === v ? 'on' : ''}`} aria-pressed={sex === v} onClick={() => setSex(v)}>{sex === v && <Check size={16} aria-hidden="true"/>}{u.sexes[v]}</button></div>)}</div>
         <button type="button" className={`ob3-gc ob3-sx-none ${sex === 'unspecified' ? 'on' : ''}`} aria-pressed={sex === 'unspecified'} onClick={() => setSex('unspecified')}>{sex === 'unspecified' && <Check size={16} aria-hidden="true"/>}{u.sexes.unspecified}</button></div>}
-      {/* owner request 2026-12-04: birth year, height and weight are three separate screens */}
-      {step === 'age' && <NumberPicker key="by" label={ds.birthYear} value={birthYear} min={thisYear - 90} max={thisYear - 18} step={1} vertical onChange={setBirthYear}/>}
-      {step === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={120} max={230} step={1} unit="cm" vertical onChange={setHeight}/>}
-      {step === 'weight' && <NumberPicker key="w" label={ds.weight} value={weight} min={30} max={250} step={0.5} unit="kg" onChange={setWeight}/>}
-      {step === 'weight' && !bodyOk && <p className="ob3-note" role="alert">{ds.bodyImplausible}</p>}
+      {step === 'body' && <>
+        <div className="ob3-tabs" role="radiogroup" aria-label={ds.onbBody}>
+          {(['year', 'height', 'weight'] as const).map(tab => <button type="button" role="radio" key={tab} aria-checked={bodyTab === tab} className={bodyTab === tab ? 'on' : ''} onClick={() => setBodyTab(tab)}>{tab === 'year' ? ds.birthYear : tab === 'height' ? ds.height : ds.weight}</button>)}
+        </div>
+        {bodyTab === 'year' && <NumberPicker key="by" label={ds.birthYear} value={birthYear} min={thisYear - 90} max={thisYear - 18} step={1} vertical onChange={setBirthYear}/>}
+        {bodyTab === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={120} max={230} step={1} unit="cm" vertical onChange={setHeight}/>}
+        {bodyTab === 'weight' && <NumberPicker key="w" label={ds.weight} value={weight} min={30} max={250} step={0.1} unit="kg" onChange={setWeight}/>}
+        {!bodyOk && <p className="ob3-note" role="alert">{ds.bodyImplausible}</p>}
+      </>}
       {step === 'goal' && pills(['lose', 'muscle', 'strength', 'fit'] as const, goal, setGoal, v => q.goals[v], 'col')}
       {step === 'level' && pills(['beginner', 'intermediate', 'advanced'] as const, level, setLevel, v => q.levels[v])}
       {/* design v3 (owner photos 2026-12-04): Home / Gym as two photo cards, like the sex step */}
@@ -130,7 +134,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
       {step === 'health' && <><div className="ob-pills">{Object.keys(EMPTY_HEALTH).filter(k => k !== 'pregnancy' || sex !== 'male').map(key => { const on = !!screening[key as keyof typeof screening]; return <button type="button" key={key} className={`ob-pill ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { setScreening(v => ({ ...v, [key]: !on })); setHealthAnswered(true); }}>{u.conditions[key as keyof typeof u.conditions]}</button>; })}
         <button type="button" className={`ob-pill ${healthAnswered && !Object.values(screening).some(Boolean) ? 'on' : ''}`} onClick={() => { setScreening(EMPTY_HEALTH); setHealthAnswered(true); }}>{u.none}</button></div>
         {(screening.heart || screening.chestPain || screening.dizziness || screening.pregnancy) && <p className="ob3-note" role="note">{u.reviewRequired}</p>}</>}
-      {step === 'review' && <div className="ob3-review">{overview.map(([title, value, n]) => <button type="button" key={title} disabled={busy} onClick={() => goTo(n)}><span><strong>{title}</strong><small>{value}</small></span><em>{ds.edit}</em></button>)}</div>}
+      {step === 'review' && <div className="ob3-review">{overview.map(([title, value, n, tab]) => <button type="button" key={title} disabled={busy} onClick={() => edit(n, tab)}><span><strong>{title}</strong><small>{value}</small></span><em>{ds.edit}</em></button>)}</div>}
     </div>
     {!busy && <div className="ob3-foot">{errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
       <button type="button" className="ob3-next" disabled={!valid || busy} onClick={() => last ? void finish() : next()}>{last ? ds.createPlan : ds.next}</button></div>}

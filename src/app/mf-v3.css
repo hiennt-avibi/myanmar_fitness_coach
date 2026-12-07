@@ -451,8 +451,38 @@ div.mf-ht{cursor:default}
 .ob3-next:disabled{background:rgb(255 255 255/.85);color:rgb(28 31 36/.55);cursor:default}
 .ob3 .form-error{margin:0;color:#fca5a5;font:400 13px/1.5 var(--ds-font)}
 @media(prefers-reduced-motion:reduce){.ob3-progress i{transition:none}}
-.ob3 .number-picker.vertical .picker-mark.selected{color:#ff7e00!important;font-weight:500}
-.ob3 .number-picker.vertical .picker-indicator{border-top:2px solid #ff7e00!important;border-bottom:2px solid #ff7e00!important;background:none!important;left:20%!important;right:20%!important}
+.ob3[data-step=body] .ob3-bg{background:linear-gradient(rgb(12 12 14/.58),rgb(12 12 14/.58)),url(/images/onboarding/bg-gym.webp) center/cover no-repeat;filter:blur(22px)}
+.ob3[data-step=body] .ob3-progress{background:rgb(255 255 255/.35)}
+.ob3-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,#fff 10%,transparent)}
+.ob3-tabs button{min-height:44px;border:0;border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.ob3-tabs button.on{background:rgb(255 255 255/.22);color:#fff;box-shadow:none}
+.ob-wheel{display:flex;flex-direction:column;align-items:center;margin:32px 0;touch-action:none;outline-offset:4px}
+.ob-wheel-row{width:170px;padding:6px 0;text-align:center;border:0;background:none;font:500 24px/1.3 var(--ds-font);color:rgb(255 255 255/.75);cursor:pointer}
+.ob-wheel-row.n1{opacity:.65}
+.ob-wheel-row.n2{opacity:.3;color:rgb(255 255 255/.4)}
+.ob-wheel-row.is-on{padding:2px 0;font:700 44px/1.3 var(--ds-head);color:#ff7e00;border-top:2px solid #ff7e00;border-bottom:2px solid #ff7e00;opacity:1}
+.ob-hruler{position:relative;height:520px;margin-top:16px;touch-action:none;cursor:pointer;outline-offset:4px}
+.ob-hvalue{position:absolute;top:28px;left:116px;z-index:2;font:700 36px/1 var(--ds-head);color:#fff;pointer-events:none}
+.ob-hvalue small{font:500 16px/1 var(--ds-font);color:rgb(255 255 255/.7)}
+.ob-hline{position:absolute;top:76px;left:116px;right:0;z-index:2;height:2px;margin-top:-1px;background:#ff7e00;pointer-events:none}
+.ob-hline::before{content:"";position:absolute;left:0;top:-4px;width:10px;height:10px;border-radius:999px;background:#ff7e00}
+.ob-hscale{position:relative;z-index:2;height:520px}
+.ob-htick{position:absolute;right:0;width:14px;height:1px;background:rgb(255 255 255/.5);pointer-events:none}
+.ob-htick.m5{width:24px}
+.ob-htick.m10{width:36px;background:rgb(255 255 255/.7)}
+.ob-hlabel{position:absolute;right:46px;transform:translateY(-50%);font:500 14px/1 var(--ds-font);font-style:normal;color:rgb(255 255 255/.7);pointer-events:none}
+.ob-wruler{position:relative;height:200px;margin-top:32px;touch-action:none;cursor:ew-resize;outline-offset:4px}
+.ob-wvalue{position:absolute;top:0;left:0;right:0;text-align:center;font:700 40px/1 var(--ds-head);color:#fff;pointer-events:none}
+.ob-wvalue small{font:500 16px/1 var(--ds-font);color:rgb(255 255 255/.7)}
+.ob-wscale{position:absolute;left:0;right:0;top:70px;bottom:0;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 22%,#000 78%,transparent 100%)}
+.ob-wband{position:absolute;left:50%;right:0;top:36px;height:50px;background:rgb(255 255 255/.08)}
+.ob-wtick{position:absolute;top:86px;transform:translate(-50%,-100%);width:1.5px;height:24px;background:rgb(255 255 255/.5)}
+.ob-wtick.m5{height:34px}
+.ob-wtick.m10{height:46px;background:rgb(255 255 255/.7)}
+.ob-wlabel{position:absolute;top:96px;transform:translateX(-50%);font:500 15px/1 var(--ds-font);font-style:normal;color:rgb(255 255 255/.7)}
+.ob-wneedle{position:absolute;left:50%;top:48px;height:108px;width:2px;margin-left:-1px;background:#ff7e00;pointer-events:none}
+.ob-wneedle::before{content:"";position:absolute;top:-6px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:999px;background:#ff7e00}
+.ob-wheel:focus-visible,.ob-hruler:focus-visible,.ob-wruler:focus-visible{outline:2px solid #ff7e00}
 /* Today: XP / level + today's mission (owner request 2026-12-03), glass cards like the health row */
 .mf-hgame{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .mf-hxp,.mf-hmission{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;border:0;border-radius:16px;text-align:left;cursor:pointer;font:inherit;color:#fff;
