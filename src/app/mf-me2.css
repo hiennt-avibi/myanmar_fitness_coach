@@ -94,10 +94,12 @@
 .me2-prefs{display:flex;flex-direction:column;gap:12px;padding:14px}
 .me2-pref{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .me2-pref>span{flex:none;font:500 15px/1.4 var(--ds-font);color:var(--me2-ink)}
-.me2-pref .me2-seg{flex:none;gap:0;padding:4px;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .05), inset 0 1px 2px rgb(0 0 0 / .04)}
+.me2-pref .me2-seg{flex:none;gap:0;padding:4px;border-radius:999px;background:rgb(255 255 255/.08);box-shadow:none}
+:root:not([data-theme=dark]) .me2-pref .me2-seg{background:#e7e8ec}
 .me2-pref .me2-seg button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;min-width:44px;padding:0 12px;font-size:14px;font-weight:400}
 .me2-seg.is-icons button{width:44px;min-width:44px;padding:0}
-.me2-pref .me2-seg button.on{font-weight:500;box-shadow:0 0 0 1px rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .06), 0 2px 6px -2px rgb(0 0 0 / .08)}
+.me2-pref .me2-seg button.on{background:rgb(255 255 255/.16);font-weight:500;box-shadow:none}
+:root:not([data-theme=dark]) .me2-pref .me2-seg button.on{background:#fff;box-shadow:0 1px 2px rgb(28 31 36/.12)}
 .me2-flag{display:inline-flex;width:20px;height:20px;border-radius:999px;overflow:hidden;flex:0 0 auto}
 .me2-flag svg{width:100%;height:100%}
 .me2-seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--me2-seg)}
