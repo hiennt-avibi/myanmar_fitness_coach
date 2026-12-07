@@ -68,9 +68,9 @@ fs.mkdirSync(output,{recursive:true});
     console.log('PASS: upload, draft, publish and byte ranges');
     const login=await context.request.post(origin+'/api/auth/sign-in/email',{headers:{origin},data:{email:'ui-review@example.test',password:'LocalUi-Review-2026'}});assert.equal(login.status(),200);
     let library=await (await context.request.get(origin+'/api/training/exercises')).json();assert.ok(library.some(e=>e.id===clip.exerciseId&&e.videoUrl===media.url));
-    await page.goto(origin);await page.locator('.mobile-nav button').nth(1).waitFor();
+    await page.goto(origin);await page.locator('.mobile-nav button').nth(2).waitFor();
     await page.request.post(origin+'/api/training/plan/ai-job/seen',{data:{}});await page.reload();
-    await page.locator('.mobile-nav button').nth(1).click();await page.locator('.ds-workouts').waitFor();
+    await page.locator('.mobile-nav button').nth(2).click();await page.locator('.ds-workouts').waitFor();
     assert.equal(await page.locator('.ds-library-disclosure').getAttribute('open'),null);assert.equal(await page.locator('.ds-advanced-disclosure').getAttribute('open'),null);
     const fonts=await page.evaluate(async()=>{
       await document.fonts.load('400 16px "Noto Sans Myanmar"','မြန်မာ');

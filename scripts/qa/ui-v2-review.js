@@ -27,10 +27,10 @@ fs.mkdirSync(output, {recursive:true});
       await page.evaluate(theme=>{localStorage.setItem('mingalar-theme',theme);document.documentElement.dataset.theme=theme},theme);
       if(await page.locator('html').getAttribute('lang')!==locale)await page.locator('.topbar .language-switch').click();
       const nav=()=>page.locator(width>=1000?'.sidebar nav button':'.mobile-nav button');
-      for(const [index,screen] of ['today','workouts','progress','me'].entries()){
+      for(const [index,screen] of ['today','personal','workouts','progress','me'].entries()){
         console.log(JSON.stringify({checking:screen,locale,theme,width}));
         await nav().nth(index).click();
-        await page.locator(['.ds-today','.ds-workouts','.ds-journey','.ds-me'][index]).waitFor();
+        await page.locator(['.ds-today','.mf-ps','.ds-workouts','.ds-journey','.ds-me'][index]).waitFor();
         await page.waitForTimeout(250);
         const check=await page.evaluate(()=>({width:innerWidth,documentWidth:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme,locale:document.documentElement.lang,fonts:document.fonts.check('16px "Noto Sans Myanmar"')}));
         if(check.documentWidth>width){
@@ -45,7 +45,7 @@ fs.mkdirSync(output, {recursive:true});
       console.log(JSON.stringify({locale,theme,width,screens:'PASS'}));
     }
     await page.setViewportSize({width:390,height:844});
-    await page.locator('.mobile-nav button').nth(1).click();
+    await page.locator('.mobile-nav button').nth(2).click();
     await page.locator('.ds-search input').fill('no-matching-exercise-123');
     await page.locator('.ds-empty button').click();
     assert.equal(await page.locator('.ds-search input').inputValue(),'');
@@ -64,7 +64,7 @@ fs.mkdirSync(output, {recursive:true});
     await page.locator('.workout-intro>.icon-button').click();
     // API failures must show a retry action, not an apparently empty catalog.
     await page.route('**/api/training/exercises',route=>route.fulfill({status:503,contentType:'application/json',body:'{"error":"TEMPORARY"}'}));
-    await page.reload();await page.locator('.mobile-nav button').nth(1).click();
+    await page.reload();await page.locator('.mobile-nav button').nth(2).click();
     await page.locator('.ds-empty[role="alert"]').waitFor();
     await page.unroute('**/api/training/exercises');await page.locator('.ds-empty[role="alert"] button').click();
     await page.locator('.media-card').first().waitFor();

@@ -10,7 +10,7 @@ async page => {
  const checks=[];
  for(const width of [320,390,1440]){await page.setViewportSize({width,height:900});const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(overflow>0)throw new Error('Player overflow');checks.push({width,overflow});await page.screenshot({path:`D:/workout_fitness/evidence/player-no-credits-${width}.png`,fullPage:false})}
  await page.locator('.player-bar .icon-button').first().click();await page.locator('.quit-reasons button').nth(1).click();await page.locator('.adaptive-card').waitFor();
- await page.locator('.topbar .avatar').click();await page.getByRole('button',{name:'Credits & licences',exact:true}).click();await page.locator('.credits-page').waitFor();
+ await page.getByRole('button',{name:'Me',exact:true}).click();await page.locator('.mf-me-credits').click();await page.locator('.credits-page').waitFor();
  if(!await page.locator('.credits-page').innerText().then(t=>t.includes('CDC')||t.includes('Centers for Disease')))throw new Error('Attribution missing from dedicated page');
  return{result:errors.length?'FAIL':'PASS',playerCreditsRemoved:true,dedicatedCreditsRetained:true,pageErrors:errors,checks};
 }

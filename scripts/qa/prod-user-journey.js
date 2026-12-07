@@ -125,7 +125,7 @@ const { chromium } = require(pwDir);
       return `${sets} sets in ${Math.round((Date.now() - t0) / 1000)} s; mirrored sets ${mirrored}; order ${[...new Set(seen)].join(' > ')}`;
     });
     await check('J07', 'exercise library + a new clip detail + quick 15 min start (then quit with a reason)', async () => {
-      await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav').waitFor(); await nav(1);
+      await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav').waitFor(); await nav(2);
       for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 1200); await page.waitForTimeout(250); }
       const n = await page.evaluate(() => new Set([...document.querySelectorAll('[data-exercise]')].map(e => e.dataset.exercise)).size);
       const broken = await page.evaluate(() => [...document.querySelectorAll('[data-exercise] img')].filter(i => i.complete && !i.naturalWidth).length);
@@ -134,7 +134,7 @@ const { chromium } = require(pwDir);
       await tap(gymUser ? page.locator('[data-exercise]') : page.locator('[data-exercise="vid-step-jacks"]')); await page.waitForTimeout(2500);
       const v = await page.evaluate(() => { const v = document.querySelector('video'); return v && { ok: v.readyState >= 2 && !v.paused, src: v.currentSrc.split('/').pop() }; }); await shot('J07-detail');
       must(n >= (gymUser ? 20 : 36) && !broken && v?.ok, `cards ${n}, broken ${broken}, video ${JSON.stringify(v)}`);
-      await page.goBack().catch(() => {}); await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav').waitFor(); await nav(1);
+      await page.goBack().catch(() => {}); await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav').waitFor(); await nav(2);
       await tap(page.locator('.quick-row button, .quick-row [role=button]').first()); await page.waitForTimeout(2000); await shot('J07-quick-intro', true);
       await tap(page.locator('.wi-footer button, .workout-intro .start-bar-go').first()); await page.locator('.minimal-player').waitFor({ timeout: 20000 }); await page.waitForTimeout(3000);
       await tap(page.locator('.player-bar .icon-button').first()); await page.waitForTimeout(1000); await shot('J07-quit-sheet');
@@ -144,14 +144,14 @@ const { chromium } = require(pwDir);
       return `${n} cards; detail ${v.src}`;
     });
     await check('J08', 'Me: every sub page opens without errors or overflow', async () => {
-      await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav').waitFor(); await nav(2); await shot('J08-me', true);
+      await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav').waitFor(); await nav(4); await shot('J08-me', true);
       const names = await page.evaluate(() => [...document.querySelectorAll('main button')].map(b => b.querySelector('strong')?.textContent?.trim()).filter(Boolean));
       const out = [];
       for (const [i, name] of names.entries()) {
         await tap(page.locator('main button').filter({ has: page.locator('strong', { hasText: name }) })); await page.waitForTimeout(2000);
         const len = (await page.locator('main').innerText()).trim().length, ov = await overflow(); await shot(`J08-me-${i}`, true);
         out.push(`${name.slice(0, 18)}:${len > 60 ? 'ok' : 'EMPTY'}${ov > 0 ? ' OVERFLOW' : ''}`);
-        await nav(2);
+        await nav(4);
       }
       must(!out.some(x => /EMPTY|OVERFLOW/.test(x)), out.join(', ')); return out.join(', ');
     });
@@ -159,7 +159,7 @@ const { chromium } = require(pwDir);
       await tap(page.locator('.topbar button').filter({ hasText: /English|မြန်မာ/ })); await page.waitForTimeout(1500);
       await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(800);
       const pages = [];
-      for (const [i, n] of [[0, 'today'], [1, 'exercises'], [2, 'me']]) { await nav(i); pages.push(`${n}:${await overflow()}`); await shot('J09-1440-' + n); }
+      for (const [i, n] of [[0, 'today'], [2, 'exercises'], [4, 'me']]) { await nav(i); pages.push(`${n}:${await overflow()}`); await shot('J09-1440-' + n); }
       await page.setViewportSize(IPHONE16.viewport);
       await tap(page.locator('.topbar-actions button[aria-label*="ppearance"], .topbar-actions button[aria-label*="အသွင်"]').first()).catch(() => {}); await page.waitForTimeout(800); await shot('J09-theme');
       await page.evaluate(async () => fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })); await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.waitForTimeout(1500);

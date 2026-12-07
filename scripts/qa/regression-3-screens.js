@@ -21,7 +21,7 @@ async page => {
     must(after >= before + 250, `water ${before} -> ${after}`); return `water ${before} -> ${after} ml; plan card ready after ${planMs} ms`;
   });
   await check('S02', 'Exercises: library lists the new clips with loaded posters', async () => {
-    await tab(1); await page.waitForTimeout(1500);
+    await tab(2); await page.waitForTimeout(1500);
     for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 1500); await page.waitForTimeout(300); }
     const ids = await page.evaluate(() => [...document.querySelectorAll('[data-exercise]')].map(e => e.getAttribute('data-exercise')));
     const missing = NEW.filter(id => !ids.includes(id)); must(!missing.length, 'missing ' + missing.join(','));
@@ -50,7 +50,7 @@ async page => {
     return 'abandoned ' + boot.activeSession.id;
   });
   await check('S06', 'Me tab, goals/progress links, inbox opens', async () => {
-    await tab(2); const text = await page.locator('main').textContent(); must(text.length > 50, 'empty me');
+    await tab(4); const text = await page.locator('main').textContent(); must(text.length > 50, 'empty me');
     await page.screenshot({ path: OUT + 'S06-me.png', fullPage: true });
     await page.locator('.topbar-actions .icon-button').first().click(); await page.waitForTimeout(1500);
     await page.screenshot({ path: OUT + 'S06-inbox.png' }); must(await page.locator('main').textContent().then(t => t.length > 10), 'empty inbox view');
@@ -61,7 +61,7 @@ async page => {
     await page.evaluate(([l, t]) => { localStorage.setItem('mingalar-locale', l); localStorage.setItem('mingalar-theme', t); }, [locale, theme]);
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: width > 800 ? 900 : 844 }); await page.goto(origin + '/'); await page.waitForTimeout(1800);
-      for (const [n, name] of [[0, 'home'], [1, 'exercises'], [2, 'me']]) {
+      for (const [n, name] of [[0, 'home'], [2, 'exercises'], [4, 'me']]) {
         if (width > 800) await page.locator('.sidebar nav button').nth(n).click(); else await page.locator('.mobile-nav button').nth(n).click();
         await page.waitForTimeout(1200); cases++;
         const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, dark: document.documentElement.dataset.theme ?? '', lang: document.documentElement.lang, font: document.fonts.check('16px "Noto Sans Myanmar"', 'မင်္ဂလာ') }));

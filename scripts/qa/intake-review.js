@@ -39,7 +39,7 @@ async page => {
   await next();await page.locator('.home-v2').waitFor({timeout:30000});
   const boot=await page.request.get(origin+'/api/fitness/bootstrap').then(r=>r.json());
   if(boot.profile.intakeVersion!==1||boot.profile.heightCm!==170||boot.measurements[0].weightKg!==70||new Date().getUTCFullYear()-boot.profile.birthYear!==age)throw new Error('Intake did not persist');
-  await page.locator('.mobile-nav button').nth(1).click();await page.locator('.media-grid .media-card').first().waitFor();
+  await page.locator('.mobile-nav button').nth(2).click();await page.locator('.media-grid .media-card').first().waitFor();
   const home=await page.locator('.media-grid .media-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-exercise')));
   if(home.length!==19||home.includes('core-165'))throw new Error('Wrong Home collection');
   await page.screenshot({path:'D:/workout_fitness/evidence/intake-release/home-collection.png',fullPage:true});

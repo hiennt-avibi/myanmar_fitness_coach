@@ -21,7 +21,7 @@ async page => {
     const s = await api('/api/training/free', { name: 'Arms', location: 'gym', exercises: [{ exerciseId: 'gym-triceps-kickback', sets: 1, reps: 6, restSeconds: 30, targetKg: 5, timed: false }, { exerciseId: 'gym-cable-biceps-curl', sets: 1, reps: 6, restSeconds: 30, targetKg: 10, timed: false }] });
     must(s.status === 200, 'free ' + s.status + JSON.stringify(s.body));
     await page.reload(); await page.locator('.mobile-nav').waitFor({ timeout: 20000 });
-    await page.locator('.mobile-nav button').nth(1).click(); await page.waitForTimeout(1200);
+    await page.locator('.mobile-nav button').nth(2).click(); await page.waitForTimeout(1200);
     await page.locator('[data-exercise]').first().click(); await page.waitForTimeout(1500); await page.locator('.start-bar-go').click();
     await page.locator('.minimal-player').waitFor({ timeout: 20000 });
     const st = () => page.evaluate(() => ({ phase: (document.querySelector('.minimal-player')?.className.match(/phase-(\w+)/) ?? [])[1], label: document.querySelector('.player-state')?.textContent ?? '', mirrored: !!document.querySelector('.player-media video[data-side="2"]') && document.querySelector('.player-media video').currentSrc.includes('/mirror/') }));

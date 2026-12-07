@@ -17,6 +17,6 @@ async(page)=>{
  const card=page.locator('.ds-stat.streak');await card.click({trial:true});const b=await card.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.waitForTimeout(300);
  if(!await card.locator('.icon-core').evaluate(e=>getComputedStyle(e).transform!=='none'))throw Error('Flame core missing press');await page.mouse.move(1,1);await page.mouse.up();
  await page.emulateMedia({reducedMotion:'reduce'});await card.evaluate(e=>e.setAttribute('data-ui-pressed',''));if(!await card.locator('.icon-core').evaluate(e=>getComputedStyle(e).transform==='none'))throw Error('Reduced motion');await card.evaluate(e=>e.removeAttribute('data-ui-pressed'));await page.emulateMedia({reducedMotion:'no-preference'});
- for(const n of [1,2,3,0]){await page.locator('.mobile-nav button').nth(n).click();await page.waitForTimeout(700);if(!await page.locator('.mobile-nav button').nth(n).evaluate(e=>e.classList.contains('active')))throw Error('Navigation');}
+ for(const n of [1,2,3,4,0]){await page.locator('.mobile-nav button').nth(n).click();await page.waitForTimeout(700);if(!await page.locator('.mobile-nav button').nth(n).evaluate(e=>e.classList.contains('active')))throw Error('Navigation');}
  if(errors.length)throw Error(JSON.stringify(errors));await page.evaluate(r=>window.__iconReview=r,{results,press:'PASS',reducedMotion:'PASS',navigation:'PASS',pageErrors:errors});
 }

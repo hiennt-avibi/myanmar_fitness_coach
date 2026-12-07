@@ -26,16 +26,16 @@ const { chromium } = require(pwDir); const ORIGIN = process.env.ORIGIN || 'https
       await page.screenshot({ path: `${OUT}${tag}-1-today.png` }); log({ tag, screen: 'today', ...(await check()) });
       await page.evaluate(() => scrollTo(0, document.querySelector('.ds-stats')?.getBoundingClientRect().top + scrollY - 80)); await page.waitForTimeout(600);
       await page.screenshot({ path: `${OUT}${tag}-1b-today-stats.png` });
-      await tap(page.locator(nav).nth(1)); await page.waitForTimeout(1800);
+      await tap(page.locator(nav).nth(2)); await page.waitForTimeout(1800);
       await page.screenshot({ path: `${OUT}${tag}-2-workouts.png` }); log({ tag, screen: 'workouts', ...(await check()) });
       if (w === 393 && theme === 'light') {
         await tap(page.locator('.ds-cat')); await page.locator('.wi-exercises li').first().waitFor().catch(() => {}); await page.waitForTimeout(1200);
         await page.screenshot({ path: `${OUT}${tag}-3-intro.png` }); log({ tag, screen: 'intro', ...(await check()) });
         await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded' }); await page.locator(nav).first().waitFor(); await page.waitForTimeout(800);
       }
-      await tap(page.locator(nav).nth(2)); await page.waitForTimeout(1800);
+      await tap(page.locator(nav).nth(3)); await page.waitForTimeout(1800);
       await page.screenshot({ path: `${OUT}${tag}-4-progress.png` }); log({ tag, screen: 'progress', ...(await check()) });
-      await tap(page.locator(nav).nth(3)); await page.waitForTimeout(1500);
+      await tap(page.locator(nav).nth(4)); await page.waitForTimeout(1500);
       await page.screenshot({ path: `${OUT}${tag}-5-me.png` }); log({ tag, screen: 'me', ...(await check()) });
     } }
   await page.evaluate(() => { localStorage.setItem('mingalar-locale', 'en'); localStorage.setItem('mingalar-theme', 'light'); });

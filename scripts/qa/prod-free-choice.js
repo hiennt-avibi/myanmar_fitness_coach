@@ -13,7 +13,7 @@ const { chromium } = require(pwDir); const ORIGIN = process.env.ORIGIN || 'https
   page.on('response', async r => { if (r.url().includes('/api/training/quick-plan')) { if (r.status() >= 400) api.push(r.status()); else { try { const j = await r.json(); last = j.data ?? j; } catch { /* ignore */ } } } else if (r.status() >= 500) api.push(r.status() + ' ' + r.url()); });
   const R = []; const log = o => { R.push(o); console.log(JSON.stringify(o)); };
   const tapEl = async loc => { await loc.first().waitFor({ timeout: 20000 }); await loc.first().evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(400); const b = await loc.first().boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
-  const waitPlan = async () => { last = null; for (let i = 0; i < 60 && !last; i++) await page.waitForTimeout(250); await page.locator('.wi-exercises li').first().waitFor({ timeout: 25000 }); await page.waitForTimeout(600); return last; };
+  const waitPlan = async () => { last = null; for (let i = 0; i < 60 && !last; i++) await page.waitForTimeout(250); await page.locator('.mf-qw-list li').first().waitFor({ timeout: 25000 }); await page.waitForTimeout(600); return last; };
   const sum = d => d ? { picker: d.picker, overlap: d.planOverlap, min: Math.round((d.seconds ?? 0) / 60), moves: d.items.map(i => `${i.id.replace(/^(gym|vid|curated|home)-/, '')} ${i.sets}x${i.target}`) } : null;
   await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
   log({ step: 'sign-in', status: await page.evaluate(async ([e, p]) => (await fetch('/api/auth/sign-in/email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: e, password: p }) })).status, [email, password]) });
@@ -23,19 +23,18 @@ const { chromium } = require(pwDir); const ORIGIN = process.env.ORIGIN || 'https
   for (const place of ['gym', 'home']) for (const title of cases[place]) {
     await setup(place, 'en', 'light');
     const first = sum(await open(title));
-    await tapEl(page.locator('.wi-shuffle button')); const shuffled = sum(await waitPlan());
+    await tapEl(page.locator('.mf-qw-shuffle button')); const shuffled = sum(await waitPlan());
     const changed = first && shuffled ? shuffled.moves.filter(m => !first.moves.some(x => x.split(' ')[0] === m.split(' ')[0])).length : 0;
-    await tapEl(page.locator('.wi-intensity button').nth(0)); const light = sum(await waitPlan());
-    await tapEl(page.locator('.wi-intensity button').nth(2)); const hard = sum(await waitPlan());
-    const aiNote = await page.locator('.wi-shuffle small').count();
+    const intensityControls = await page.locator('.wi-intensity button').count();
+    const aiNote = await page.locator('.mf-qw-shuffle small').count();
     if (title === cases[place][0]) await page.screenshot({ path: `${OUT}${place}-${title.replace(/\W+/g, '')}-intro.png`, fullPage: true });
-    log({ place, title, first, shuffled, changedAfterShuffle: changed, light: light && { min: light.min, sets: light.moves.map(m => m.split(' ')[1]) }, hard: hard && { min: hard.min, sets: hard.moves.map(m => m.split(' ')[1]) }, aiNoteShown: aiNote > 0 });
+    log({ place, title, first, shuffled, changedAfterShuffle: changed, intensityControls, aiNoteShown: aiNote > 0 });
   }
   // looks of the intro with the new controls
   for (const [w, h] of [[393, 852], [1440, 900]]) { await page.setViewportSize({ width: w, height: h });
     for (const locale of ['my-MM', 'en']) for (const theme of ['light', 'dark']) {
       await setup('gym', locale, theme); await open('').catch(() => {});
-      const over = await page.evaluate(() => ({ x: document.documentElement.scrollWidth > innerWidth, clipped: [...document.querySelectorAll('.wi-intensity strong,.wi-shuffle button')].filter(s => s.scrollWidth > s.clientWidth + 1).length }));
+      const over = await page.evaluate(() => ({ x: document.documentElement.scrollWidth > innerWidth, clipped: [...document.querySelectorAll('.mf-qw-chips span,.mf-qw-shuffle button')].filter(s => s.scrollWidth > s.clientWidth + 1).length }));
       await page.screenshot({ path: `${OUT}look-${w}-${locale}-${theme}.png` }); log({ look: `${w} ${locale} ${theme}`, ...over });
     } }
   await page.evaluate(() => { localStorage.setItem('mingalar-locale', 'en'); localStorage.setItem('mingalar-theme', 'light'); });

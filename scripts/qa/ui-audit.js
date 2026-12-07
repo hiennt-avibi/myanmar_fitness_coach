@@ -26,9 +26,9 @@ const { chromium } = require(pwDir); const ORIGIN = process.env.ORIGIN || 'https
     await page.goto(ORIGIN + '/', { waitUntil: 'domcontentloaded', timeout: 60000 }); await page.locator('.mobile-nav button').first().waitFor();
     const L = locale === 'en' ? 'en' : 'my';
     await shot(`${L}-1-home`);
-    await tab(1); await shot(`${L}-2-discover`);
-    if ((await page.locator('.mobile-nav button').count()) > 3) { await tab(2); await shot(`${L}-3-progress`); await tab(3); } else await tab(2);
-    await shot(`${L}-3-me`);
+    await tab(2); await shot(`${L}-2-discover`);
+    await tab(3); await shot(`${L}-3-progress`);
+    await tab(4); await shot(`${L}-4-me`);
     await tab(0); await page.waitForTimeout(1000);
     const banner = page.locator('.ds-cat, .hv-banner').first(); if (await banner.count()) { await banner.evaluate(e => e.scrollIntoView({ block: 'center' })); const bb = await banner.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.locator('.wi-exercises li').first().waitFor().catch(() => {}); await shot(`${L}-4-workout-intro`); }
   }
