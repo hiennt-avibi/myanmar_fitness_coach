@@ -1,6 +1,7 @@
 'use client';
 import { bodyPlausible } from '@/shared/body-check';
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Pencil } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { openPlanEdit } from '../plan/plan-screen';
@@ -32,9 +33,10 @@ export function ProfileBody() {
     screening: { ...NO_RISK, ...(p?.screening ?? {}) } as Record<Risk, boolean>,
     cleared: !!p?.healthClearance, notes: p?.limitations ?? '',
   }));
-  const [busy, setBusy] = useState(false); const [redo, setRedo] = useState(false); const [focus, setFocus] = useState<FocusArea[] | null>(null);
+  const [busy, setBusy] = useState(false); const [redo, setRedo] = useState(false); const [focus, setFocus] = useState<FocusArea[] | null>(null); const [mounted, setMounted] = useState(false);
   const [edit, setEdit] = useState<'height' | 'birthYear' | 'weight' | 'target' | null>(null);
   const [draft, setDraft] = useState(''); const [draftError, setDraftError] = useState('');
+  useEffect(() => { setMounted(true); }, []);
   useEffect(() => { void trainingApi<{ bodyPreferences: unknown }>('prefs').then(r => setFocus(readBodyPreferences(r.bodyPreferences).focusAreas)).catch(() => setFocus([])); }, []);
 
   const male = p?.sex === 'male';
@@ -89,32 +91,33 @@ export function ProfileBody() {
     if (key === 'birthYear') return num(value, 1940, Math.min(2012, year - 13), true);
     return kgBad(value);
   }
-  const chart = data.measurements.slice(0, 7).reverse();
+  const chart = data.measurements.slice(0, 30);
   const labels: Record<'height' | 'birthYear' | 'weight' | 'target', string> = {
     height: m.height, birthYear: m.birthYear, weight: m.weight.replace('{u}', unit), target: m.target.replace('{u}', unit),
   };
+  const bare = (label: string) => label.replace(/\s*\([^)]*\)/g, '').trim();
+  const focusText = (focus ?? []).length ? (focus ?? []).map(a => tt.quiz.details.focus[a]).join(', ') : m.notSet;
 
   return <section className="me2 me2-body">
     <MeHeader title={m.profileBody} back={() => go('me')} backLabel={m.back}/>
-    <p className="me2-intro">{m.bodyIntro}</p>
     <article className="me2-card me2-goal">
       <span className="me2-goal-copy"><small>{m.goalCard}</small><strong>{tt.quiz.goals[goalKey]}</strong></span>
       <span className="me2-min" aria-hidden="true"><b>{p?.sessionMinutes ?? 20}</b><small>min</small></span>
-      <p className="me2-meta"><span className="me2-level">{m.level}</span> <b>{p ? t[p.experience] : m.notSet}</b></p>
-      <p className="me2-meta">{m.focusArea} · {(focus ?? []).length ? (focus ?? []).map(a => tt.quiz.details.focus[a]).join(', ') : m.notSet}</p>
-      <button type="button" className="me2-link" onClick={() => openPlanEdit(go)}>{m.editPlan}</button>
+      <p className="me2-meta me2-level-row"><span>{m.level}</span> <b className="me2-level">{p?.experience ? t[p.experience] : m.notSet}</b></p>
+      <p className="me2-meta me2-focus"><span>{m.focusArea}<b>{focusText}</b></span>
+        <button type="button" className="me2-pill me2-editplan" onClick={() => openPlanEdit(go)}><Pencil size={14} aria-hidden="true"/>{m.editPlan}</button></p>
     </article>
     <article className="me2-card me2-weight">
       <div className="me2-weight-top">
-        <p><small>{m.currentWeight}</small><strong>{form.weight || '—'}</strong><span>{unit}</span>
-          <button type="button" className="icon-button" aria-label={m.weight.replace('{u}', unit)} onClick={() => openEdit('weight')}><Pencil size={16}/></button></p>
-        <p><small>{m.target.replace('{u}', '')}</small><b>{form.target || '—'}</b>
-          <button type="button" className="icon-button" aria-label={m.target.replace('{u}', unit)} onClick={() => openEdit('target')}><Pencil size={16}/></button></p>
+        <p><small>{m.currentWeight}</small><span className="me2-figure"><strong>{form.weight || '—'}{form.weight ? <span>{unit}</span> : null}</strong>
+          <button type="button" className="me2-pen" aria-label={m.weight.replace('{u}', unit)} onClick={() => openEdit('weight')}><Pencil size={16}/></button></span></p>
+        <p className="me2-target"><small>{bare(m.target)}</small><span className="me2-figure"><strong>{form.target || '—'}{form.target ? <span>{unit}</span> : null}</strong>
+          <button type="button" className="me2-pen" aria-label={m.target.replace('{u}', unit)} onClick={() => openEdit('target')}><Pencil size={16}/></button></span></p>
       </div>
-      {chart.length ? <WeightChart points={chart} target={toKg(form.target)}/> : <p className="me2-note">{m.addChart}</p>}
+      {chart.length ? <WeightChart points={chart} targetKg={toKg(form.target)} unit={unit} timeZone={p?.timezone || 'Asia/Yangon'} locale={locale} targetLabel={n => m.chartTarget.replace('{n}', n)}/> : <p className="me2-note">{m.addChart}</p>}
       <div className="me2-facts">
-        <button type="button" onClick={() => openEdit('height')}><small>{m.height}</small><b>{form.height || '—'}</b></button>
-        <button type="button" onClick={() => openEdit('birthYear')}><small>{m.birthYear}</small><b>{form.birthYear || '—'}</b></button>
+        <button type="button" onClick={() => openEdit('height')}><small>{bare(m.height)}</small><b>{form.height ? `${form.height} cm` : '—'}<Pencil size={14} aria-hidden="true"/></b></button>
+        <button type="button" onClick={() => openEdit('birthYear')}><small>{m.birthYear}</small><b>{form.birthYear || '—'}<Pencil size={14} aria-hidden="true"/></b></button>
         <p><small>{m.bmi}</small><b>{bmi || '—'}</b></p>
       </div>
       {(!form.height || !form.weight) && <p className="me2-note">{m.bmiNote}</p>}
@@ -140,20 +143,66 @@ export function ProfileBody() {
       <textarea rows={4} maxLength={1000} placeholder={m.notesPh} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}/></label>
     <button type="button" className="me2-link" onClick={() => setRedo(true)}>{m.redo}</button>
     <details className="me2-more"><summary>{m.bodyGoals}</summary><BodyPreferencesEditor/></details>
-    <div className="me2-savebar"><button type="button" className="me2-cta" disabled={busy} onClick={() => void save()}>{busy ? m.saving : m.save}</button></div>
+    {mounted && createPortal(<div className="me2-savebar"><button type="button" className="me2-cta" disabled={busy} onClick={() => void save()}>{busy ? m.saving : m.save}</button></div>, document.body)}
   </section>;
 }
 const roundKg = (v: number | null) => v === null ? null : Math.round(v * 100) / 100;
-function WeightChart({ points, target }: { points: { weightKg: number }[]; target: number | null }) {
-  const vals = points.map(p => p.weightKg);
-  const lo = Math.min(...vals, target ?? Infinity), hi = Math.max(...vals, target ?? -Infinity), span = hi - lo || 1;
-  const w = 280, h = 72;
-  const xy = vals.map((v, i) => `${vals.length === 1 ? w / 2 : (i / (vals.length - 1)) * w},${(h - ((v - lo) / span) * (h - 8) - 4).toFixed(1)}`);
-  const last = xy[xy.length - 1].split(',');
-  const ty = target == null ? null : h - ((target - lo) / span) * (h - 8) - 4;
-  return <svg className="me2-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-hidden="true">
-    {ty != null && <line x1="0" x2={w} y1={ty} y2={ty} className="me2-chart-goal"/>}
-    <polyline points={xy.join(' ')} className="me2-chart-line"/>
-    <circle cx={last[0]} cy={last[1]} r="4" className="me2-chart-dot"/>
+const LB_PER_KG = 1 / 0.45359237;
+function dayKey(iso: string, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find(part => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+function shiftDay(key: string, days: number) {
+  const [year, month, day] = key.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return date.toISOString().slice(0, 10);
+}
+function WeightChart({ points, targetKg, unit, timeZone, locale, targetLabel }: {
+  points: { weightKg: number; recordedAt: string }[]; targetKg: number | null; unit: string; timeZone: string; locale: string;
+  targetLabel: (value: string) => string;
+}) {
+  const show = (kg: number) => Math.round((unit === 'lb' ? kg * LB_PER_KG : kg) * 10) / 10;
+  const latestKey = dayKey(points[0].recordedAt, timeZone);
+  const todayKey = dayKey(new Date().toISOString(), timeZone);
+  const age = Math.round((Date.parse(todayKey) - Date.parse(latestKey)) / 86400000);
+  const endKey = latestKey > todayKey || age > 6 ? latestKey : todayKey;
+  const days = Array.from({ length: 7 }, (_, index) => shiftDay(endKey, index - 6));
+  const byDay = new Map<string, number>();
+  for (const point of points) {
+    const key = dayKey(point.recordedAt, timeZone);
+    if (days.includes(key) && !byDay.has(key)) byDay.set(key, show(point.weightKg));
+  }
+  const plotted = days.flatMap((key, index) => byDay.has(key) ? [{ index, value: byDay.get(key)! }] : []);
+  const shown = plotted.map(point => point.value);
+  const scaleValues = [...shown, ...(targetKg == null ? [] : [show(targetKg)])];
+  const low = Math.min(...scaleValues), high = Math.max(...scaleValues);
+  const pad = Math.max((high - low) * 0.35, 0.8);
+  const top = high + pad, bottom = low - pad, span = top - bottom || 1;
+  const w = 320, h = 168, left = 36, right = 8, plotTop = 22, plotBottom = 146;
+  const x = (index: number) => left + (index / 6) * (w - left - right);
+  const y = (value: number) => plotTop + (1 - (value - bottom) / span) * (plotBottom - plotTop);
+  const ticks = [0, 1, 2, 3, 4].map(step => top - (span * step) / 4);
+  const month = new Intl.DateTimeFormat(locale, { timeZone, month: 'long' }).format(new Date(`${endKey}T12:00:00Z`));
+  const last = plotted[plotted.length - 1];
+  const targetValue = targetKg == null ? null : show(targetKg);
+  const bubble = last ? `${last.value.toFixed(1)}` : '';
+  return <svg className="me2-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={month}>
+    <text x={w / 2} y="14" textAnchor="middle">{month}</text>
+    {ticks.map(tick => <g key={tick}>
+      <line x1={left} x2={w - right} y1={y(tick)} y2={y(tick)} className="me2-chart-grid"/>
+      <text x={left - 4} y={y(tick) + 3} textAnchor="end">{tick.toFixed(1)}</text>
+    </g>)}
+    {targetValue != null && <g>
+      <line x1={left} x2={w - right} y1={y(targetValue)} y2={y(targetValue)} className="me2-chart-goal"/>
+      <text x={left + 4} y={y(targetValue) - 4}>{targetLabel(`${targetValue} ${unit}`)}</text>
+    </g>}
+    {plotted.length > 1 && <polyline points={plotted.map(point => `${x(point.index)},${y(point.value)}`).join(' ')} className="me2-chart-line"/>}
+    {days.map((key, index) => <text key={key} x={x(index)} y={h - 4} textAnchor="middle">{Number(key.slice(8))}</text>)}
+    {last && <g>
+      <rect className="me2-chart-bubble" x={Math.max(left, Math.min(x(last.index) - 18, w - right - 36))} y={Math.max(18, y(last.value) - 26)} width="36" height="16" rx="8"/>
+      <text className="me2-chart-bubble-tx" x={Math.max(left, Math.min(x(last.index) - 18, w - right - 36)) + 18} y={Math.max(18, y(last.value) - 26) + 11} textAnchor="middle">{bubble}</text>
+      <circle cx={x(last.index)} cy={y(last.value)} r="5" className="me2-chart-dot"/>
+    </g>}
   </svg>;
 }
