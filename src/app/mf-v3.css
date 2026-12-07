@@ -607,6 +607,10 @@ div.mf-ht{cursor:default}
 .minimal-player .player-exercise-track>span{height:4px;border-radius:999px}
 .minimal-player .player-exercise-track i{background:#ff7e00}
 .minimal-player:is(.phase-work,.phase-ready) .player-exercise-track>.is-current{outline:none;outline-offset:0;background:#ff7e00}
+/* Desktop focus mode kept the sidebar gutter, so the 1100px player sat to the right. Hide that rail and center the player. */
+.focus-mode .sidebar{display:none}
+.focus-mode .main-column{margin-left:0}
+.focus-mode .minimal-player{width:auto;margin-left:auto;margin-right:auto}
 /* Get ready + Rest = design "Nghỉ giữa set": calm dark-green countdown, +10 s, pause ring, Skip, next preview.
    Replaces "Tap to begin" + a Next button that users misread (owner review 2026-12-04). */
 .minimal-player.phase-ready,.minimal-player.phase-rest{background:#0d2a22!important;color:#fff;--ink:#fff;--muted:rgb(255 255 255/.7)}
