@@ -603,8 +603,10 @@ div.mf-ht{cursor:default}
    name, orange control bar that fills with the set time. Structure of the existing player is kept. */
 .minimal-player .minimal-stage,.minimal-player.phase-work .minimal-stage{grid-template-rows:minmax(80px,1fr) auto auto}
 .minimal-player .minimal-stage>.player-media{grid-row:1}
+.minimal-player .player-exercise-track{height:auto}
+.minimal-player .player-exercise-track>span{height:4px;border-radius:999px}
 .minimal-player .player-exercise-track i{background:#ff7e00}
-.minimal-player .player-exercise-track .is-current{outline-color:#ff7e00}
+.minimal-player:is(.phase-work,.phase-ready) .player-exercise-track>.is-current{outline:none;outline-offset:0;background:#ff7e00}
 /* Get ready + Rest = design "Nghỉ giữa set": calm dark-green countdown, +10 s, pause ring, Skip, next preview.
    Replaces "Tap to begin" + a Next button that users misread (owner review 2026-12-04). */
 .minimal-player.phase-ready,.minimal-player.phase-rest{background:#0d2a22!important;color:#fff;--ink:#fff;--muted:rgb(255 255 255/.7)}

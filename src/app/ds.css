@@ -544,7 +544,7 @@ div.ds-stat{cursor:default}
 .player-exercise-track{display:flex;gap:4px;flex:none;height:5px;width:100%}
 .player-exercise-track>span{flex:1;min-width:0;background:var(--line);border-radius:4px;overflow:hidden}
 .player-exercise-track i{display:block;height:100%;background:var(--green)}
-.player-exercise-track .is-current{outline:1px solid var(--green);outline-offset:2px}
+.player-exercise-track .is-current{outline:none;outline-offset:0}
 .player-exercise-position{flex:1;min-width:0;color:var(--muted);font-size:13px;line-height:1.6;font-variant-numeric:tabular-nums;padding-right:148px}
 .minimal-player .workout-audio{top:calc(max(12px,env(safe-area-inset-top)) + 13px)}
 .minimal-player .minimal-stage{grid-template-rows:auto minmax(80px,1fr) auto;gap:8px}
