@@ -2,7 +2,7 @@
 import { guardPlace, openPlans, useBilling } from '../billing/use-billing';
 import { Dumbbell, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, LayoutGrid, Loader2, Lock, Pencil, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, LayoutGrid, Loader2, Lock, Pencil, RotateCcw } from 'lucide-react';
 import { useApp, type View } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { gameApi } from '@/shared/game-client';
@@ -63,7 +63,7 @@ export function PlanScreen() {
   const [fromMe] = useState(() => { const v = pendingReturn; pendingReturn = null; return v; });
   const [fromProfile] = useState(() => { const v = pendingEdit; pendingEdit = false; return v; });
   const [screen, setScreenState] = useState<Screen>(fromMe ? { kind: 'schedule' } : fromProfile ? { kind: 'edit' } : { kind: 'plan' }); const [programBusy, setProgramBusy] = useState(false);
-  const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [swapping, setSwapping] = useState(false);
+  const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [swapPick, setSwapPick] = useState<string | null>(null); const [swapping, setSwapping] = useState(false);
   const load = (l: 'home' | 'gym') => trainingApi<PersonalPlan>(`plan?location=${l}`).then(setPlan).catch(e => notify(trainingErrorText(e, t, tt)));
   useEffect(() => { const l = getLocation(data.profile?.trainingLocation, data.trainingModes); setLocation(l); void load(l); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
   const setScreen = (s: Screen) => { setScreenState(s); setSwapFor(null); window.scrollTo({ top: 0 }); };
@@ -119,33 +119,34 @@ export function PlanScreen() {
     const places = enabledPlaces(data.trainingModes);
     return <section className="mf-ps mf-ps-sub">
       <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={u.back} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
-      {places.length > 1 && <div className="mf-ps-chips" role="radiogroup" aria-label={`${tt.home} / ${tt.gym}`}>{places.map(l => <button key={l} type="button" role="radio" aria-checked={location === l} className={`mf-ps-chip ${location === l ? 'on' : ''} ${l === 'gym' && gymLocked ? 'locked' : ''}`} onClick={() => guardPlace(gymLocked, switchTo)(l)}>{l === 'home' ? <Home size={18}/> : <Dumbbell size={18}/>}{tt[l]}{l === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>}
       <article className="mf-ps-hero">
         <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
+        {(canStart || again || data.activeSession) && <button type="button" className="mf-ps-play" aria-label={p.startNow} disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}><Play size={28}/></button>}
         <span className="mf-ps-tag">{u.day} {d.day}</span>
         <div className="mf-ps-hero-tx"><h2>{u.day} {d.day} · {title(d)}</h2><p><span><Clock size={16}/>{d.minutes} {u.min}</span><span aria-hidden="true">·</span><span><Dumbbell size={16}/>{d.items.length} {u.exercises}</span></p></div>
       </article>
+      <div className="mf-ps-meta"><span>{d.minutes} {u.min}</span><span>{d.items.length} {u.exercises}</span><span>{tt[location]}</span><span>{tt.levels[(data.profile?.experience ?? 'beginner') as keyof typeof tt.levels] ?? data.profile?.experience}</span></div>
+      {places.length > 1 && <div className="mf-ps-chips" role="radiogroup" aria-label={`${tt.home} / ${tt.gym}`}>{places.map(l => <button key={l} type="button" role="radio" aria-checked={location === l} className={`mf-ps-chip ${location === l ? 'on' : ''} ${l === 'gym' && gymLocked ? 'locked' : ''}`} onClick={() => guardPlace(gymLocked, switchTo)(l)}>{l === 'home' ? <Home size={18}/> : <Dumbbell size={18}/>}{tt[l]}{l === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>}
       {d.split === 'cardio' && <p className="mf-ps-note">{u.cardioNote.replace('{bmi}', plan.bmi ? String(plan.bmi) : '—')}</p>}
       {!d.items.length && <p className="mf-ps-note">{tt.adaptive.noMatch}</p>}
       <ul className="mf-ps-exlist">{d.items.map(i => { const e = ex(i.id);
         return <li key={i.id}><span className="mf-ps-thumb" style={e?.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}/>
           <span className="mf-ps-ex-tx"><strong>{name(i.id)}</strong><small>{dose(i)}{i.swappedFrom ? ` · ${u.swapped}` : ''}</small></span>
-          {!d.done ? <button type="button" className="mf-ps-swap" onClick={() => setSwapFor(i)} aria-label={`${u.swap}: ${name(i.id)}`}>{u.swap}</button> : <Check className="mf-ps-exdone" size={20} aria-label={p.done}/>}</li>; })}</ul>
+          {!d.done ? <button type="button" className="mf-ps-swap" onClick={() => { setSwapPick(null); setSwapFor(i); }} aria-label={`${u.swap}: ${name(i.id)}`}>{u.swap}</button> : <Check className="mf-ps-exdone" size={20} aria-label={p.done}/>}</li>; })}</ul>
       <StretchList items={d.stretches} library={library}/>
-      {(canStart || again || data.activeSession) && <div className="mf-ps-cta"><MusicPicker iconOnly/>
+      {(canStart || again || data.activeSession) && <div className="mf-ps-cta">
         <button type="button" className="mf-ps-go" disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}>
           {busy === d.day ? <Loader2 className="spin" size={20}/> : again && !data.activeSession ? <RotateCcw size={20}/> : <Play size={20}/>}
           <span>{busy === d.day ? u.starting : data.activeSession ? u.resume : again ? p.again : p.startNow}</span></button></div>}
       {!canStart && !d.done && !data.activeSession && <div className="mf-ps-cta"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow}</span></button></div>}
-      {swapFor && <Modal title={u.swapTitle.replace('{name}', name(swapFor.id))} close={() => setSwapFor(null)}>
+      {swapFor && <Modal title={u.swapTitle.replace('{name}', name(swapFor.id))} close={() => setSwapFor(null)} align="center" mark="ring">
         <div className="mf-ps-sheet">
           <p>{p.swapSheetHint.replace('{place}', location === 'gym' ? tt.gym : tt.home)}</p>
-          {swapFor.swappedFrom && <button type="button" className="mf-ps-opt" disabled={swapping} onClick={() => void swap(swapFor, null)}><Undo2 size={18}/><span><strong>{u.undoSwap}</strong><small>{name(swapFor.swappedFrom)}</small></span></button>}
-          {alternatives(swapFor).length ? alternatives(swapFor).map(e => <button key={e.id} type="button" className="mf-ps-opt" disabled={swapping} onClick={() => void swap(swapFor, e.id)}>
-            <span className="mf-ps-thumb sm" style={e.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}/>
+          {swapFor.swappedFrom && <button type="button" className={`mf-ps-opt ${swapPick === 'undo' ? 'on' : ''}`} disabled={swapping} onClick={() => setSwapPick('undo')}><span><strong>{u.undoSwap}</strong><small>{name(swapFor.swappedFrom)}</small></span></button>}
+          {alternatives(swapFor).length ? alternatives(swapFor).map(e => <button key={e.id} type="button" className={`mf-ps-opt ${swapPick === e.id ? 'on' : ''}`} disabled={swapping} onClick={() => setSwapPick(e.id)}>
             <span><strong>{name(e.id)}</strong><small>{[...(e.primaryMuscles ?? []).map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m), ...e.equipment.slice(0, 1).map(q => t.equipmentLabels[q as keyof typeof t.equipmentLabels] ?? q)].join(' · ')}</small></span></button>)
             : <p className="mf-ps-muted">{u.swapNone}</p>}
-          <button type="button" className="mf-ps-cancel" onClick={() => setSwapFor(null)}>{p.cancel}</button>
+          <button type="button" className="mf-ps-go" disabled={swapping} onClick={() => { if (swapPick === 'undo') void swap(swapFor, null); else if (swapPick) void swap(swapFor, swapPick); else setSwapFor(null); }}>{swapping && <Loader2 className="spin" size={18}/>}<span>{p.swapDone}</span></button>
         </div></Modal>}
     </section>;
   }

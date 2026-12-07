@@ -5,7 +5,7 @@ import { useLanguage } from './language';
 export function Logo({ light = false }: { light?: boolean }) {
   return <span className={`brand-lockup ${light ? 'light' : ''}`}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 23V10l10 12 10-12v13M10 7l6 7 6-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Mingalar<span className="brand-fit">Fit</span><small>MYANMAR FITNESS COACH</small></span></span>;
 }
-export function Modal({ title, close, children, wide = false, align }: { title: string; close: () => void; children: ReactNode; wide?: boolean; align?: 'center' }) {
+export function Modal({ title, close, children, wide = false, align, mark }: { title: string; close: () => void; children: ReactNode; wide?: boolean; align?: 'center'; mark?: 'ring' }) {
   const ref = useRef<HTMLDialogElement>(null);
   const leaving = useRef<Animation | null>(null);
   const { t } = useLanguage();
@@ -21,7 +21,7 @@ export function Modal({ title, close, children, wide = false, align }: { title: 
     });
     void leaving.current.finished.then(close).catch(() => {});
   };
-  return <dialog ref={ref} aria-label={title} className={`dialog ${wide ? 'wide' : ''} ${align === 'center' ? 'is-center' : ''}`} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === ref.current) dismiss(); }}>
+  return <dialog ref={ref} aria-label={title} className={`dialog ${wide ? 'wide' : ''} ${align === 'center' ? 'is-center' : ''} ${mark === 'ring' ? 'is-ring' : ''}`} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === ref.current) dismiss(); }}>
     <div className="dialog-heading"><h2>{title}</h2><button className="icon-button" onClick={event => event.detail === 0 ? close() : dismiss()} aria-label={t.close}><X size={20}/></button></div>{children}
   </dialog>;
 }

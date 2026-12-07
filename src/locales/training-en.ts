@@ -140,7 +140,7 @@ const en = {
     coachPlanWarn: 'Your planned week:', coachAsk: 'Ask coach', coachClose: 'Close',
     training: 'Training', trainingHint: 'Choose how you want to train', trainCards: { home: { title: 'At home', sub: 'No machines, follow the video' }, gym: { title: 'At the gym', sub: 'Machines, step by step' }, quick: { title: 'Quick workout', sub: '7, 15 or 20 min, guided' }, build: { title: 'Build your own', sub: 'Pick your own exercises' } },
     quickPick: 'How long?', planSection: 'Your plan', planHint: 'Made for you. Tap a day to see or swap exercises.', recommended: 'Recommended plans', currentPlan: 'Current',
-    swap: 'Swap', swapTitle: 'Replace {name}', swapHint: 'Same muscle group, suited to where you train.', swapped: 'Swapped', undoSwap: 'Undo swap', swapNone: 'No other exercise for this muscle group here.', swapSaved: 'Plan updated',
+    swap: 'Swap', swapTitle: 'Swap {name}', swapHint: 'Same muscle group, suited to where you train.', swapped: 'Swapped', undoSwap: 'Undo swap', swapNone: 'No other exercise for this muscle group here.', swapSaved: 'Plan updated',
     goals: { tab: 'Goals', title: 'Your streaks', intro: 'Small daily wins add up. Keep each chain going.', names: { training: 'Training', water: 'Water', meals: 'Meals logged', photos: 'Meal photos' },
       rules: { training: 'Planned days trained (60%+). Rest days never break it.', water: 'Days you reached your water goal', meals: 'Days with 2+ meals logged', photos: 'Days with a meal photo' },
       days: 'days', reached: 'Milestone reached!', toNext: '{n} more days to {m}', best: 'Best', weeks: 'weeks', ladder: 'Milestones', ladderHint: 'Reach 3, 7, 14, 30 and 60 days to collect each milestone.' },
