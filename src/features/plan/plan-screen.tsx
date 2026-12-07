@@ -213,7 +213,7 @@ function EditPlan({ plan, back, openSchedule, saved }: { plan: PersonalPlan; bac
     catch (e) { setError(errorText(e, t)); } finally { setBusy(false); }
   }
   const focusOn = (a: typeof FOCUS_AREAS[number]) => body.focusAreas.includes(a);
-  return <section className="mf-ps mf-ps-sub">
+  return <section className="mf-ps mf-ps-sub mf-ps-edit">
     <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ArrowLeft size={22}/></button><h1>{p.editTitle}</h1></header>
     <p className="mf-ps-intro">{p.editIntro}</p>
     <label className="mf-ps-field"><span>{p.goal}</span><span className="mf-ps-select"><select value={goal} onChange={e => setGoal(e.target.value as GoalChoice)}>

@@ -122,6 +122,8 @@
 :root[data-theme=dark] .mf-ps-cta{background:#0d0d0e}
 :root:not([data-theme=dark]) .mf-ps-cta{background:#f6f7f9}
 @media(max-width:760px){.mf-ps-cta{bottom:calc(var(--mf-nav-h, 0px) + env(safe-area-inset-bottom))}}
+.mf-ps-edit{padding-bottom:calc(var(--mf-nav-h, 72px) + 96px)}
+.mf-ps-edit .mf-ps-daycard{scroll-margin-bottom:calc(var(--mf-nav-h, 72px) + 96px)}
 @media(min-width:761px){.mf-ps-cta{margin-left:0;margin-right:0;border-radius:16px 16px 0 0}}
 .mf-ps-sub{padding-bottom:0}
 /* bottom sheet content (swap, programme) */
