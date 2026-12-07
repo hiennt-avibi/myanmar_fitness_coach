@@ -1,7 +1,7 @@
 'use client';
 import { Dumbbell, Home } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Crown, Lock, PlayCircle, Search } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, Dumbbell as Weights, Lock, PlayCircle, Search } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { workoutsUi } from '@/locales/workouts-ui';
 import { isStretch } from '@/shared/stretch';
@@ -24,20 +24,19 @@ import { BeeTip } from '../gamification/bee-tip';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { enabledPlaces } from '@/shared/training-modes';
 import { getLocation } from '../plan/plan-view';
-import { groupsOf, placeOf, type MuscleGroup } from '@/shared/plan';
+import { groupOf, groupsOf, placeOf, type MuscleGroup } from '@/shared/plan';
+import { suggestWorkout } from '@/shared/suggest';
 
 // Gym-beginner machines first (simple, guided path), then cables and basic free weights.
 const GYM_GUIDE = ['gym-leg-press', 'gym-machine-chest-press', 'gym-lat-pulldown', 'gym-seated-cable-row', 'gym-machine-shoulder-press', 'gym-lying-leg-curl', 'gym-leg-extension',
   'gym-lying-leg-curl-machine', 'gym-hip-adduction', 'gym-seated-calf-raise', 'gym-assisted-pullup', 'gym-pec-deck', 'gym-smith-squat', 'gym-hack-squat', 'gym-triceps-pushdown', 'gym-cable-biceps-curl', 'core-163', 'gym-cable-crossover'];
 
 type LibGroup = MuscleGroup | 'all' | 'mobility';
-type View = { k: 'main' } | { k: 'area'; a: Area } | { k: 'lib' } | { k: 'search' };
+type View = { k: 'main' } | { k: 'area'; a: Area } | { k: 'muscle'; g: (typeof MUSCLE_ORDER)[number] } | { k: 'lib' } | { k: 'search' };
 type PickedWorkout = { focus: string; minutes: number; title: string; image: string; shuffle: number };
 const MUSCLE_ORDER = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
-const MUSCLE_COVER: Record<(typeof MUSCLE_ORDER)[number], string> = {
-  chest: '/images/banners/chest.webp', back: '/images/banners/upper.webp', shoulders: '/images/banners/push.webp',
-  arms: '/images/poster/arms.webp', legs: '/images/poster/legs.webp', core: '/images/poster/core.webp',
-};
+const WORKOUT_MINUTES = [10, 15, 20] as const;
+const WORKOUT_POSTERS = ['/images/poster/full-body.webp', '/images/banners/push.webp', '/images/banners/pull.webp', '/images/banners/chest.webp', '/images/banners/upper.webp', '/images/poster/arms.webp', '/images/poster/legs.webp', '/images/poster/core.webp', '/images/banners/cardio.webp'];
 // Muscle groups each workout trains, for the card subtitle (stretch and cardio have their own line)
 const FOCUS_GROUPS: Record<string, ('chest' | 'back' | 'legs' | 'arms' | 'core' | 'shoulders')[]> = { all: ['legs', 'chest', 'back', 'core'], upperCore: ['chest', 'shoulders', 'core'], push: ['chest', 'shoulders', 'arms'], pull: ['back', 'arms'],
   chest: ['chest'], back: ['back'], shoulders: ['shoulders'], arms: ['arms'], legs: ['legs'], core: ['core'] };
@@ -159,22 +158,40 @@ export function DiscoverView() {
       <div className="mf-qc-list">{cards.map(b => qCard(b, true))}</div>
     </section>;
   }
-  // Owner design "Workouts · Quick workouts" (2026-12-04): title with Search (opens the exercise library), Home/Gym, level,
-  // one row per body area that scrolls sideways with View all, then the library and the gym guide.
+  // Muscle sections stay. Each one is a sideways row of real quick workouts: minutes and exercise
+  // counts come from the same suggestion the workout screen starts from. Arms stays hidden when
+  // the place does not have enough of its own moves. Search, the library and New-to-gym stay off this page.
+  const ownCount = (g: (typeof MUSCLE_ORDER)[number]) => inPlace.filter(e => groupOf(e) === g).length;
+  const sections = MUSCLE_ORDER.filter(g => groups.includes(g) && ownCount(g) >= 2);
+  const poster = (g: (typeof MUSCLE_ORDER)[number], n: number) => WORKOUT_POSTERS[(MUSCLE_ORDER.indexOf(g) * 3 + n) % WORKOUT_POSTERS.length];
+  const muscleCard = (g: (typeof MUSCLE_ORDER)[number], n: number, wide = false) => {
+    const minutes = WORKOUT_MINUTES[n];
+    const count = library.length ? suggestWorkout(library, { focus: g, minutes, location: place, level }).items.length : 0;
+    const title = wu.workoutName.replace('{group}', u.groupNames[g]).replace('{n}', String(n + 1));
+    const locked = groupLocked(g);
+    const image = poster(g, n);
+    return <button key={n} type="button" className={`mf-qc ${wide ? 'is-wide' : ''} ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('workout_groups') : setPicked({ focus: g, minutes, title, image, shuffle: n })}>
+      <i className="mf-qc-img" style={{ backgroundImage: `url(${image})` }} aria-hidden="true"/>
+      <span className="mf-qc-chips">{locked ? <span className="mf-qc-lock mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span> : <>
+        <span><Clock size={12} aria-hidden="true"/>{minutes} {u.min}</span>
+        {count > 0 && <span><Weights size={12} aria-hidden="true"/>{wu.count.replace('{n}', String(count))}</span>}
+      </>}</span>
+      <span className="mf-qc-tx"><strong>{title}</strong><small>{u.groupNames[g]}</small></span>
+    </button>;
+  };
+  if (view.k === 'muscle') {
+    const g = view.g;
+    return <section className="ds-workouts mf-wk3">
+      <header className="mf-wk-hd">{backBtn({ k: 'main' })}<h1>{u.groupNames[g]}</h1></header>
+      <div className="mf-qc-list">{[0, 1, 2].map(n => muscleCard(g, n, true))}</div>
+    </section>;
+  }
   return <section className="ds-workouts mf-wk3">
     <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1></header>
     {segmented}
-    {MUSCLE_ORDER.filter(g => groups.includes(g)).map(g => <section key={g} className="mf-area" aria-labelledby={`muscle-${g}`}>
-      <div className="mf-lh"><h2 id={`muscle-${g}`}>{u.groupNames[g]}</h2></div>
-      <div className="mf-qc-list">{[1, 2, 3].map(n => {
-        const locked = groupLocked(g);
-        const title = wu.workoutName.replace('{group}', u.groupNames[g]).replace('{n}', String(n));
-        return <button key={n} type="button" className={`mf-qc is-wide ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('workout_groups') : setPicked({ focus: g, minutes: 20, title, image: MUSCLE_COVER[g], shuffle: n })}>
-          <i className="mf-qc-img" style={{ backgroundImage: `url(${MUSCLE_COVER[g]})` }} aria-hidden="true"/>
-          {locked && <span className="mf-qc-chips"><span className="mf-qc-lock mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span></span>}
-          <span className="mf-qc-tx"><strong>{title}</strong></span>
-        </button>;
-      })}</div>
+    {sections.map(g => <section key={g} className="mf-area" aria-labelledby={`muscle-${g}`}>
+      <div className="mf-lh"><h2 id={`muscle-${g}`}>{u.groupNames[g]}</h2><button type="button" className="mf-wk-all" onClick={() => setView({ k: 'muscle', g })}>{wu.viewAll}</button></div>
+      <div className="mf-qc-row">{[0, 1, 2].map(n => muscleCard(g, n))}</div>
     </section>)}
   </section>;
 }
