@@ -10,4 +10,5 @@ waving:'Hello again!',determined:'Stay focused, steady pace',surprised:'Oh, some
     nutrition:['Protein at every meal helps recovery.','Water first, then coffee or tea.','Add vegetables to your rice plate.','Eat enough to train well.']},
   flameToLight:'Train {n} more day(s) in a row to light your flame.',flameBurning:'Your flame is burning — keep it alive today.',flameLitTitle:'Your flame is lit!',flameLitBody:'{n} training days in a row. Keep it glowing — planned rest days never break it.',
   flameTierTitle:'Your flame grew: {tier}!',flameTierBody:'{n} training days in a row. Amazing consistency.',flameContinue:'Keep going',
+  adminPreview: 'Admin preview',
 };export default game;

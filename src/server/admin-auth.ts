@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { appOrigins } from './origins';
+import { demoPhoneEmail, isPhoneAdmin, normalizeDemoPhone } from './demo-phone';
 
 // /admin CMS: its own username + password from server env (ADMIN_USERNAME / ADMIN_PASSWORD), never a product login.
 // Session = short-lived HMAC-signed HttpOnly cookie. Product admins (ADMIN_EMAILS + CMS grants) get every feature unlocked.
@@ -51,7 +52,7 @@ export function requireSameOrigin(request: Request) {
 const envAdmins = () => (process.env.ADMIN_EMAILS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 export async function isProductAdmin(email?: string | null) {
   if (!email) return false; const e = email.toLowerCase();
-  return envAdmins().includes(e) || !!(await prisma.adminGrant.findUnique({ where: { email: e } }));
+  return isPhoneAdmin(e) || envAdmins().includes(e) || !!(await prisma.adminGrant.findUnique({ where: { email: e } }));
 }
 export async function isAdminUser(userId: string) {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
@@ -59,9 +60,15 @@ export async function isAdminUser(userId: string) {
 }
 export async function listGrants() {
   const rows = await prisma.adminGrant.findMany({ orderBy: { grantedAt: 'desc' } });
-  return { env: envAdmins(), granted: rows.map(r => ({ email: r.email, grantedAt: r.grantedAt })) };
+  const users = await prisma.user.findMany({ where: { email: { in: rows.map(r => r.email) } }, select: { email: true, name: true } });
+  const labels = new Map(users.map(u => [u.email, u.name.match(/^Demo (\+?\d{8,15})$/)?.[1] ?? u.email]));
+  const phoneAdmins = ['0989403965', '0963948901'].filter(p => isPhoneAdmin(demoPhoneEmail(p)));
+  return { env: [...envAdmins(), ...phoneAdmins], granted: rows.map(r => ({ email: r.email, label: labels.get(r.email) ?? r.email, grantedAt: r.grantedAt })) };
 }
-const emailSchema = z.object({ email: z.string().trim().toLowerCase().email().max(200) }).strict();
+const emailSchema = z.object({ email: z.string().trim().toLowerCase().max(200).transform(value => {
+  const phone = normalizeDemoPhone(value);
+  return phone ? demoPhoneEmail(phone) : value;
+}).pipe(z.string().email()) }).strict();
 export async function grantAdmin(raw: unknown) { const { email } = emailSchema.parse(raw); await prisma.adminGrant.upsert({ where: { email }, create: { email }, update: {} }); return listGrants(); }
 export async function revokeAdmin(raw: unknown) { const { email } = emailSchema.parse(raw); await prisma.adminGrant.deleteMany({ where: { email } }); return listGrants(); }
 /** Who made a CMS change, for the ledger and purchase log. The CMS has one shared login, so this names the login

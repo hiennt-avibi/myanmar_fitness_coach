@@ -4,6 +4,10 @@ import { z } from 'zod';
 // Owner-authorized POC identity only. These are NOT verified subscriber identities.
 export const demoPhoneBody = z.object({ phone: z.string().trim().min(7).max(32), otp: z.string().regex(/^\d{6}$/).optional() }).strict();
 const otpPhones = new Set(['0989403965', '0963948901']);
+/** Owner test administrators, available only while demo phone authentication is enabled. */
+export function isPhoneAdmin(email?: string | null) {
+  return demoPhoneEnabled() && [...otpPhones].some(phone => demoPhoneEmail(phone) === email);
+}
 export function normalizeDemoPhone(raw: string) {
   let phone = raw.replace(/[\s()-]/g, '');
   if (/^\+84\d{9}$/.test(phone)) phone = '0' + phone.slice(3);

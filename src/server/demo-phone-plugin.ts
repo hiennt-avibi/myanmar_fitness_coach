@@ -1,5 +1,6 @@
 import { createAuthEndpoint, APIError, formCsrfMiddleware } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
+import { provisionPhoneAdminTrial } from './phone-admin-trial';
 import { demoPhoneBody, demoPhoneEmail, demoPhoneEnabled, demoPhoneNeedsOtp, normalizeDemoPhone } from './demo-phone';
 
 export function demoPhonePlugin() {
@@ -27,6 +28,7 @@ export function demoPhonePlugin() {
             if (!user) throw error;
           }
         }
+        await provisionPhoneAdminTrial(user.id);
         const session = await ctx.context.internalAdapter.createSession(user.id);
         if (!session) throw new APIError('INTERNAL_SERVER_ERROR', { message: 'Could not create session' });
         await setSessionCookie(ctx, { user, session });

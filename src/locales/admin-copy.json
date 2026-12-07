@@ -1,4 +1,7 @@
 {
+  "Số điện thoại tài khoản": { "en": "Account phone number", "my-MM": "အကောင့် ဖုန်းနံပါတ်" },
+  "Số điện thoại không hợp lệ.": { "en": "Invalid phone number.", "my-MM": "ဖုန်းနံပါတ် မမှန်ပါ။" },
+  "Admin đăng nhập app bằng số điện thoại, mở toàn bộ tính năng và ngày tập để kiểm thử. AI vẫn dùng credit.": { "en": "Admins sign in by phone and can test every feature and plan day. AI still spends credits.", "my-MM": "Admin များသည် ဖုန်းနံပါတ်ဖြင့် ဝင်ရောက်ပြီး လုပ်ဆောင်ချက်နှင့် လေ့ကျင့်ရက်အားလုံးကို စမ်းကြည့်နိုင်သည်။ AI သည် credit ကို ဆက်လက်အသုံးပြုသည်။" },
   "Không xác minh được nguồn đăng nhập. Hãy tải lại trang.": {
     "en": "Unable to verify the login origin. Reload this page.",
     "my-MM": "ဝင်ရောက်မှုရင်းမြစ်ကို မစစ်ဆေးနိုင်ပါ။ စာမျက်နှာကို ပြန်ဖွင့်ပါ။"

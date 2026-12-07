@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
 import { z } from 'zod';
 import { ApiError } from './validation';
+import { isAdminUser } from './admin-auth';
 import { addDay, calculateStreak, civilDay, flameTier, weekOf, weekday } from './streak';
 type Tx=Prisma.TransactionClient;
 export const timezoneSchema=z.string().max(100).refine(value=>{try{new Intl.DateTimeFormat('en',{timeZone:value});return true;}catch{return false;}});
@@ -37,6 +38,7 @@ export async function syncDays(tx:Tx,userId:string,now=new Date()) {
   return state;
 }
 export async function gameSummary(userId:string,now=new Date()) {
+  const adminPreview = await isAdminUser(userId);
   return prisma.$transaction(async tx=>{
     const state=await syncDays(tx,userId,now),today=civilDay(now,state.timezone);
     const days=await tx.gameDay.findMany({where:{userId},orderBy:{day:'asc'}});
@@ -48,7 +50,7 @@ export async function gameSummary(userId:string,now=new Date()) {
     const credits=await tx.workoutCredit.aggregate({where:{userId},_sum:{xp:true},_count:true});
     const completedWeek=days.filter(d=>d.week===week&&d.kind==='complete').length;
     const activePlan=await tx.workoutPlan.findFirst({where:{userId,status:'active'},orderBy:{createdAt:'desc'},include:{days:{where:{weekday:weekday(today)},orderBy:{order:'asc'},take:1}}});
-    return {state,today,streak,tier:flameTier(streak.current).key,xp:credits._sum.xp??0,totalCredits:credits._count,completedWeek,weeklyGoal,calendar,achievements:await tx.achievement.findMany({where:{userId},orderBy:{createdAt:'desc'}}),mission:{kind:calendar.find(d=>d.day===today)?.kind??'open',dayId:activePlan?.days[0]?.id??null,planName:activePlan?.name??null}};
+    return {adminPreview,state,today,streak,tier:flameTier(streak.current).key,xp:credits._sum.xp??0,totalCredits:credits._count,completedWeek,weeklyGoal,calendar,achievements:await tx.achievement.findMany({where:{userId},orderBy:{createdAt:'desc'}}),mission:{kind:calendar.find(d=>d.day===today)?.kind??'open',dayId:activePlan?.days[0]?.id??null,planName:activePlan?.name??null}};
   },{timeout:20000});
 }
 export async function updateGameSettings(userId:string,raw:unknown,now=new Date()) {

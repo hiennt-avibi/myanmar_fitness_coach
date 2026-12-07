@@ -32,7 +32,7 @@ async function library() {
 
 // The user's programme, one week at a time: when every day of the week is done, its completion % and feedback
 // decide next week's step (up / same / down). Location comes from the client (home/gym switch).
-export async function getPlan(userId: string, rawLocation: unknown) {
+async function getPlanWeek(userId: string, rawLocation: unknown) {
   const requestedLocation = rawLocation === 'gym' ? 'gym' : rawLocation === 'home' ? 'home' : null;
   const [profile, weight, lib, game] = await Promise.all([
     prisma.fitnessProfile.findUnique({ where: { userId } }),
@@ -163,6 +163,22 @@ export async function getPlan(userId: string, rawLocation: unknown) {
     days: days.map(d => ({ ...d, open: isOpen(d.day), opensOn: opensOn(d.day), kcal: workoutKcal(d.minutes, kg), done: byDay.has(d.day), pct: byDay.get(d.day)?.pct ?? null, doneOn: byDay.get(d.day)?.endedAt ?? null,
       thumb: d.items.map(i => byId.get(i.id)?.thumbnailUrl).find(Boolean) ?? null })),
   };
+}
+
+export async function getPlan(userId: string, rawLocation: unknown) {
+  const plan = await getPlanWeek(userId, rawLocation);
+  if (plan.admin && plan.current === null && plan.total > 0 && plan.week < 520) {
+    // Admin fast testing: use actual completed sessions, never invent a health/weekly review.
+    await prisma.$transaction(async tx => {
+      const changed = await tx.fitnessProfile.updateMany({ where: { userId, program: plan.program, planWeek: plan.week }, data: { planWeek: plan.week + 1, planStep: plan.adaptive.decision.step } });
+      if (changed.count) {
+        const content = JSON.stringify({ week: plan.week, avg: plan.adaptive.decision.avg ?? 0, change: plan.adaptive.decision.change, adminFastTest: true });
+        await tx.aiMemory.upsert({ where: { userId_key: { userId, key: 'plan:last' } }, create: { userId, key: 'plan:last', content }, update: { content } });
+      }
+    });
+    return getPlanWeek(userId, rawLocation);
+  }
+  return plan;
 }
 
 const swapKey = (program: string, location: string) => `plan:swaps:${program}:${location}`;

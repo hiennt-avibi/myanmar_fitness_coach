@@ -16,11 +16,11 @@ const T = {
   forbidden: 'Không xác minh được nguồn đăng nhập. Hãy tải lại trang.',
   title: 'Đăng nhập quản trị', user: 'Tên đăng nhập', pass: 'Mật khẩu', signIn: 'Đăng nhập', wrong: 'Sai tên đăng nhập hoặc mật khẩu.',
   wait: 'Thử lại sau ít phút.', notConfigured: 'Chưa cấu hình ADMIN_USERNAME / ADMIN_PASSWORD trên server.', failed: 'Không kết nối được. Thử lại.',
-  logout: 'Đăng xuất', admins: 'Tài khoản admin', adminsHint: 'Các email này đăng nhập app như bình thường và được mở toàn bộ tính năng (không khoá ngày, không giới hạn cấp độ).',
+  logout: 'Đăng xuất', admins: 'Tài khoản admin', adminsHint: 'Admin đăng nhập app bằng số điện thoại, mở toàn bộ tính năng và ngày tập để kiểm thử. AI vẫn dùng credit.',
   users: 'Tài khoản người dùng', usersHint: 'Xoá tài khoản sẽ xoá vĩnh viễn toàn bộ dữ liệu của người đó (hồ sơ, plan, buổi tập, tin nhắn coach, điểm thưởng). Không thể hoàn tác.',
   search: 'Tìm theo email hoặc tên', noUsers: 'Không có tài khoản nào khớp.', workouts: 'buổi tập', joined: 'Tham gia', del: 'Xoá',
   delTitle: 'Xoá tài khoản vĩnh viễn', delConfirm: 'Bạn chắc chắn muốn xoá tài khoản này?', delGo: 'Xoá vĩnh viễn', cancel: 'Huỷ',delFailed: 'Không xoá được. Thử lại.',
-  email: 'Email tài khoản', add: 'Cấp quyền', remove: 'Thu hồi', fromEnv: 'Từ cấu hình server', none: 'Chưa cấp cho tài khoản nào.', invalid: 'Email không hợp lệ.',
+  email: 'Số điện thoại tài khoản', add: 'Cấp quyền', remove: 'Thu hồi', fromEnv: 'Từ cấu hình server', none: 'Chưa cấp cho tài khoản nào.', invalid: 'Số điện thoại không hợp lệ.',
 };
 const post = (path: string, body: unknown) => fetch(`/api/admin/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -60,7 +60,7 @@ function Login({ configured, done }: { configured: boolean; done: () => void }) 
 
 function AdminGrants() {
   const { tr, locale } = useCmsLanguage();
-  const [data, setData] = useState<{ env: string[]; granted: { email: string }[] } | null>(null), [email, setEmail] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [data, setData] = useState<{ env: string[]; granted: { email: string; label?: string }[] } | null>(null), [email, setEmail] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { fetch('/api/admin/admins', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(setData).catch(() => {}); }, []);
   async function act(path: 'admins/grant' | 'admins/revoke', target: string) {
     setBusy(true); setError('');
@@ -69,12 +69,12 @@ function AdminGrants() {
   return <section className="panel admin-grants">
     <h2>{tr(T.admins)}</h2><p className="muted small">{tr(T.adminsHint)}</p>
     <form className="admin-grant-form" onSubmit={e => { e.preventDefault(); void act('admins/grant', email); }}>
-      <input type="email" placeholder={tr(T.email)} aria-label={tr(T.email)} value={email} onChange={e => setEmail(e.target.value)} required/>
+      <input type="tel" placeholder={tr(T.email)} aria-label={tr(T.email)} value={email} onChange={e => setEmail(e.target.value)} required/>
       <button className="button primary" disabled={busy}><UserPlus size={16}/> {tr(T.add)}</button></form>
     {error && <p className="error-text" role="alert">{tr(error)}</p>}
     <ul className="admin-grant-list">
       {data?.env.map(e => <li key={`env-${e}`}><span>{e}</span><small>{tr(T.fromEnv)}</small></li>)}
-      {data?.granted.map(g => <li key={g.email}><span>{g.email}</span><button type="button" className="text-button" disabled={busy} onClick={() => void act('admins/revoke', g.email)}><Trash2 size={15}/> {tr(T.remove)}</button></li>)}
+      {data?.granted.map(g => <li key={g.email}><span>{g.label ?? g.email}</span><button type="button" className="text-button" disabled={busy} onClick={() => void act('admins/revoke', g.email)}><Trash2 size={15}/> {tr(T.remove)}</button></li>)}
       {data && !data.env.length && !data.granted.length && <li className="muted">{tr(T.none)}</li>}
     </ul>
   </section>;

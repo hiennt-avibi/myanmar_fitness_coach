@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
+import { isProductAdmin } from './admin-auth';
 import { ApiError } from './validation';
 import { prizeSettings } from './prize';
 import { activeCatalog } from './catalog';
@@ -44,8 +45,10 @@ async function state(db: Tx | typeof prisma, userId: string) {
   const freeDaily = free?.credits ?? 0, d = freeKey(s);
   const credits = { free: Math.max(0, freeDaily - (wallet?.freeDay === d ? wallet.freeUsed : 0)), freeDaily, once: s.freeOnce, package: sub ? wallet!.packageCredits : 0, topup: wallet?.topupCredits ?? 0, total: 0 };
   credits.total = credits.free + credits.package + credits.topup;
-  const features = FEATURES.filter(f => !s.gated.includes(f) || keys(free?.features, FEATURES).includes(f) || (!!sub && effectiveFeatures(sub, packages).includes(f)));
-  return { s, wallet, packages, sub, credits, features };
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  const admin = await isProductAdmin(user?.email);
+  const features = FEATURES.filter(f => admin || !s.gated.includes(f) || keys(free?.features, FEATURES).includes(f) || (!!sub && effectiveFeatures(sub, packages).includes(f)));
+  return { s, wallet, packages, sub, credits, features, admin };
 }
 
 function publicPackages(packages: Awaited<ReturnType<typeof prisma.billingPackage.findMany>>) {
@@ -60,14 +63,14 @@ export async function publicBilling(): Promise<PublicBillingView> {
 
 /** What the signed-in user sees: package, credits, unlocked/locked features and the active packages. */
 export async function billingFor(userId: string): Promise<BillingView> {
-  const { s, sub, wallet, credits, features, packages } = await state(prisma, userId);
+  const { s, sub, wallet, credits, features, packages, admin } = await state(prisma, userId);
   const prize = await prizeSettings();
   return {
     prize: { enabled: prize.enabled, pool: prize.pool, currency: prize.currency },
     demoPurchase: s.demoPurchase, packageId: sub?.id ?? null, packageUntil: sub ? wallet!.packageUntil!.toISOString() : null, credits, costs: s.costs,
     lastPackage: !sub && wallet?.packageId && wallet.packageUntil && Date.now() - wallet.packageUntil.getTime() < 3 * 86400000 ? { id: wallet.packageId, until: wallet.packageUntil.toISOString() } : null,
     gated: s.gated, features, locked: FEATURES.filter(f => !features.includes(f)),
-    packages: publicPackages(packages), stretchOpen: await openStretchIds(packageOf(sub, packages)?.stretchVideos ?? 0),
+    packages: publicPackages(packages), stretchOpen: await openStretchIds(admin ? 0 : packageOf(sub, packages)?.stretchVideos ?? 0),
   };
 }
 
@@ -80,26 +83,26 @@ async function openStretchIds(limit: number) {
 }
 /** Stretch filter for this user's package (getPlan, quick workouts, session start). */
 /** True while the user has an active paid package (more closing stretches in the plan than Free). */
-export async function hasPaidPackage(userId: string) { return !!(await state(prisma, userId)).sub; }
+export async function hasPaidPackage(userId: string) { const s = await state(prisma, userId); return s.admin || !!s.sub; }
 
 export async function stretchAccess(userId: string) {
-  const { sub, packages } = await state(prisma, userId);
-  const open = await openStretchIds(packageOf(sub, packages)?.stretchVideos ?? 0);
+  const { sub, packages, admin } = await state(prisma, userId);
+  const open = await openStretchIds(admin ? 0 : packageOf(sub, packages)?.stretchVideos ?? 0);
   return <T extends { id: string }>(e: T) => !open || open.includes(e.id);
 }
 
 /** Max moves per plan day for this user's package (0 = full plan). */
 export async function planMovesFor(userId: string) {
-  const { sub, packages } = await state(prisma, userId);
+  const { sub, packages, admin } = await state(prisma, userId);
   const free = packages.find(p => kindOf(p.kind) === 'free' && p.active);
-  return (sub ?? free)?.planMoves ?? 0;
+  return admin ? 0 : (sub ?? free)?.planMoves ?? 0;
 }
 
 /** Plan access in ONE billing read: basic-plan size and the Premium-move filter (used by getPlan). */
 export async function planAccess(userId: string) {
-  const { sub, packages, features } = await state(prisma, userId);
+  const { sub, packages, features, admin } = await state(prisma, userId);
   const free = packages.find(p => kindOf(p.kind) === 'free' && p.active), open = features.includes('full_library');
-  return { planMoves: (sub ?? free)?.planMoves ?? 0, allowed: <T extends { tags?: unknown }>(e: T) => open || !isPremiumMove(e) };
+  return { planMoves: admin ? 0 : (sub ?? free)?.planMoves ?? 0, allowed: <T extends { tags?: unknown }>(e: T) => open || !isPremiumMove(e) };
 }
 
 /** Exercise filter for this user: Premium moves only with full_library. */

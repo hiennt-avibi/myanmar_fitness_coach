@@ -1,5 +1,15 @@
 # Hướng dẫn sử dụng Mingalar Fit và CMS
 
+## Cập nhật quyền admin kiểm thử — 07/12/2026 (bản SQLite, chưa triển khai server)
+
+- Hai SĐT `0989403965`, `0963948901` được nhận diện admin sau khi đăng nhập đúng OTP demo. Không cần nhập email; email kỹ thuật bên trong chỉ giữ liên kết dữ liệu. Cơ chế tự nhận diện này chỉ bật cùng đăng nhập demo.
+- Admin mở mọi quyền tính năng theo gói, bài Premium và toàn bộ video giãn cơ đã xuất bản; không bị giới hạn số bài theo gói. Cấu hình nơi tập và kiểm tra an toàn/quyền sở hữu vẫn áp dụng.
+- Mọi ngày trong tuần plan đều được mở. Có thể hoàn tất nhiều ngày trong cùng ngày thật; hoàn tất đủ số buổi của tuần thì lần tải plan tiếp theo mở ngay tuần mới. Số buổi theo plan, không ép mọi tuần thành 7 buổi. Không cần nhập đánh giá sức khỏe giả để chuyển tuần.
+- Tất cả mốc thành tích được xem ở chế độ **Admin preview**. Số ngày chuỗi, XP, lịch và giải thưởng không được tạo giả; vẫn dựa trên dữ liệu thực đã ghi.
+- Hai tài khoản nhận 10.000 credit thử một lần khi đăng nhập, có ledger. Không tự cộng lại sau mỗi lần đăng nhập; AI vẫn trừ credit và chặn khi hết số dư. Không phát sinh thanh toán thật hoặc tự gọi AI khi cấp quyền.
+- CMS cấp/thu hồi quyền app bằng SĐT trong phần tài khoản admin. Hai SĐT mặc định nằm trong cấu hình kiểm thử; thu hồi grant riêng không gỡ quyền mặc định này. CMS vẫn có phiên đăng nhập quản trị riêng bằng tài khoản server như trước.
+- Các quy tắc khóa ngày và quyền gói ở các mục dưới áp dụng cho tài khoản thường; ngoại lệ admin kiểm thử được mô tả tại đây. Đăng xuất rồi đăng nhập lại để nhận credit ban đầu nếu đang có phiên cũ.
+
 Cập nhật: 02/12/2026. Tài liệu mô tả bản sản phẩm dùng để chạy thử và giới thiệu với đối tác. Giao diện app có tiếng Myanmar và tiếng Anh; CMS có thêm tiếng Việt. Tên nút có thể khác theo ngôn ngữ đã chọn.
 
 ## 1. Địa chỉ và cách truy cập

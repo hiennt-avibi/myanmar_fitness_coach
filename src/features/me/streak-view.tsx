@@ -54,9 +54,9 @@ export function StreakView({ game, back, reload }: { game: GameSummary | null; b
       <p className="mf-pgx-note">{p.restNote}</p>
       <div className="mf-pgx-sec">
         <div className="mf-pgx-sechd"><h2 className="mf-pgx-h2">{g.achievements}</h2><button type="button" className="mf-pgx-link" onClick={() => go('achievements')}>{base.viewAll}</button></div>
-        <div className="mf-pgx-badges">{BADGES.map(id => { const earned = game.achievements.some(a => id === 'week' ? a.key.startsWith('week:') : a.key === id); return <article key={id} className={`mf-pgx-card mf-pgx-badge ${earned ? 'is-earned' : ''}`}>
+        <div className="mf-pgx-badges">{BADGES.map(id => { const earned = game.adminPreview || game.achievements.some(a => id === 'week' ? a.key.startsWith('week:') : a.key === id); return <article key={id} className={`mf-pgx-card mf-pgx-badge ${earned ? 'is-earned' : ''}`}>
           <span className="mf-pgx-badge-ic"><Award size={22} aria-hidden="true"/>{earned && <i><Check size={10} aria-hidden="true"/></i>}</span>
-          <strong>{id === 'week' ? g.weeklyBadge : g[id]}</strong><span className="mf-pgx-meta">{earned ? g.earned : g.locked}</span>
+          <strong>{id === 'week' ? g.weeklyBadge : g[id]}</strong><span className="mf-pgx-meta">{game.adminPreview ? g.adminPreview : earned ? g.earned : g.locked}</span>
         </article>; })}</div>
       </div>
       <button type="button" className="mf-pgx-outline" onClick={() => openPlanSchedule(go, 'journey')}><CalendarCheck size={20} aria-hidden="true"/>{p.changeDays}</button>
