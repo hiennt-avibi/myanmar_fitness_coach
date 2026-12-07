@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { ChevronRight, Info } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { api, trainingApi } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';
@@ -26,22 +26,47 @@ export function SettingsScreen() {
   }
   return <section className="me2 me2-settings">
     <MeHeader title={m.settings} back={() => go('me')} backLabel={m.back}/>
-    <h2 className="me2-h2">{m.language}</h2>
-    <Segmented<Locale> label={m.language} value={locale} onChange={changeLocale} options={[{ value: 'my-MM', label: 'မြန်မာ', lang: 'my' }, { value: 'en', label: 'English', lang: 'en' }]}/>
-    <h2 className="me2-h2">{m.theme}</h2>
-    <Segmented<ThemeMode> label={m.theme} value={theme} onChange={v => { track({ name: 'theme_changed', props: { mode: v } }); setThemeMode(v); }}
-      options={(['system', 'light', 'dark'] as const).map(v => ({ value: v, label: m.themes[v] }))}/>
+    <div className="me2-card me2-prefs">
+      <div className="me2-pref"><span>{m.language}</span>
+        <Segmented<Locale> label={m.language} value={locale} onChange={changeLocale} options={[
+          { value: 'my-MM', label: 'မြန်မာ', lang: 'my', ariaLabel: 'Myanmar', icon: <FlagMyanmar/> },
+          { value: 'en', label: 'English', lang: 'en', ariaLabel: 'English', icon: <FlagEnglish/> },
+        ]}/></div>
+      <div className="me2-pref"><span>{m.theme}</span>
+        <Segmented<ThemeMode> label={m.theme} value={theme} onChange={v => { track({ name: 'theme_changed', props: { mode: v } }); setThemeMode(v); }}
+          options={[
+            { value: 'system', label: m.themes.system, ariaLabel: 'System', icon: <Monitor size={16} aria-hidden="true"/> },
+            { value: 'light', label: m.themes.light, ariaLabel: 'Light', icon: <Sun size={16} aria-hidden="true"/> },
+            { value: 'dark', label: m.themes.dark, ariaLabel: 'Dark', icon: <Moon size={16} aria-hidden="true"/> },
+          ]}/></div>
+    </div>
     <h2 className="me2-h2">{m.privacy}</h2>
     <div className="me2-card me2-toggles"><LowDataSwitch label={m.lowData}/><UsageSwitch label={m.usage}/></div>
     <TrainingSetup/>
     <div className="me2-google"><GoogleLink/></div>
-    <button type="button" className="mf-lr me2-row" onClick={() => go('credits')}>
-      <span className="mf-lr-ic" aria-hidden="true"><Info size={22}/></span>
-      <span className="mf-lr-tx"><strong>{m.credits}</strong><small>{m.creditsHint}</small></span>
-      <ChevronRight className="mf-lr-go" size={16} aria-hidden="true"/>
-    </button>
     <SignOutRow pill/>
   </section>;
+}
+
+function Flag({ children, viewBox }: { children: ReactNode; viewBox: string }) {
+  return <span className="me2-flag" aria-hidden="true"><svg viewBox={viewBox} width="100%" height="100%" preserveAspectRatio="xMidYMid slice">{children}</svg></span>;
+}
+function FlagMyanmar() {
+  return <Flag viewBox="0 0 60 40">
+    <rect width="60" height="13.4" fill="#FECB00"/>
+    <rect y="13.3" width="60" height="13.4" fill="#34B233"/>
+    <rect y="26.6" width="60" height="13.4" fill="#EA2839"/>
+    <polygon points="30,10 32.47,17.6 40.46,17.6 33.99,22.3 36.47,29.9 30,25.2 23.53,29.9 26.01,22.3 19.54,17.6 27.53,17.6" fill="#fff"/>
+  </Flag>;
+}
+function FlagEnglish() {
+  return <Flag viewBox="0 0 60 30">
+    <rect width="60" height="30" fill="#012169"/>
+    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6"/>
+    <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="2"/>
+    <path d="M30,0 V30 M0,15 H60" stroke="#fff" strokeWidth="10"/>
+    <path d="M30,0 V30 M0,15 H60" stroke="#C8102E" strokeWidth="6"/>
+  </Flag>;
 }
 
 function LowDataSwitch({ label }: { label: string }) {
