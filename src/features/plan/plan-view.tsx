@@ -8,7 +8,7 @@ import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import type { Exercise } from '@/shared/types';
-import { groupOf, groupsOf, placeOf, type BalanceIssue, type PlanDay, type PlanItem, type ProgramKey, type StepStage } from '@/shared/plan';
+import { groupOf, groupsOf, placeOf, PROGRAMS, type BalanceIssue, type PlanDay, type PlanItem, type ProgramKey, type StepStage } from '@/shared/plan';
 import { availableAt } from '@/shared/exercise-place';
 import { Modal } from '@/shared/ui';
 import { Button } from '@/components/ui/button';
@@ -129,7 +129,7 @@ export function PlanView() {
 
       <AdaptiveControls key={plan.week} plan={plan} reload={() => load()}/>
       <div className="section-head sub"><h3>{u.recommended}</h3></div>
-      <div className="program-rail">{(['personal', 'four_day', 'gym_beginner'] as const).filter(p => p !== 'gym_beginner' || data.trainingModes?.gym !== false).map(p => <button key={p} type="button" className={`program-tile pt-${p} ${plan.program === p ? 'on' : ''}`} onClick={() => { if (plan.program !== p) void changeProgram(p); }}>
+      <div className="program-rail">{PROGRAMS.filter(p => p !== 'gym_beginner' || data.trainingModes?.gym !== false).map(p => <button key={p} type="button" className={`program-tile pt-${p} ${plan.program === p ? 'on' : ''}`} onClick={() => { if (plan.program !== p) void changeProgram(p); }}>
         {plan.program === p && <em>{u.currentPlan}</em>}<strong>{u.programs[p].title}</strong><small>{u.programs[p].desc}</small></button>)}</div>
     </section>
 
@@ -172,7 +172,7 @@ export function PlanView() {
       <button type="button" className={`button ${open.done ? 'secondary' : 'primary'} big-start`} disabled={busy} onClick={() => void start(open)}>{open.done ? <><Repeat size={18}/>{u.again}</> : <><Play size={20}/>{u.start}</>}</button>
     </Modal>}
     {programs && <Modal title={u.chooseProgram} close={() => setPrograms(false)}>
-      <div className="program-options">{(['personal', 'four_day', 'gym_beginner'] as const).filter(p => p !== 'gym_beginner' || data.trainingModes?.gym !== false).map(p => <button key={p} type="button" className={`quiz-option ${plan.program === p ? 'on' : ''}`} onClick={() => void changeProgram(p)}>
+      <div className="program-options">{PROGRAMS.filter(p => p !== 'gym_beginner' || data.trainingModes?.gym !== false).map(p => <button key={p} type="button" className={`quiz-option ${plan.program === p ? 'on' : ''}`} onClick={() => void changeProgram(p)}>
         <span><strong>{u.programs[p].title}</strong><small>{u.programs[p].desc}</small></span>{plan.program === p && <Check size={20}/>}</button>)}</div>
     </Modal>}
   </section>;

@@ -99,8 +99,8 @@ export function PlanScreen() {
     saved={async () => { await refresh(); await load(location); notify(p.saved); if (fromProfile) go('me'); else setScreen({ kind: 'plan' }); }}/>;
   if (screen.kind === 'schedule') return <Schedule initial={plan.trainingWeekdays ?? []} back={() => (fromMe ? go(fromMe) : setScreen({ kind: 'edit' }))}
     saved={async () => { await refresh(); await load(location); if (fromMe) go(fromMe); else setScreen({ kind: 'edit' }); notify(p.daysSaved); }}/>;
-  if (screen.kind === 'programs') return <ProgramsScreen active={plan.program} gymOn={data.trainingModes?.gym !== false} busy={programBusy}
-    titles={u.programs} copy={p} backLabel={u.back} onBack={() => setScreen({ kind: 'plan' })} onViewWeek={() => setScreen({ kind: 'plan' })} onUse={next => void changeProgram(next)}/>;
+  if (screen.kind === 'programs') return <ProgramsScreen active={plan.program} gymOn={data.trainingModes?.gym !== false} atHome={location === 'home'} busy={programBusy}
+    titles={u.programs} copy={p} backLabel={p.backToPlan} onBack={() => setScreen({ kind: 'plan' })} onViewWeek={() => setScreen({ kind: 'plan' })} onUse={next => void changeProgram(next)}/>;
 
   const dayView = screen.kind === 'day' ? plan.days.find(x => x.day === screen.day) : undefined;
   if (dayView) {

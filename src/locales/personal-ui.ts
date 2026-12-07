@@ -1,9 +1,8 @@
 // Personal tab (plan, day detail, edit plan, training schedule). Burmese is provisional until a fluent review.
 const en = {
   title: 'Personal Plan', edit: 'Edit', planName: '4-Week {goal} Plan', weekOf: 'Week {w} of {m} · {d}/{t} done', weekOnly: 'Week {w} of {m}', change: 'Change', todayTag: 'Today', upcoming: 'Upcoming', doneTag: 'Done', lockedTag: 'Opens later',
-  today: 'today', done: 'done', locked: 'opens later', startNow: 'Start now', again: 'Do it again', changeProgramme: 'Change programme',
-  more: 'More ways to train', savedPlans: 'My saved plans', savedPlansHint: 'Plans you made or saved.',
-  buildOwn: 'Build your own workout', buildOwnHint: 'Pick your own moves, sets and reps.',
+  today: 'today', done: 'done', locked: 'opens later', startNow: 'Start now', again: 'Do it again',
+  myProgrammes: 'My programmes', programNote: 'One programme is active at a time. Today and Your plan follow it.', backToPlan: 'Back to Your plan', activeProgramme: 'Active programme', otherProgrammes: 'Other programmes', active: 'Active', useThis: 'Use this', viewThisWeek: 'View this week',
   swapSheetHint: 'Same muscle group, fits {place}.', cancel: 'Cancel', noDays: 'No training days this week.',
   editTitle: 'Edit plan', editIntro: 'Change your goal, level, focus and workout length. Changes apply from today; finished days stay as they were.',
   goal: 'Goal', level: 'Fitness level', focus: 'Focus area', focusHint: 'Optional. Pick up to 3.', duration: 'Workout duration',
@@ -16,9 +15,8 @@ const en = {
 export type PersonalText = typeof en;
 const my: PersonalText = {
   title: 'ကိုယ်ပိုင် အစီအစဉ်', edit: 'ပြင်မည်', planName: '၄ ပတ် {goal} အစီအစဉ်', weekOf: 'အပတ် {w} / {m} · {d}/{t} ပြီး', weekOnly: 'အပတ် {w} / {m}', change: 'ပြောင်းရန်', todayTag: 'ယနေ့', upcoming: 'လာမည်', doneTag: 'ပြီးပြီ', lockedTag: 'နောက်မှ ဖွင့်မည်',
-  today: 'ယနေ့', done: 'ပြီးပြီ', locked: 'နောက်မှ ဖွင့်မည်', startNow: 'ယခု စမည်', again: 'ထပ်လုပ်မည်', changeProgramme: 'အစီအစဉ် ပြောင်းမည်',
-  more: 'အခြား လေ့ကျင့်နည်းများ', savedPlans: 'သိမ်းထားသော အစီအစဉ်များ', savedPlansHint: 'သင်ပြုလုပ် သို့မဟုတ် သိမ်းထားသော အစီအစဉ်များ။',
-  buildOwn: 'ကိုယ်ပိုင် workout ပြုလုပ်မည်', buildOwnHint: 'လှုပ်ရှားမှု၊ set နှင့် rep ကို ကိုယ်တိုင် ရွေးပါ။',
+  today: 'ယနေ့', done: 'ပြီးပြီ', locked: 'နောက်မှ ဖွင့်မည်', startNow: 'ယခု စမည်', again: 'ထပ်လုပ်မည်',
+  myProgrammes: 'ကျွန်ုပ်၏ အစီအစဉ်များ', programNote: 'တစ်ကြိမ်တွင် အစီအစဉ်တစ်ခုသာ အသုံးပြုသည်။ ယနေ့နှင့် သင့်အစီအစဉ်က ၎င်းကို လိုက်နာသည်။', backToPlan: 'သင့်အစီအစဉ်သို့ ပြန်ရန်', activeProgramme: 'အသုံးပြုနေသော အစီအစဉ်', otherProgrammes: 'အစီအစဉ် အခြားများ', active: 'အသုံးပြုနေသည်', useThis: 'ဤအစီအစဉ် သုံးမည်', viewThisWeek: 'ဤအပတ် ကြည့်မည်',
   swapSheetHint: 'ကြွက်သားအုပ်စု တူသည်၊ {place} တွင် လုပ်နိုင်သည်။', cancel: 'မလုပ်တော့ပါ', noDays: 'ဤအပတ်တွင် လေ့ကျင့်ရက် မရှိပါ။',
   editTitle: 'အစီအစဉ် ပြင်ရန်', editIntro: 'ပန်းတိုင်၊ အဆင့်၊ အာရုံစိုက်နေရာနှင့် လေ့ကျင့်ချိန်ကို ပြောင်းပါ။ ယနေ့မှစ၍ သက်ရောက်ပြီး ပြီးသွားသော ရက်များ မပြောင်းပါ။',
   goal: 'ပန်းတိုင်', level: 'ကြံ့ခိုင်မှု အဆင့်', focus: 'အာရုံစိုက်မည့် နေရာ', focusHint: 'မဖြစ်မနေ မဟုတ်ပါ။ ၃ ခုအထိ ရွေးနိုင်သည်။', duration: 'လေ့ကျင့်ချိန်',

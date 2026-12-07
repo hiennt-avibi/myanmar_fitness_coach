@@ -12,10 +12,11 @@ import { sequenceInput, sequenceWorkout, elapsedPhase, SequenceError, LOCATION_E
 import { syncDays } from './gamification';
 import { getSession, sessionInclude } from './services';
 import { isStretch } from '@/shared/stretch';
+import { PROGRAMS } from '@/shared/plan';
 
 // Free Workout: manual exercises/sets/reps/weight/rest. No total-duration limit exists for this mode.
 const prescription = z.object({ exerciseId: z.string().min(1).max(100), sets: z.number().int().min(1).max(8), reps: z.number().int().min(1).max(600), restSeconds: z.number().int().min(10).max(600), targetKg: z.number().min(0).max(400).default(0), supersetGroup: z.string().regex(/^[A-J]$/).nullable().optional(), timed: z.boolean().optional() }).strict();
-export const freeInput = z.object({ requestId:z.string().min(8).max(80).regex(/^[a-zA-Z0-9-]+$/).optional(), name: z.string().trim().min(2).max(100), exercises: z.array(prescription).min(1).max(20), location: z.enum(['home','gym']).optional(), program: z.object({ key: z.enum(['personal', 'four_day', 'gym_beginner']), day: z.number().int().min(1).max(60) }).strict().optional() }).strict()
+export const freeInput = z.object({ requestId:z.string().min(8).max(80).regex(/^[a-zA-Z0-9-]+$/).optional(), name: z.string().trim().min(2).max(100), exercises: z.array(prescription).min(1).max(20), location: z.enum(['home','gym']).optional(), program: z.object({ key: z.enum(PROGRAMS), day: z.number().int().min(1).max(60) }).strict().optional() }).strict()
   .refine(v => Object.values(v.exercises.reduce<Record<string, number>>((m, e) => (e.supersetGroup ? { ...m, [e.supersetGroup]: (m[e.supersetGroup] ?? 0) + 1 } : m), {})).every(n => n >= 2 && n <= 4), 'A superset groups 2-4 exercises');
 const ranks = ['beginner', 'intermediate', 'advanced'] as const;
 // Phase timers tolerate 1 s of client/server clock rounding.

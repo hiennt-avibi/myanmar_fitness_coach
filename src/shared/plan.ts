@@ -9,7 +9,7 @@ import { restFor, sessionBudget, type TrainingFactors } from './training-profile
 export { placeOf, GYM_EQUIPMENT } from './exercise-place';
 import { pickSession, weeklySplits, availableAt, type ProgramExercise, type Split } from './program';
 
-export const PROGRAMS = ['personal', 'four_day', 'gym_beginner'] as const;
+export const PROGRAMS = ['personal', 'four_day', 'gym_beginner', 'push_pull'] as const;
 export type ProgramKey = typeof PROGRAMS[number];
 export type DaySplit = Split | 'chest' | 'back' | 'cardio' | 'machine_full';
 export type PlanItem = { id: string; sets: number; target: number; unit: 'reps' | 'seconds'; rest: number; perSide: boolean; swappedFrom?: string; weightKg?: number; loadNote?: string };
@@ -39,6 +39,12 @@ export function programSplits(program: ProgramKey, daysPerWeek: number, location
   if (program === 'personal' && location === 'home') return HOME_SPLITS[Math.max(1, Math.min(6, daysPerWeek))];
   if (program === 'four_day') return ['chest', 'back', 'legs', location === 'gym' ? 'full' : 'cardio'];
   if (program === 'gym_beginner') return ['machine_full', 'machine_full', 'machine_full'];
+  // Push/Pull is its own programme: alternate push and pull for the chosen number of days
+  // (3 days → push, pull, push). The personal 3-day gym week stays push, pull, legs via weeklySplits.
+  if (program === 'push_pull') {
+    const n = Math.max(1, Math.min(6, daysPerWeek));
+    return Array.from({ length: n }, (_, i) => (i % 2 === 0 ? 'push' : 'pull'));
+  }
   return weeklySplits(daysPerWeek).map(s=>location==='gym'&&s==='core'?'full':s);
 }
 // Cardio volume follows BMI: start gentler and lower-impact with a higher BMI, build up over weeks.
