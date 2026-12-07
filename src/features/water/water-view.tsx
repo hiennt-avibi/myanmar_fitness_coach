@@ -83,7 +83,7 @@ export function WaterView() {
             <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(goalDraft)}>{c.saveGoal}</button>
             <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(null)}>{c.useRecommended}</button>
             {goalError && <p className="error-text" role="alert">{goalError}</p>}</div></Modal>}
-        <p className="wm-note">{c.rule}{w.workedOut ? c.ruleWorkout : ''}.</p>
+        <p className="wm-note">{c.rule}{c.ruleWorkout}.</p>
         <div className="wm-chips">{[150, 250, 500].map(ml => <button key={ml} type="button" className="wm-chip" disabled={busy} onClick={() => void add(ml)}>+{ml} ml</button>)}
           <button type="button" className="wm-chip" disabled={busy || !w.entries.length} onClick={() => void undo()}><Undo2 size={15} aria-hidden="true"/>{u.undo}{w.entries.length ? ` (${w.entries[0].ml} ml)` : ''}</button></div>
       </>}

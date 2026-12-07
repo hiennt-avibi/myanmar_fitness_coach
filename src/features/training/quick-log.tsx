@@ -2,11 +2,12 @@
 import { billingRefusal, loadBilling } from '../billing/use-billing';
 import { plansUi } from '@/locales/plans-ui';
 import { useState } from 'react';
-import { Check, Wand2 } from 'lucide-react';
+import { Check, Sparkles, Wand2 } from 'lucide-react';
 import { api, localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import type { Workout } from '@/shared/types';
+import { waterMeals } from '@/locales/water-meals';
 
 // Natural-language set logging ("squat 3x10 40kg", Burmese too). The AI only proposes; nothing is saved until the user confirms.
 export function QuickSetLog({ session, onSaved }: { session: Workout; onSaved: () => Promise<unknown> }) {
@@ -38,7 +39,8 @@ export function QuickFoodLog({ onSaved }: { onSaved: () => Promise<unknown> }) {
   const [text, setText] = useState(''); const [items, setItems] = useState<{ description: string; kcal: number; proteinG: number; meal: string }[] | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   async function parse() { setBusy(true); setError(''); try { const r = await trainingApi<{ items: typeof items }>('energy/parse-food', { text, locale }); setItems(r.items); void loadBilling(true); if (!r.items?.length) setError(tt.quickNothing); } catch (e) { setError(billingRefusal(e, 'meal_ai') ? plansUi[locale === 'my-MM' ? 'my' : 'en'].noCreditsBody : tt.reportUnavailable); } finally { setBusy(false); } }
   async function confirm() { if (!items) return; setBusy(true); try { for (const i of items) await trainingApi('energy/food', i); setItems(null); setText(''); await onSaved(); } catch { setError(tt.reportUnavailable); } finally { setBusy(false); } }
-  return <div className="quick-log wm-log wm-card"><label>{tt.quickFoodLabel}<div className="quick-row"><input value={text} onChange={e => setText(e.target.value)} placeholder={tt.quickFoodPlaceholder} maxLength={300}/><button type="button" className="button secondary" disabled={busy || text.trim().length < 2} onClick={() => void parse()}><Wand2 size={16}/>{tt.quickParse}</button></div></label>
+  const c = waterMeals[locale === 'my-MM' ? 'my' : 'en'];
+  return <div className="quick-log wm-log wm-card"><label>{tt.quickFoodLabel}<div className="quick-row"><input value={text} onChange={e => setText(e.target.value)} placeholder={tt.quickFoodPlaceholder} maxLength={300}/><button type="button" className="button secondary" disabled={busy || text.trim().length < 2} onClick={() => void parse()}><Sparkles size={16} aria-hidden="true"/>{busy && !items ? c.estimating : c.estimate}</button></div></label>
     {items && items.length > 0 && <div className="quick-preview"><small>{tt.quickFoodHint}</small><ul>{items.map((i, n) => <li key={n}>{i.description} — {i.kcal} kcal · {Math.round(i.proteinG)} g</li>)}</ul><button type="button" className="button primary" disabled={busy} onClick={() => void confirm()}><Check size={16}/>{tt.quickConfirm}</button></div>}
     {error && <p className="error-text">{error}</p>}</div>;
 }

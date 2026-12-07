@@ -648,7 +648,7 @@ div.mf-ht{cursor:default}
 .wm-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px/1 var(--ds-font);cursor:pointer}
 [data-theme=dark] .wm-chip{border-color:rgb(255 255 255/.18)}
 .wm-chip:hover:not(:disabled){background:var(--surface-2)}
-.wm-chip:disabled{opacity:.45;cursor:default}
+.wm-chip:disabled{opacity:1;color:#9aa1ad;border-color:rgb(154 161 173/.35);cursor:default}
 .wm-chip:focus-visible,.wm-rm:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
 .wm-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#0d0d0e;color:#fff}
 .wm-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -660,15 +660,16 @@ div.mf-ht{cursor:default}
 .wm-foods li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .wm-foods b{display:block;font:500 14px/1.4 var(--ds-font);color:var(--ink)}
 .wm-foods small{display:block;font:400 12px/1.4 var(--ds-font);color:var(--muted)}
-.wm-rm{flex:none;min-height:44px;padding:0 8px;border:0;background:none;color:var(--ink);font:500 13px/1 var(--ds-font);cursor:pointer}
+.wm-rm{flex:none;min-height:44px;padding:0 8px;border:0;background:none;color:#e5484d;font:500 13px/1 var(--ds-font);cursor:pointer}
+.wm-rm:disabled{color:#9aa1ad}
 .wm .quick-log{padding:0;margin:0;background:none;border:0;box-shadow:none}
 .wm .quick-log label{display:flex;flex-direction:column;gap:8px;font:400 13px/1.4 var(--ds-font);color:var(--muted)}
 .wm .quick-log .quick-row{display:flex;gap:8px}
 .wm .quick-log input{flex:1;min-width:0;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:400 15px/1 var(--ds-font)}
 .wm .quick-log .button{min-height:44px;border-radius:999px;background:#ff7e00!important;color:#1c1f24!important;border:0!important;padding:0 20px}
 :lang(my) .wm-label,:lang(my) .wm-head h1,:lang(my) .wm-foods b{line-height:1.7}
-.wm .quick-log .button.secondary{min-height:44px;border-radius:999px;background:#ff7e00!important;color:#1c1f24!important;border:0!important;padding:0 18px;font:500 14px/1 var(--ds-font)}
-.wm .quick-log .button.secondary:disabled{background:rgb(255 126 0/.35)!important;color:rgb(28 31 36/.6)!important}
+.wm .quick-log .button.secondary{min-height:44px;border-radius:999px;background:transparent!important;color:var(--ink)!important;border:1px solid var(--line)!important;padding:0 18px;font:500 14px/1 var(--ds-font)}
+.wm .quick-log .button.secondary:disabled{background:transparent!important;color:#9aa1ad!important;border-color:rgb(154 161 173/.35)!important}
 /* CMS video trim (2026-12-04) */
 .ds-trim{display:flex;flex-direction:column;gap:10px}
 .ds-trim-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
