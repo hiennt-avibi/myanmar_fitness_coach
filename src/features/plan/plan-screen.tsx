@@ -51,7 +51,9 @@ const MINUTES = [10, 20, 30, 45] as const;
 // Me > Training schedule and Streak > Change training days open this same Schedule screen (design: one place for
 // training days); back and save return to the screen that opened it.
 let pendingReturn: View | null = null;
+let pendingEdit = false;
 export function openPlanSchedule(go: (v: View) => void, from: View) { pendingReturn = from; go('myplan'); }
+export function openPlanEdit(go: (v: View) => void) { pendingEdit = true; go('myplan'); }
 
 export function PlanScreen() {
   const { data, go, openWorkout, notify, refresh } = useApp(); const gymLocked = useBilling().locked('gym'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
@@ -59,7 +61,8 @@ export function PlanScreen() {
   const [plan, setPlan] = useState<PersonalPlan | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
   const [location, setLocation] = useState<'home' | 'gym'>('home'); const [busy, setBusy] = useState<number | null>(null);
   const [fromMe] = useState(() => { const v = pendingReturn; pendingReturn = null; return v; });
-  const [screen, setScreenState] = useState<Screen>(fromMe ? { kind: 'schedule' } : { kind: 'plan' }); const [programBusy, setProgramBusy] = useState(false);
+  const [fromProfile] = useState(() => { const v = pendingEdit; pendingEdit = false; return v; });
+  const [screen, setScreenState] = useState<Screen>(fromMe ? { kind: 'schedule' } : fromProfile ? { kind: 'edit' } : { kind: 'plan' }); const [programBusy, setProgramBusy] = useState(false);
   const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [swapping, setSwapping] = useState(false);
   const load = (l: 'home' | 'gym') => trainingApi<PersonalPlan>(`plan?location=${l}`).then(setPlan).catch(e => notify(trainingErrorText(e, t, tt)));
   useEffect(() => { const l = getLocation(data.profile?.trainingLocation, data.trainingModes); setLocation(l); void load(l); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
@@ -92,8 +95,8 @@ export function PlanScreen() {
 
   if (!plan) return <section className="mf-ps"><div className="sk sk-title"/><div className="sk sk-card"/><div className="sk sk-card"/></section>;
 
-  if (screen.kind === 'edit') return <EditPlan plan={plan} back={() => setScreen({ kind: 'plan' })} openSchedule={() => setScreen({ kind: 'schedule' })}
-    saved={async () => { await refresh(); await load(location); setScreen({ kind: 'plan' }); notify(p.saved); }}/>;
+  if (screen.kind === 'edit') return <EditPlan plan={plan} back={() => fromProfile ? go('me') : setScreen({ kind: 'plan' })} openSchedule={() => setScreen({ kind: 'schedule' })}
+    saved={async () => { await refresh(); await load(location); notify(p.saved); if (fromProfile) go('me'); else setScreen({ kind: 'plan' }); }}/>;
   if (screen.kind === 'schedule') return <Schedule initial={plan.trainingWeekdays ?? []} back={() => (fromMe ? go(fromMe) : setScreen({ kind: 'edit' }))}
     saved={async () => { await refresh(); await load(location); if (fromMe) go(fromMe); else setScreen({ kind: 'edit' }); notify(p.daysSaved); }}/>;
   if (screen.kind === 'programs') return <ProgramsScreen active={plan.program} gymOn={data.trainingModes?.gym !== false} busy={programBusy}
