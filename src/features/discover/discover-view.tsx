@@ -1,7 +1,7 @@
 'use client';
 import { Dumbbell, Home } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, GraduationCap, Lock, PlayCircle, Search, SignalHigh } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Crown, Lock, PlayCircle, Search } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { workoutsUi } from '@/locales/workouts-ui';
 import { isStretch } from '@/shared/stretch';
@@ -15,7 +15,6 @@ import type { Level } from '@/shared/dose';
 
 // Level chip -> starting intensity of a free workout (DESIGN.md section 7)
 const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
-const LEVEL_INTENSITY: Record<Level, 'light' | 'medium' | 'hard'> = { beginner: 'light', intermediate: 'medium', advanced: 'hard' };
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -33,6 +32,12 @@ const GYM_GUIDE = ['gym-leg-press', 'gym-machine-chest-press', 'gym-lat-pulldown
 
 type LibGroup = MuscleGroup | 'all' | 'mobility';
 type View = { k: 'main' } | { k: 'area'; a: Area } | { k: 'lib' } | { k: 'search' };
+type PickedWorkout = { focus: string; minutes: number; title: string; image: string; shuffle: number };
+const MUSCLE_ORDER = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+const MUSCLE_COVER: Record<(typeof MUSCLE_ORDER)[number], string> = {
+  chest: '/images/banners/chest.webp', back: '/images/banners/upper.webp', shoulders: '/images/banners/push.webp',
+  arms: '/images/poster/arms.webp', legs: '/images/poster/legs.webp', core: '/images/poster/core.webp',
+};
 // Muscle groups each workout trains, for the card subtitle (stretch and cardio have their own line)
 const FOCUS_GROUPS: Record<string, ('chest' | 'back' | 'legs' | 'arms' | 'core' | 'shoulders')[]> = { all: ['legs', 'chest', 'back', 'core'], upperCore: ['chest', 'shoulders', 'core'], push: ['chest', 'shoulders', 'arms'], pull: ['back', 'arms'],
   chest: ['chest'], back: ['back'], shoulders: ['shoulders'], arms: ['arms'], legs: ['legs'], core: ['core'] };
@@ -49,7 +54,7 @@ export function DiscoverView() {
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], wu = workoutsUi[locale === 'my-MM' ? 'my' : 'en'];
   const premium = useBilling(), gymLocked = premium.locked('gym'), groupLocked = (focus: string) => premium.locked('workout_groups') && !FREE_FOCUS.includes(focus);
   useEffect(() => { if (place === 'gym' && gymLocked) setPlace('home'); }, [place, gymLocked]); // a locked gym never stays selected
-  const [level, setLevel] = useState<Level>(() => (data.profile?.experience as Level) ?? 'beginner'), [picked, setPicked] = useState<Banner | null>(null);
+  const [level, setLevel] = useState<Level>(() => (data.profile?.experience as Level) ?? 'beginner'), [picked, setPicked] = useState<PickedWorkout | null>(null);
   const name = (e: Exercise) => localExercise(e, locale).name.split('—')[0].trim();
   const moveLocked = (e: Exercise) => premium.locked('full_library') && isPremiumMove(e); // CMS: Premium move + limited library
   const card = (e: Exercise) => <button key={e.id} data-exercise={e.id} type="button" className={`media-card ${moveLocked(e) ? 'locked' : ''}`} onClick={() => moveLocked(e) ? openPlans('full_library') : openExercise(e.id)}>
@@ -66,7 +71,7 @@ export function DiscoverView() {
       <div className="media-grid">{machines.map(card)}</div>
     </section>;
   }
-  if (picked) return <WorkoutIntro focus={picked.focus} minutes={picked.minutes} title={u.home.banners[picked.key]} image={picked.img} location={place} startIntensity={premium.locked('workout_options') ? 'medium' : LEVEL_INTENSITY[level]} level={premium.locked('workout_options') ? undefined : level} back={() => setPicked(null)}/>;
+  if (picked) return <WorkoutIntro focus={picked.focus} minutes={picked.minutes} title={picked.title} image={picked.image} location={place} shuffle={picked.shuffle} startIntensity="medium" back={() => setPicked(null)}/>;
   const inPlace = library.filter(e => availableAt(e,place) && hasCollectionVideo(e));
   const groups = (['chest', 'back', 'legs', 'arms', 'core', 'shoulders'] as const).filter(g => inPlace.some(e => groupsOf(e).includes(g)));
   const libGroups: LibGroup[] = [...groups, ...(inPlace.some(isStretch) ? ['mobility' as const] : [])];
@@ -92,9 +97,9 @@ export function DiscoverView() {
   const subFor = (b: Banner) => { const title = u.home.banners[b.key].toLocaleLowerCase(), gs = FOCUS_GROUPS[b.focus] ?? [];
     return gs.length && gs.every(g => title.includes(u.groupNames[g].toLocaleLowerCase())) ? '' : sub(b); };
   const qCard = (b: Banner, wide = false) => { const locked = groupLocked(b.focus);
-    return <button key={`${b.key}-${b.minutes}`} type="button" className={`mf-qc ${wide ? 'is-wide' : ''} ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('workout_groups') : setPicked(b)}>
+    return <button key={`${b.key}-${b.minutes}`} type="button" className={`mf-qc ${wide ? 'is-wide' : ''} ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('workout_groups') : setPicked({ focus: b.focus, minutes: b.minutes, title: u.home.banners[b.key], image: b.img, shuffle: 0 })}>
       <i className="mf-qc-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
-      <span className="mf-qc-chips"><span><Clock size={14} aria-hidden="true"/>{b.minutes} {u.min}</span>{b.focus !== 'stretch' && <span><SignalHigh size={14} aria-hidden="true"/>{lvl}</span>}{locked && <span className="mf-qc-lock mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span>}</span>
+      {locked && <span className="mf-qc-chips"><span className="mf-qc-lock mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span></span>}
       <span className="mf-qc-tx"><strong>{u.home.banners[b.key]}</strong>{subFor(b) && <small>{subFor(b)}</small>}</span></button>; };
   const segmented = <div className="ds-segmented" role="radiogroup" aria-label={u.placeHome + ' / ' + u.placeGym}>{enabledPlaces(data.trainingModes).map(p => <button key={p} type="button" role="radio" aria-checked={place === p} className={place === p ? 'on' : ''} onClick={() => guardPlace(gymLocked, q => { setPlace(q); try{localStorage.setItem('mingalar-location',q);}catch{/* optional */} setGroup('all'); setShowAll(false); })(p)}>{p === 'home' ? <Home size={18} aria-hidden="true"/> : <Dumbbell size={18} aria-hidden="true"/>}{p === 'home' ? u.placeHome : u.placeGym}{p === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>;
   const backBtn = (to: View) => <button type="button" className="mf-wk-back" aria-label={wu.back} onClick={() => setView(to)}><ChevronLeft size={24} aria-hidden="true"/></button>;
@@ -157,16 +162,19 @@ export function DiscoverView() {
   // Owner design "Workouts · Quick workouts" (2026-12-04): title with Search (opens the exercise library), Home/Gym, level,
   // one row per body area that scrolls sideways with View all, then the library and the gym guide.
   return <section className="ds-workouts mf-wk3">
-    <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1><button type="button" className="mf-wk-ico" aria-label={wu.library} onClick={() => setView({ k: 'lib' })}><Search size={22} aria-hidden="true"/></button></header>
+    <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1></header>
     {segmented}
-    <div className="mf-chips" role="radiogroup" aria-label={ds.level}>{LEVELS.map(l => <button key={l} type="button" role="radio" aria-checked={level === l} className={`mf-chip ${level === l ? 'on' : ''}`} onClick={() => setLevel(l)}>{tt.levels[l]}</button>)}</div>
-    {AREAS.filter(a => area(a).length).map(a => <section key={a} className="mf-area" aria-labelledby={`area-${a}`}>
-      <div className="mf-lh"><h2 id={`area-${a}`}>{ds.areas[a]}</h2>{area(a).length > 1 && <button type="button" className="mf-wk-all" onClick={() => setView({ k: 'area', a })}>{wu.viewAll}</button>}</div>
-      <div className="mf-qc-row">{cardsFor(a).map(b => qCard(b))}</div>
+    {MUSCLE_ORDER.filter(g => groups.includes(g)).map(g => <section key={g} className="mf-area" aria-labelledby={`muscle-${g}`}>
+      <div className="mf-lh"><h2 id={`muscle-${g}`}>{u.groupNames[g]}</h2></div>
+      <div className="mf-qc-list">{[1, 2, 3].map(n => {
+        const locked = groupLocked(g);
+        const title = wu.workoutName.replace('{group}', u.groupNames[g]).replace('{n}', String(n));
+        return <button key={n} type="button" className={`mf-qc is-wide ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('workout_groups') : setPicked({ focus: g, minutes: 20, title, image: MUSCLE_COVER[g], shuffle: n })}>
+          <i className="mf-qc-img" style={{ backgroundImage: `url(${MUSCLE_COVER[g]})` }} aria-hidden="true"/>
+          {locked && <span className="mf-qc-chips"><span className="mf-qc-lock mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span></span>}
+          <span className="mf-qc-tx"><strong>{title}</strong></span>
+        </button>;
+      })}</div>
     </section>)}
-    <section className="mf-area"><div className="mf-opts">
-      <button type="button" className="mf-opt mf-opt-row" onClick={() => setView({ k: 'lib' })}><span className="mf-opt-ico" aria-hidden="true"><Search size={22}/></span><span><strong>{wu.library}</strong><small>{wu.libraryHint}{!loading && ` · ${wu.count.replace('{n}', String(inPlace.length))}`}</small></span><ChevronRight size={18} aria-hidden="true"/></button>
-      {data.trainingModes?.gym !== false && <button type="button" className="mf-opt mf-opt-row" onClick={() => gymLocked ? openPlans('gym') : setGym(true)}><span className="mf-opt-ico" aria-hidden="true"><GraduationCap size={22}/></span><span><strong>{u.gymTitle}</strong><small>{u.gymBannerHint}</small></span>{gymLocked ? <PremiumTag/> : <ChevronRight size={18} aria-hidden="true"/>}</button>}
-    </div></section>
   </section>;
 }
