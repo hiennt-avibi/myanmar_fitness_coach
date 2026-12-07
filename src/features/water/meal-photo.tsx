@@ -53,7 +53,7 @@ export function MealPhoto({ onSaved }: { onSaved?: () => void }) {
     } catch { notify(u.photoFailed); } finally { setBusy(false); }
   }
   const total = items?.filter(i => i.on).reduce((n, i) => n + i.kcal, 0) ?? 0;
-  return <section className="panel meal-photo">
+  return <section className="wm-card meal-photo">
     <div className="meal-photo-head"><div><h2><Camera size={20}/> {u.mealPhoto}</h2><small className="muted">{u.mealPhotoHint}</small></div>
       <button type="button" className="button primary" disabled={busy} onClick={() => input.current?.click()}><Camera size={18}/>{busy && !items ? u.photoReading : u.photoTake}</button></div>
     <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }}/>

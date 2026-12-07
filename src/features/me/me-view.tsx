@@ -57,6 +57,7 @@ export function MeView() {
       </button>
     </article>
     {!premium && <button type="button" className="mf-me-up" onClick={() => openPlans()}>
+      <span className="mf-me-up-bg" aria-hidden="true"><i className="mf-me-up-shine"/></span>
       <span className="mf-me-up-ic" aria-hidden="true"><Crown size={20}/></span>
       <span className="mf-me-up-tx"><strong>{m.upgrade}</strong><small>{m.upgradeHint}</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
