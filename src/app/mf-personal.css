@@ -104,7 +104,7 @@
 .mf-ps-cta{position:sticky;bottom:0;z-index:15;display:flex;align-items:center;gap:12px;margin:8px -16px 0;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--ds-bg,#0d0d0e);border-top:1px solid var(--ps-line)}
 :root[data-theme=dark] .mf-ps-cta{background:#0d0d0e}
 :root:not([data-theme=dark]) .mf-ps-cta{background:#f6f7f9}
-@media(max-width:760px){.mf-ps-cta{bottom:calc(56px + env(safe-area-inset-bottom))}}
+@media(max-width:760px){.mf-ps-cta{bottom:calc(var(--mf-nav-h, 0px) + env(safe-area-inset-bottom))}}
 @media(min-width:761px){.mf-ps-cta{margin-left:0;margin-right:0;border-radius:16px 16px 0 0}}
 .mf-ps-sub{padding-bottom:0}
 /* bottom sheet content (swap, programme) */

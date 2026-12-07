@@ -68,6 +68,21 @@ function Shell({ billingPage }: { billingPage: boolean }) {
     setData(result); setAnalyticsSignedIn(true);
   } catch(error) { if(error instanceof Error&&error.message==='UNAUTHORIZED') { setData(null); setAnalyticsSignedIn(false); } if (requireSession) throw error; } finally { setLoading(false); } }, [billingPage]);
   useEffect(() => { try { if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js'); } catch { /* optional */ } }, []);
+  // Keep the clearance variable equal to the bar that is actually on screen. Hidden bars (player, onboarding, billing, desktop) contribute 0.
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>('.app-shell .mobile-nav');
+    if (!nav) return;
+    const root = document.documentElement;
+    const apply = () => {
+      const shown = getComputedStyle(nav).display !== 'none';
+      root.style.setProperty('--mf-nav-h', shown ? `${Math.ceil(nav.getBoundingClientRect().height)}px` : '0px');
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(nav);
+    addEventListener('resize', apply);
+    return () => { observer.disconnect(); removeEventListener('resize', apply); };
+  }, [loading, data?.user.id]);
   useEffect(() => { if (data) warmApp(); }, [!!data]);
   // After the first screen is idle, fetch the three other bottom-nav tabs so switching tabs is instant.
   useEffect(() => { if (!data) return; const go = () => { void import('./discover/discover-view'); void import('./me/journey-view'); void import('./me/me-view'); };

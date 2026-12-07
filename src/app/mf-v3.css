@@ -906,3 +906,31 @@ div.mf-ht{cursor:default}
 .mf-hmission>svg{align-self:center;margin-top:0}
 .mf-hxp-ring{width:40px;height:40px}
 @media (prefers-reduced-motion:reduce){.mf-coach-bee,.mf-coach-bee *,.mf-coach-shine{animation:none!important}.mf-coach-shine{display:none}.mf-coach-bee .b1{opacity:1}}
+/* Phone bar only. 760 matches the sidebar hide in globals.css.
+   761–767 used to show the sidebar and this bar together because an older rule stopped at 767.
+   --mf-nav-h starts at the measured bar (57px border box at 390×844 and 375×667, safe area 0).
+   The shell replaces it with the live height, including Myanmar type and the safe area. */
+:root{--mf-nav-h:0px}
+@media(max-width:760px){
+  :root{--mf-nav-h:57px}
+  .app-shell:not(.focus-mode):not(.onboarding-mode):not(.billing-route) .mobile-nav{
+    position:fixed;bottom:0;left:0;right:0;z-index:30;view-transition-name:none
+  }
+  .app-shell:not(.focus-mode):not(.onboarding-mode):not(.billing-route) main{
+    padding-bottom:calc(var(--mf-nav-h) + 28px + env(safe-area-inset-bottom))
+  }
+}
+.wm-goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wm-goal input{width:7.5rem;min-height:44px}
+.meal-photo.wm-card .button,.wm-log .button{min-height:44px}
+.wm-log input{min-height:44px;border-radius:999px}
+.ob3[data-busy="1"] .ob3-body>:not(.ob3-making){display:none}
+.ob3-making{display:flex;flex-direction:column;gap:12px;padding:8px 0 24px}
+.ob3-making h2{margin:0;font:500 22px/1.4 var(--ds-head)}
+.ob3-making p,.ob3-making li{margin:0;color:inherit;opacity:.85}
+.ob3-making ol{margin:0;padding-left:1.2rem;display:grid;gap:6px}
+.ob3-making-bar{height:8px;border-radius:999px;background:rgb(127 127 127/.25);overflow:hidden}
+.ob3-making-bar>i{display:block;height:100%;background:var(--ds-primary,#ff7e00);width:0}
+.number-picker.vertical .picker-value{display:flex;align-items:baseline;justify-content:center;gap:8px;font:600 40px/1.1 var(--ds-head)}
+.number-picker.vertical .picker-value span{font:500 16px/1 var(--ds-font);opacity:.7}
+/* nav height follows the measured bar */

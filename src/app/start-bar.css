@@ -8,6 +8,7 @@
 .music-chip svg{flex:none;color:var(--v2,var(--ds-primary))}
 .music-chip span{min-width:0}.music-chip small{display:block;font-size:12px;line-height:1.5;color:var(--muted)}
 .music-chip strong{display:block;font-size:15px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.start-bar{bottom:calc(var(--mf-nav-h, 0px) + env(safe-area-inset-bottom))}}
 .music-list{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .music-list button{width:100%;display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer}
 .music-list button>span:nth-child(2){flex:1;min-width:0}
