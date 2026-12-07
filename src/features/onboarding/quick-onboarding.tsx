@@ -1,8 +1,8 @@
 'use client';
 import { guardPlace, useBilling } from '../billing/use-billing';
 import { effectivePlace, enabledPlaces } from '@/shared/training-modes';
-import { useState } from 'react';
-import { ArrowLeft, Check, Crown, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Check, Crown } from 'lucide-react';
 import { useApp, type View } from '@/shared/app-context';
 import { trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -28,7 +28,21 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const { data, refresh, go } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const q = tt.quiz, u = useIntakeLanguage();
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
   const p = data.profile; const thisYear = new Date().getUTCFullYear();
-  const [i, setI] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [i, setI] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [making, setMaking] = useState(8);
+  useEffect(() => { void import('../plan/ai-plan-overlay'); }, []);
+  useEffect(() => {
+    if (!busy) return;
+    let dead = false, timer = 0;
+    const poll = async () => {
+      const job = await trainingApi<{ status: string; progress: number } | null>('plan/ai-job').catch(() => null);
+      if (dead) return;
+      if (job && job.progress > 0) setMaking(job.progress);
+      else setMaking(n => Math.min(92, n + 7));
+      if (!job || job.status === 'running') timer = window.setTimeout(poll, 700);
+    };
+    void poll();
+    return () => { dead = true; clearTimeout(timer); };
+  }, [busy]);
   const [birthYear, setBirthYear] = useState(p?.birthYear ?? thisYear - 30);
   const [height, setHeight] = useState(p?.heightCm ?? 165);
   const [weight, setWeight] = useState(data.measurements[0]?.weightKg ?? 65);
@@ -84,12 +98,17 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
     [ds.trainingDays, weekdays.map(d => ds.weekdaysShort[d]).join(' · '), at('weekdays')], [u.health, health, at('health')],
   ];
   const last = i === STEPS.length - 1;
-  return <section className="ob3" data-step={step}>
+  return <section className="ob3" data-step={step} data-busy={busy ? '1' : undefined}>
     <div className="ob3-bg" aria-hidden="true"/>
     <div className="ob3-top">{i > 0 ? <button type="button" className="ob3-back" aria-label={tt.ux.back} disabled={busy} onClick={back}><ArrowLeft size={22}/></button> : <span className="ob3-back-space"/>}
       <div className="ob3-progress" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={i + 1}><i style={{ width: `${(i + 1) / STEPS.length * 100}%` }}/></div><small>{i + 1}/{STEPS.length}</small></div>
-    <h1 className="ob3-title">{titles[step]}</h1>
+    <h1 className="ob3-title">{busy ? q.making : titles[step]}</h1>
     <div className="ob3-body">
+      {busy && <div className="ob3-making" role="status" aria-live="polite">
+        <p>{q.makingHint}</p>
+        <div className="ob3-making-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(making)}><i style={{ width: `${making}%` }}/></div>
+        <ol>{q.makingSteps.map(stepName => <li key={stepName}>{stepName}</li>)}</ol>
+      </div>}
       {/* design ob4: both figures are black silhouettes until one is chosen; the chosen one shows the photo and grows */}
       {step === 'sex' && <div className="ob3-sx"><div className="ob3-sx-row" role="group" aria-label={u.sex}>{(['male', 'female'] as const).map(v => <div key={v} className={`ob3-sx-col ${sex === v ? 'on' : ''}`}>
           <img src={sexImg[v]} alt="" aria-hidden="true" draggable={false} onClick={() => setSex(v)}/>
@@ -98,7 +117,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
       {/* owner request 2026-12-04: birth year, height and weight are three separate screens */}
       {step === 'age' && <NumberPicker key="by" label={ds.birthYear} value={birthYear} min={thisYear - 90} max={thisYear - 18} step={1} vertical onChange={setBirthYear}/>}
       {step === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={120} max={230} step={1} unit="cm" vertical onChange={setHeight}/>}
-      {step === 'weight' && <NumberPicker key="w" label={ds.weight} value={weight} min={30} max={250} step={0.5} unit="kg" vertical onChange={setWeight}/>}
+      {step === 'weight' && <NumberPicker key="w" label={ds.weight} value={weight} min={30} max={250} step={0.5} unit="kg" onChange={setWeight}/>}
       {step === 'weight' && !bodyOk && <p className="ob3-note" role="alert">{ds.bodyImplausible}</p>}
       {step === 'goal' && pills(['lose', 'muscle', 'strength', 'fit'] as const, goal, setGoal, v => q.goals[v], 'col')}
       {step === 'level' && pills(['beginner', 'intermediate', 'advanced'] as const, level, setLevel, v => q.levels[v])}
@@ -113,7 +132,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
         {(screening.heart || screening.chestPain || screening.dizziness || screening.pregnancy) && <p className="ob3-note" role="note">{u.reviewRequired}</p>}</>}
       {step === 'review' && <div className="ob3-review">{overview.map(([title, value, n]) => <button type="button" key={title} disabled={busy} onClick={() => goTo(n)}><span><strong>{title}</strong><small>{value}</small></span><em>{ds.edit}</em></button>)}</div>}
     </div>
-    <div className="ob3-foot">{errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
-      <button type="button" className="ob3-next" disabled={!valid || busy} onClick={() => last ? void finish() : next()}>{busy ? <><Loader2 className="spin" size={20}/>{q.making}</> : last ? ds.createPlan : ds.next}</button></div>
+    {!busy && <div className="ob3-foot">{errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
+      <button type="button" className="ob3-next" disabled={!valid || busy} onClick={() => last ? void finish() : next()}>{last ? ds.createPlan : ds.next}</button></div>}
   </section>;
 }

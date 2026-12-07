@@ -47,6 +47,6 @@ export function NumberPicker({ label, value, min, max, step = 1, unit, vertical 
       </div>
       <div className="picker-indicator" aria-hidden="true"/>
     </div>
-    {vertical && <output className="sr-only">{value}</output>}
+    {vertical && <div className="picker-value"><output>{value}</output>{unit && <span>{unit}</span>}</div>}
   </div>;
 }
