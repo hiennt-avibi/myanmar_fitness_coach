@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, X } from 'lucide-react';
 import { useLanguage } from '@/shared/language';
 import { publicHome } from '@/locales/public-home';
 import { phoneLogin } from '@/locales/phone-login';
@@ -18,8 +18,8 @@ function signInMessage(code: string, status: number, p: typeof phoneLogin.en) {
   return p.failed;
 }
 
-export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
-  const { t, locale } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'];
+export function AuthView({ signedIn, close }: { signedIn: () => Promise<void>; close?: () => void }) {
+  const { t, locale, setLocale } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'];
   const p = phoneLogin[locale === 'my-MM' ? 'my' : 'en'];
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [phone, setPhone] = useState(''), [otp, setOtp] = useState('');
   const [needsOtp, setNeedsOtp] = useState(false), [secs, setSecs] = useState(0), [resent, setResent] = useState(false);
@@ -84,7 +84,14 @@ export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
   const server = error.startsWith('server:') ? error.split(':') : null;
   const message = error === 'OTP_INCOMPLETE' ? p.otpIncomplete : server ? signInMessage(server[2] ?? '', Number(server[1]) || 0, p) : error;
   const clock = `0:${secs < 10 ? '0' : ''}${secs}`;
-  return <section className="member-login" aria-labelledby="member-login-title">
+  const my = locale === 'my-MM';
+  return <section className={`member-login ${close ? 'is-cover' : ''}`} aria-labelledby="member-login-title">
+    <div className="mg-auth-bar">
+      {close && <button type="button" className="mg-auth-x" aria-label={x.back} onClick={close}><X size={22} aria-hidden="true"/></button>}
+      <button type="button" className="mg-auth-lang" aria-label={my ? 'Myanmar' : 'English'} onClick={() => setLocale(my ? 'en' : 'my-MM')}>
+        {my ? <FlagMy/> : <FlagEn/>}<span>{my ? 'MY' : 'EN'}</span>
+      </button>
+    </div>
     <div className="mg-auth-logo">
       <svg className="mg-logo-m" width={36} height={36} viewBox="0 0 36 36" aria-hidden="true">
         <rect width={36} height={36} rx={10} fill="var(--mf-cta, #ff7e00)"/>
@@ -130,4 +137,11 @@ export function AuthView({ signedIn }: { signedIn: () => Promise<void> }) {
     </form>
     <div className="mg-auth-foot"><a href="/billing" className="ds-link">{x.prices}<ArrowRight size={18}/></a></div>
   </section>;
+}
+
+function FlagEn() {
+  return <svg className="mg-auth-flag" viewBox="0 0 60 30" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="2"/><path d="M30,0 V30 M0,15 H60" stroke="#fff" strokeWidth="10"/><path d="M30,0 V30 M0,15 H60" stroke="#C8102E" strokeWidth="6"/></svg>;
+}
+function FlagMy() {
+  return <svg className="mg-auth-flag" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="13.4" fill="#FECB00"/><rect y="13.3" width="60" height="13.4" fill="#34B233"/><rect y="26.6" width="60" height="13.4" fill="#EA2839"/><polygon points="30,10 32.47,17.6 40.46,17.6 33.99,22.3 36.47,29.9 30,25.2 23.53,29.9 26.01,22.3 19.54,17.6 27.53,17.6" fill="#fff"/></svg>;
 }

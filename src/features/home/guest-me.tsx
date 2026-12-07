@@ -4,7 +4,7 @@
 // (body, schedule, notifications, usage statistics, units & equipment, Google) leads to sign-in. "Sign out" becomes
 // "Sign in", and only that (or an account-only row) opens the sign-in page.
 import { useEffect, useState } from 'react';
-import { BarChart3, Bell, CalendarCheck, ChevronRight, Crown, LogIn, Settings, SlidersHorizontal, UserRound } from 'lucide-react';
+import { BarChart3, Bell, CalendarCheck, ChevronRight, Crown, LogIn, Monitor, Moon, Settings, SlidersHorizontal, Sun, UserRound } from 'lucide-react';
 import { useLanguage } from '@/shared/language';
 import { setThemeMode, useThemeMode, type ThemeMode } from '@/shared/theme';
 import type { Locale } from '@/shared/types';
@@ -58,7 +58,11 @@ export function GuestSettings({ back, signIn }: { back: () => void; signIn: () =
     <h2 className="me2-h2">{m.language}</h2>
     <Segmented<Locale> label={m.language} value={locale} onChange={v => v !== locale && setLocale(v)} options={[{ value: 'my-MM', label: 'မြန်မာ', lang: 'my' }, { value: 'en', label: 'English', lang: 'en' }]}/>
     <h2 className="me2-h2">{m.theme}</h2>
-    <Segmented<ThemeMode> label={m.theme} value={theme} onChange={setThemeMode} options={(['system', 'light', 'dark'] as const).map(v => ({ value: v, label: m.themes[v] }))}/>
+    <Segmented<ThemeMode> iconsOnly label={m.theme} value={theme} onChange={setThemeMode} options={[
+      { value: 'system', label: m.themes.system, ariaLabel: 'System', icon: <Monitor size={16} aria-hidden="true"/> },
+      { value: 'light', label: m.themes.light, ariaLabel: 'Light', icon: <Sun size={16} aria-hidden="true"/> },
+      { value: 'dark', label: m.themes.dark, ariaLabel: 'Dark', icon: <Moon size={16} aria-hidden="true"/> },
+    ]}/>
     <h2 className="me2-h2">{m.privacy}</h2>
     <div className="me2-card me2-toggles"><LowDataSwitch label={m.lowData}/></div>
     <h2 className="me2-h2">{x.accountSettings}</h2>

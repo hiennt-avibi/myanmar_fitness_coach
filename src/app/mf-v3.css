@@ -154,6 +154,12 @@ div.mf-ht{cursor:default}
 .member-login{position:relative;overflow:hidden;min-height:min(760px,calc(100dvh - 140px));display:flex;flex-direction:column;justify-content:flex-end;gap:20px;
   padding:24px 20px!important;border:0!important;border-radius:16px;color:#fff;
   background:linear-gradient(to bottom,rgb(13 13 14/.05) 0,rgb(13 13 14/.25) 40%,#0d0d0e 78%),url(/images/poster/signin.webp) 50% 20%/cover no-repeat #0d0d0e!important}
+.member-login.is-cover{position:fixed;z-index:40;inset:0;width:100%;max-width:none;margin:0;min-height:100dvh;height:100dvh;border-radius:0;justify-content:flex-end}
+.public-app.is-login .mobile-nav,.public-app.is-login .sidebar{display:none}
+.mg-auth-bar{position:absolute;z-index:2;top:max(12px,env(safe-area-inset-top));left:8px;right:12px;display:flex;align-items:center;justify-content:space-between}
+.mg-auth-x{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:999px;background:rgb(0 0 0/.35);color:#fff;cursor:pointer}
+.mg-auth-lang{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-left:auto;padding:4px 12px 4px 6px;border:1px solid rgb(255 255 255/.28);border-radius:999px;background:rgb(0 0 0/.35);color:#fff;font:600 13px/1 var(--ds-font);cursor:pointer}
+.mg-auth-flag{width:22px;height:16px;border-radius:2px;overflow:hidden}
 .member-login .mg-auth-logo{display:flex;align-items:center;gap:12px}
 .member-login .mg-logo-t{display:flex;flex-direction:column;line-height:1.15}
 .member-login .mg-logo-t b{font:500 18px/1.2 var(--ds-head);color:#fff}

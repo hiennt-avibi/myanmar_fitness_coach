@@ -33,7 +33,7 @@ export function SettingsScreen() {
           { value: 'en', label: 'English', lang: 'en', ariaLabel: 'English', icon: <FlagEnglish/> },
         ]}/></div>
       <div className="me2-pref"><span>{m.theme}</span>
-        <Segmented<ThemeMode> label={m.theme} value={theme} onChange={v => { track({ name: 'theme_changed', props: { mode: v } }); setThemeMode(v); }}
+        <Segmented<ThemeMode> iconsOnly label={m.theme} value={theme} onChange={v => { track({ name: 'theme_changed', props: { mode: v } }); setThemeMode(v); }}
           options={[
             { value: 'system', label: m.themes.system, ariaLabel: 'System', icon: <Monitor size={16} aria-hidden="true"/> },
             { value: 'light', label: m.themes.light, ariaLabel: 'Light', icon: <Sun size={16} aria-hidden="true"/> },

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ChevronRight, Clock, Crown, Flame as FlameIcon, Plus } from 'lucide-react';
+import { Clock, Flame as FlameIcon, Plus } from 'lucide-react';
 import { Bell, CalendarCheck, Home, Dumbbell, ChartNoAxesCombined, UserRound, Play } from '@/shared/app-icons';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
@@ -71,7 +71,7 @@ export function PublicHome({ open }: { open: (view: View) => void }) {
  *  guest Me / Settings screens, and every member-only destination opens sign-in, remembering where to go afterwards. */
 type Page = 'home' | 'me' | 'settings' | 'login';
 export function PublicApp({ signedIn }: { signedIn: () => Promise<void> }) {
-  const { locale } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'], u = useTrainingLanguage().ux;
+  const u = useTrainingLanguage().ux;
   const [page, setPage] = useState<Page>('home'); const [from, setFrom] = useState<Page>('home');
   useEffect(() => { const requested = new URLSearchParams(window.location.search).get('view'); if (requested && MEMBER_DESTINATIONS.includes(requested as View)) open(requested as View); }, []);
   const show = (p: Page) => { setPage(p); window.scrollTo({ top: 0 }); };
@@ -79,8 +79,8 @@ export function PublicApp({ signedIn }: { signedIn: () => Promise<void> }) {
   const navigation = [{ id: 'home', icon: Home }, { id: 'myplan', icon: CalendarCheck }, { id: 'discover', icon: Dumbbell }, { id: 'journey', icon: ChartNoAxesCombined }, { id: 'me', icon: UserRound }] as const;
   const tab = (id: (typeof navigation)[number]['id']) => id === 'home' ? show('home') : id === 'me' ? show('me') : open(id);
   const active = (id: string) => (page === 'home' ? 'home' : page === 'login' ? (from === 'home' ? '' : 'me') : 'me') === id ? 'active' : '';
-  return <div className={`app-shell public-app ${page === 'home' ? 'home-route' : ''}`}><aside className="sidebar"><Logo/><nav>{navigation.map(n => <button key={n.id} className={active(n.id)} onClick={() => tab(n.id)}><n.icon size={20}/>{u.nav[n.id]}</button>)}</nav></aside><div className="main-column"><main>
-    {page === 'login' ? <><button className="ds-link public-back" onClick={() => show(from)}><ChevronRight size={16}/>{from === 'home' ? x.home : x.back}</button><AuthView signedIn={signedIn}/></>
+  return <div className={`app-shell public-app ${page === 'home' ? 'home-route' : ''} ${page === 'login' ? 'is-login' : ''}`}><aside className="sidebar"><Logo/><nav>{navigation.map(n => <button key={n.id} className={active(n.id)} onClick={() => tab(n.id)}><n.icon size={20}/>{u.nav[n.id]}</button>)}</nav></aside><div className="main-column"><main>
+    {page === 'login' ? <AuthView signedIn={signedIn} close={() => show(from)}/>
       : page === 'me' ? <GuestMe signIn={() => open('me')} settings={() => show('settings')}/>
       : page === 'settings' ? <GuestSettings back={() => show('me')} signIn={() => open('me')}/>
       : <PublicHome open={open}/>}
