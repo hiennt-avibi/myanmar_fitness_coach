@@ -52,7 +52,7 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
         } catch { /* the first list still stands */ }
       }
       // the plan keeps beginners short; when that is well under the chosen time, offer the full-length suggested set instead
-      if(focus!=='stretch'&&d.seconds<mins*60*0.75&&intensity!=='light'&&!shuffle){try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length&&s.seconds>d.seconds){setDay(s);setLonger(true);return;}}catch{/* keep plan day */}}
+      if(focus!=='stretch'&&d.seconds<mins*60*0.75&&intensity!=='light'&&!shuffle){try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length&&s.seconds>d.seconds){setDay(s);setLonger(s.seconds>(data.profile?.sessionMinutes??mins)*60);return;}}catch{/* keep plan day */}}
       setDay(d);})
       .catch(async()=>{if(focus==='stretch'){if(!cancelled)setError(true);return;}try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length){setDay(s);setWarn(true);}else setError(true);}catch{if(!cancelled)setError(true);}});
     return ()=>{cancelled=true;};
