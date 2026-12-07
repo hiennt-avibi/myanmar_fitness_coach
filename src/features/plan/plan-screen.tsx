@@ -2,7 +2,7 @@
 import { guardPlace, useBilling } from '../billing/use-billing';
 import { Dumbbell, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowLeftRight, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, FolderHeart, LayoutGrid, ListPlus, Loader2, Lock, Pencil, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, LayoutGrid, Loader2, Lock, Pencil, RotateCcw, Undo2 } from 'lucide-react';
 import { useApp, type View } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { gameApi } from '@/shared/game-client';
@@ -22,9 +22,10 @@ import { personalUi } from '@/locales/personal-ui';
 import { Mascot } from '../gamification/mascot';
 import { getLocation, startPlanDay, type Plan, type PlanDayView } from './plan-view';
 import { StretchList } from './stretch-list';
+import { ProgramsScreen } from './programs-screen';
 
 type PersonalPlan = Plan & { trainingWeekdays?: number[]; bodyPreferences?: BodyPreferences };
-type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' } | { kind: 'schedule' };
+type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' } | { kind: 'schedule' } | { kind: 'programs' };
 type GoalChoice = 'lose' | 'general_fitness' | 'build_strength' | 'build_muscle' | 'improve_endurance';
 type Level = 'beginner' | 'intermediate' | 'advanced';
 const P = '/images/poster/', B = '/images/banners/';
@@ -42,7 +43,6 @@ const coverFor = (days: { day: number; split: string }[], day: number) => {
   for (const d of [...days].sort((x, y) => x.day - y.day)) { const list = COVERS[d.split] ?? FULL;
     const pick = list.find(src => !used.has(src)) ?? list[(d.day - 1) % list.length]; used.add(pick); if (d.day === day) { out = pick; break; } }
   return out; };
-const PROGRAMS = ['personal', 'four_day', 'gym_beginner'] as const;
 const MINUTES = [10, 20, 30, 45] as const;
 
 // Personal tab (owner design 2026-12-03 v5): plan name, bee stage card, this week's days as a timeline (today expanded
@@ -54,12 +54,12 @@ let pendingReturn: View | null = null;
 export function openPlanSchedule(go: (v: View) => void, from: View) { pendingReturn = from; go('myplan'); }
 
 export function PlanScreen() {
-  const { data, go, openWorkout, openTrain, notify, refresh } = useApp(); const gymLocked = useBilling().locked('gym'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
+  const { data, go, openWorkout, notify, refresh } = useApp(); const gymLocked = useBilling().locked('gym'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
   const p = personalUi[locale === 'my-MM' ? 'my' : 'en'], lk = planLock[locale === 'my-MM' ? 'my' : 'en'];
   const [plan, setPlan] = useState<PersonalPlan | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
   const [location, setLocation] = useState<'home' | 'gym'>('home'); const [busy, setBusy] = useState<number | null>(null);
   const [fromMe] = useState(() => { const v = pendingReturn; pendingReturn = null; return v; });
-  const [screen, setScreenState] = useState<Screen>(fromMe ? { kind: 'schedule' } : { kind: 'plan' }); const [programs, setPrograms] = useState(false);
+  const [screen, setScreenState] = useState<Screen>(fromMe ? { kind: 'schedule' } : { kind: 'plan' }); const [programBusy, setProgramBusy] = useState(false);
   const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [swapping, setSwapping] = useState(false);
   const load = (l: 'home' | 'gym') => trainingApi<PersonalPlan>(`plan?location=${l}`).then(setPlan).catch(e => notify(trainingErrorText(e, t, tt)));
   useEffect(() => { const l = getLocation(data.profile?.trainingLocation, data.trainingModes); setLocation(l); void load(l); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
@@ -79,7 +79,10 @@ export function PlanScreen() {
     catch (e) { notify(trainingErrorText(e, t, tt)); setBusy(null); }
   }
   async function changeProgram(next: ProgramKey) {
-    try { await trainingApi('program', { program: next }); setPrograms(false); await load(location); } catch (e) { notify(trainingErrorText(e, t, tt)); }
+    if (programBusy || next === plan?.program) return;
+    setProgramBusy(true);
+    try { await trainingApi('program', { program: next }); await load(location); } catch (e) { notify(trainingErrorText(e, t, tt)); }
+    finally { setProgramBusy(false); }
   }
   async function swap(item: PlanItem, to: string | null) {
     setSwapping(true);
@@ -93,6 +96,8 @@ export function PlanScreen() {
     saved={async () => { await refresh(); await load(location); setScreen({ kind: 'plan' }); notify(p.saved); }}/>;
   if (screen.kind === 'schedule') return <Schedule initial={plan.trainingWeekdays ?? []} back={() => (fromMe ? go(fromMe) : setScreen({ kind: 'edit' }))}
     saved={async () => { await refresh(); await load(location); if (fromMe) go(fromMe); else setScreen({ kind: 'edit' }); notify(p.daysSaved); }}/>;
+  if (screen.kind === 'programs') return <ProgramsScreen active={plan.program} gymOn={data.trainingModes?.gym !== false} busy={programBusy}
+    titles={u.programs} copy={p} backLabel={u.back} onBack={() => setScreen({ kind: 'plan' })} onViewWeek={() => setScreen({ kind: 'plan' })} onUse={next => void changeProgram(next)}/>;
 
   const dayView = screen.kind === 'day' ? plan.days.find(x => x.day === screen.day) : undefined;
   if (dayView) {
@@ -122,7 +127,7 @@ export function PlanScreen() {
         <button type="button" className="mf-ps-go" disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}>
           {busy === d.day ? <Loader2 className="spin" size={20}/> : again && !data.activeSession ? <RotateCcw size={20}/> : <Play size={20}/>}
           <span>{busy === d.day ? u.starting : data.activeSession ? u.resume : again ? p.again : p.startNow}</span></button></div>}
-      {!canStart && !d.done && !data.activeSession && <div className="mf-ps-cta"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow} · {lk.badge}</span></button></div>}
+      {!canStart && !d.done && !data.activeSession && <div className="mf-ps-cta"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow}</span></button></div>}
       {swapFor && <Modal title={u.swapTitle.replace('{name}', name(swapFor.id))} close={() => setSwapFor(null)}>
         <div className="mf-ps-sheet">
           <p>{p.swapSheetHint.replace('{place}', location === 'gym' ? tt.gym : tt.home)}</p>
@@ -141,11 +146,11 @@ export function PlanScreen() {
   const doneToday = plan.days.find(x => x.done && sameDay(x.doneOn));
   return <section className="mf-ps">
     <header className="mf-ps-head"><h1>{p.title}</h1><button type="button" className="mf-ps-edit" onClick={() => setScreen({ kind: 'edit' })}><Pencil size={16}/>{p.edit}</button></header>
-    <div className="mf-ps-namerow"><h2 className="mf-ps-name">{plan.program === 'personal' ? p.planName.replace('{goal}', data.profile?.weightGoal === 'lose' ? tt.quiz.goals.lose : t[data.profile?.goal ?? 'general_fitness']) : u.programs[plan.program].title}</h2><button type="button" className="mf-ps-change" onClick={() => setPrograms(true)}>{p.change}</button></div>
+    <div className="mf-ps-namerow"><h2 className="mf-ps-name">{plan.program === 'personal' ? p.planName.replace('{goal}', data.profile?.weightGoal === 'lose' ? tt.quiz.goals.lose : t[data.profile?.goal ?? 'general_fitness']) : u.programs[plan.program].title}</h2><button type="button" className="mf-ps-change" onClick={() => setScreen({ kind: 'programs' })}>{p.change}</button></div>
     <div className="mf-ps-stage"><span className="mf-ps-bee"><Mascot state={plan.completed === plan.total && plan.total ? 'celebrating' : 'idle'} size={56} label=""/></span>
       <span><small>{p.weekOnly.replace('{w}', String(blockWeek)).replace('{m}', '4')}</small>
         <strong>{u.stages[plan.stage]}{plan.deload ? ` · ${u.deloadWeek}` : ''}</strong></span>
-      <b className="mf-ps-count" aria-label={p.weekOf.replace('{w}', String(blockWeek)).replace('{m}', '4').replace('{d}', String(plan.completed)).replace('{t}', String(plan.total))}><LayoutGrid size={16} aria-hidden="true"/>{plan.completed}/{plan.total}</b></div>
+      <b className="mf-ps-count" role="progressbar" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.completed} aria-label={p.weekOf.replace('{w}', String(blockWeek)).replace('{m}', '4').replace('{d}', String(plan.completed)).replace('{t}', String(plan.total))}><LayoutGrid size={20} aria-hidden="true"/>{plan.completed}/{plan.total}</b></div>
     {plan.source === 'ai' && plan.aiRationale && <p className="mf-ps-bnote" role="note">{(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}</p>}
     {(plan.missed ?? 0) > 0 && <p className="mf-ps-bnote" role="note">{lk.missed.replace('{n}', String(plan.missed)).replace('{d}', String(plan.current))}</p>}
     {plan.days.some(d => d.minutes < plan.sessionMinutes - 3) && <p className="mf-ps-muted">{copy.budgetHint}</p>}
@@ -164,7 +169,7 @@ export function PlanScreen() {
             <span className="mf-ps-now-chips"><span><Clock size={14} aria-hidden="true"/>{d.minutes} {u.min}</span><span><Dumbbell size={14} aria-hidden="true"/>{d.items.length} {u.exercises}</span></span>
           </button>
           {locked
-            ? <div className="mf-ps-day-act"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{lk.badge}</span></button></div>
+            ? <div className="mf-ps-day-act"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow}</span></button></div>
             : <div className="mf-ps-day-act"><MusicPicker iconOnly/><button type="button" className="mf-ps-go" disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}>
               {busy === d.day ? <Loader2 className="spin" size={20}/> : <Play size={20}/>}<span>{busy === d.day ? u.starting : data.activeSession ? u.resume : p.startNow}</span></button></div>}
         </article>
@@ -178,14 +183,6 @@ export function PlanScreen() {
     {current && plan.lockedToday && !data.activeSession && <div className="mf-ps-locked" role="status"><p className="mf-ps-bnote">{lk.locked.replace('{n}', String(current.day))}</p>
       <div className="mf-ps-locked-row">{doneToday && <button type="button" className="mf-ps-pill" disabled={busy !== null} onClick={() => void start(doneToday)}>{busy === doneToday.day ? <Loader2 className="spin" size={18}/> : <RotateCcw size={18}/>}{lk.again} · {u.day} {doneToday.day}</button>}
         <button type="button" className="mf-ps-pill" onClick={() => go('discover')}><Compass size={18}/>{lk.free}</button></div></div>}
-    <section className="mf-ps-more" aria-labelledby="mf-ps-more"><h2 id="mf-ps-more">{p.more}</h2>
-      <button type="button" className="mf-ps-opt-card" onClick={() => go('plans')}><span className="mf-ps-ico" aria-hidden="true"><FolderHeart size={20}/></span><span><strong>{p.savedPlans}</strong><small>{p.savedPlansHint}</small></span><ChevronRight size={20} aria-hidden="true"/></button>
-      <button type="button" className="mf-ps-opt-card" onClick={() => openTrain({ mode: 'free', name: u.myWorkout, rows: [] })}><span className="mf-ps-ico" aria-hidden="true"><ListPlus size={20}/></span><span><strong>{p.buildOwn}</strong><small>{p.buildOwnHint}</small></span><ChevronRight size={20} aria-hidden="true"/></button>
-    </section>
-    {programs && <Modal title={u.chooseProgram} close={() => setPrograms(false)}>
-      <div className="mf-ps-sheet">{PROGRAMS.filter(x => x !== 'gym_beginner' || data.trainingModes?.gym !== false).map(x => <button key={x} type="button" className={`mf-ps-opt ${plan.program === x ? 'on' : ''}`} aria-pressed={plan.program === x} onClick={() => void changeProgram(x)}>
-        <span><strong>{u.programs[x].title}</strong><small>{u.programs[x].desc}</small></span>{plan.program === x && <Check size={20}/>}</button>)}</div>
-    </Modal>}
   </section>;
 }
 
