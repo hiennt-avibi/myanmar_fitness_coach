@@ -17,7 +17,7 @@ import {progressionFor,progressOverview} from '@/server/progression';
 import {getSession} from '@/server/services';
 import {persistDatabase} from '@/server/durability';
 import {recordClientEvents,setAnalyticsOptOut,trackRoute} from '@/server/analytics';
-import {addWater,dayScores,getPlan,getPrefs,savePrefs,setProgram,streakBoard,undoWater,waterSummary,swapExercise} from '@/server/plan';
+import {addWater,dayScores,getPlan,getPrefs,savePrefs,setProgram,setWaterGoal,streakBoard,undoWater,waterSummary,swapExercise} from '@/server/plan';
 import {ApiError} from '@/server/validation';
 import {billingFor,demoPurchase,requireFeature,withCredits} from '@/server/billing';
 import {logRouteError} from '@/server/support-log';
@@ -81,6 +81,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&key==='water')result=await waterSummary(user.id);
   else if(write&&key==='water')result=await addWater(user.id,body);
   else if(write&&key==='water/undo')result=await undoWater(user.id);
+  else if(write&&key==='water/goal')result=await setWaterGoal(user.id,body);
   else if(write&&key==='events')result=await recordClientEvents(user.id,body,request);
   else if(write&&key==='analytics-pref')result=await setAnalyticsOptOut(user.id,body);
   else if(!write&&key==='motivation'){const m=await dailyMotivation(user.id,new URL(request.url).searchParams.get('locale')??'my-MM');if(m.generated)await persistDatabase();result={line:m.line};}

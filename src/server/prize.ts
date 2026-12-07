@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
-import { waterTargetMl } from './plan';
+import { effectiveWaterMl } from './plan';
 
 // Monthly prize plan (Mytel proposal): the 5 paid subscribers with the most XP in the Asia/Yangon month win cash.
 // XP (CMS-editable): each completed workout (the app credits at most one workout a day: the daily cap), each day the
@@ -36,7 +36,7 @@ export async function leaderboard(month = monthNow()) {
   const users = [...new Set(paid.map(g => g.userId))];
   if (!users.length) return [];
   const [people, credits, water, weights] = await Promise.all([
-    prisma.user.findMany({ where: { id: { in: users } }, select: { id: true, name: true, email: true, profile: { select: { nickname: true } } } }),
+    prisma.user.findMany({ where: { id: { in: users } }, select: { id: true, name: true, email: true, profile: { select: { nickname: true, waterGoalMl: true } } } }),
     prisma.workoutCredit.findMany({ where: { userId: { in: users }, day: { startsWith: month } }, select: { userId: true, day: true } }),
     prisma.waterLog.findMany({ where: { userId: { in: users }, day: { startsWith: month } }, select: { userId: true, day: true, ml: true } }),
     prisma.bodyMeasurement.findMany({ where: { userId: { in: users } }, orderBy: { recordedAt: 'desc' }, select: { userId: true, weightKg: true } }),
@@ -46,7 +46,7 @@ export async function leaderboard(month = monthNow()) {
     let run = 0, streaks = 0; days.forEach((d, i) => { run = i && days[i - 1] === prevDay(d) ? run + 1 : 1; if (run % 7 === 0) streaks++; });
     const kg = weights.find(w => w.userId === u.id)?.weightKg ?? null, byDay = new Map<string, number>();
     for (const w of water) if (w.userId === u.id) byDay.set(w.day, (byDay.get(w.day) ?? 0) + w.ml);
-    const waterDays = [...byDay].filter(([d, ml]) => ml >= waterTargetMl(kg, days.includes(d))).length;
+    const waterDays = [...byDay].filter(([d, ml]) => ml >= effectiveWaterMl(u.profile?.waterGoalMl, kg, days.includes(d))).length;
     const monthlyBonus = paidGrants.some(g => g.userId === u.id && (codes.get(g.action)?.durationDays ?? 0) >= 30);
     const xp = days.length * rules.workout + waterDays * rules.water + streaks * rules.streak7 + (monthlyBonus ? rules.monthlyPackage : 0);
     const first = (u.profile?.nickname || u.name || '').trim().split(/\s+/);

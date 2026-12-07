@@ -9,5 +9,7 @@ test('a saved water goal overrides the formula and a null goal restores it', () 
   expect(parseWaterGoal({ goalMl: null })).toEqual({ goalMl: null });
   expect(() => parseWaterGoal({ goalMl: 500 })).toThrow();
   expect(() => parseWaterGoal({ goalMl: 7000 })).toThrow();
+  expect(() => parseWaterGoal({ goalMl: 2600 })).toThrow();
+  expect(() => parseWaterGoal({ goalMl: 2450 })).toThrow();
   expect(() => parseWaterGoal({ goalMl: 2500, userId: 'other' })).toThrow();
 });

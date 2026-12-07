@@ -45,5 +45,7 @@ test('water goal 2500 applies, null restores the formula, and out of range is re
   expect(reset.targetMl).toBe(reset.autoMl);
   await expect(setWaterGoal(id, { goalMl: 500 })).rejects.toThrow();
   await expect(setWaterGoal(id, { goalMl: 7000 })).rejects.toThrow();
+  await expect(setWaterGoal(id, { goalMl: 2600 })).rejects.toThrow();
+  await expect(setWaterGoal(id, { goalMl: 2450 })).rejects.toThrow();
   await expect(setWaterGoal(id, { goalMl: 2500, userId: 'other' })).rejects.toThrow();
 });

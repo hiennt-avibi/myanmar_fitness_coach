@@ -934,8 +934,11 @@ div.mf-ht{cursor:default}
 }
 .wm-goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .wm-goal input{width:7.5rem;min-height:44px}
-.meal-photo.wm-card .button,.wm-log .button{min-height:44px}
-.wm-log input{min-height:44px;border-radius:999px}
+.meal-photo.wm-card .button,.wm-log .button{min-height:44px;border-radius:999px;max-width:100%}
+.wm-log input{min-height:44px;border-radius:999px;max-width:100%}
+.wm-card .wm-log.wm-card{padding:0;background:transparent}
+.wm,.wm-card,.wm-chips,.wm-foods,.wm-log{max-width:100%;min-width:0}
+.wm-chips{flex-wrap:wrap}
 .ob3[data-busy="1"] .ob3-body>:not(.ob3-making){display:none}
 .ob3-making{display:flex;flex-direction:column;gap:12px;padding:8px 0 24px}
 .ob3-making h2{margin:0;font:500 22px/1.4 var(--ds-head)}

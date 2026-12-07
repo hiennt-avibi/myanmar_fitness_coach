@@ -8,12 +8,12 @@ import { useTrainingLanguage } from '@/shared/training-language';
 import { FOOD_PRESETS } from '@/shared/energy';
 import { buzz } from '@/shared/wake-lock';
 import { waterMeals } from '@/locales/water-meals';
-import { NutritionView } from '../training/nutrition-view';
+import { Modal } from '@/shared/ui';
 import { QuickFoodLog } from '../training/quick-log';
-import { BeeTip } from '../gamification/bee-tip';
+import { NutritionView } from '../training/nutrition-view';
 import { MealPhoto } from './meal-photo';
 
-type Water = { day: string; totalMl: number; targetMl: number; weightKg: number | null; workedOut: boolean; entries: { id: string; ml: number; at: string }[]; week: { day: string; ml: number }[] };
+type Water = { day: string; totalMl: number; targetMl: number; goalMl: number | null; autoMl: number; weightKg: number | null; workedOut: boolean; entries: { id: string; ml: number; at: string }[]; week: { day: string; ml: number }[] };
 type Food = { id: string; meal: string; description: string; kcal: number; proteinG: number };
 type Energy = { targetIntake: number | null; protein: [number, number] | null; daily: { intake: number; protein: number }[]; foodsToday: Food[] };
 const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack'; };
@@ -50,21 +50,39 @@ export function WaterView() {
   const tt = useTrainingLanguage(); const u = tt.ux; const { locale } = useLanguage(); const { go } = useApp();
   const c = waterMeals[locale === 'my-MM' ? 'my' : 'en'];
   const [w, setW] = useState<Water | null>(null); const [e, setE] = useState<Energy | null>(null); const [busy, setBusy] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false); const [goalDraft, setGoalDraft] = useState(2500); const [goalError, setGoalError] = useState('');
   const loadEnergy = () => trainingApi<Energy>('energy').then(setE).catch(() => {});
   useEffect(() => { trainingApi<Water>('water').then(setW).catch(() => {}); void loadEnergy(); }, []);
   async function add(ml: number) { setBusy(true); try { setW(await trainingApi<Water>('water', { ml })); buzz(20); } finally { setBusy(false); } }
   async function undo() { setBusy(true); try { setW(await trainingApi<Water>('water/undo', {})); } finally { setBusy(false); } }
   async function addFood(p: (typeof FOOD_PRESETS)[number]) { setBusy(true); try { await trainingApi('energy/food', { meal: mealNow(), description: tt.foods[p.key], kcal: p.kcal, proteinG: p.protein }); buzz(20); await loadEnergy(); } finally { setBusy(false); } }
   async function removeFood(id: string) { setBusy(true); try { await trainingApi('energy/delete', { kind: 'food', id }); await loadEnergy(); } finally { setBusy(false); } }
+  function openGoal() {
+    if (!w) return;
+    const base = w.goalMl ?? w.autoMl;
+    setGoalDraft(Math.min(6000, Math.max(1000, Math.round(base / 250) * 250)));
+    setGoalError(''); setGoalOpen(true);
+  }
+  async function saveGoal(goalMl: number | null) {
+    if (goalMl !== null && (goalMl < 1000 || goalMl > 6000 || goalMl % 250 !== 0)) { setGoalError(c.goalInvalid); return; }
+    setBusy(true); setGoalError('');
+    try { setW(await trainingApi<Water>('water/goal', { goalMl })); setGoalOpen(false); } catch { setGoalError(c.goalInvalid); } finally { setBusy(false); }
+  }
   const pct = w ? Math.min(100, Math.round(w.totalMl / w.targetMl * 100)) : 0;
-  const max = Math.max(1, ...(w?.week.map(d => Math.max(d.ml, w.targetMl)) ?? [1]));
   const today = e?.daily.at(-1);
   return <section className="water-view wm">
     <div className="wm-head"><button type="button" className="icon-button" aria-label={c.back} onClick={() => go('home')}><ChevronLeft size={24}/></button><h1>{c.title}</h1></div>
     <section className="wm-card">
       <h2 className="wm-label">{c.water}</h2>
       {!w ? <div className="sk sk-hero"/> : <>
-        <div className="wm-top"><div><p className="wm-big"><strong>{(w.totalMl / 1000).toFixed(2)}</strong> <span>{c.of.replace('{n}', (w.targetMl / 1000).toFixed(1))}</span></p><p className="wm-sub">{pct >= 100 ? u.waterDone : c.pctGoal.replace('{p}', String(pct))}</p></div><Glass pct={pct} adds={w.entries.length}/></div>
+        <div className="wm-top"><div><p className="wm-big"><strong>{(w.totalMl / 1000).toFixed(2)}</strong> <span>{c.of.replace('{n}', (w.targetMl / 1000).toFixed(1))}</span></p><p className="wm-sub">{pct >= 100 ? u.waterDone : c.pctGoal.replace('{p}', String(pct))}</p>
+          <button type="button" className="wm-chip" onClick={openGoal}>{c.editGoal}</button></div><Glass pct={pct} adds={w.entries.length}/></div>
+        {goalOpen && <Modal title={c.editGoal} close={() => setGoalOpen(false)}>
+          <div className="wm-goal"><label>{c.goalHint}<input type="number" min={1000} max={6000} step={250} value={goalDraft} onChange={ev => setGoalDraft(Number(ev.target.value))}/></label>
+            <p className="wm-note">{c.recommended.replace('{n}', fmt(w.autoMl))}</p>
+            <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(goalDraft)}>{c.saveGoal}</button>
+            <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(null)}>{c.useRecommended}</button>
+            {goalError && <p className="error-text" role="alert">{goalError}</p>}</div></Modal>}
         <p className="wm-note">{c.rule}{w.workedOut ? c.ruleWorkout : ''}.</p>
         <div className="wm-chips">{[150, 250, 500].map(ml => <button key={ml} type="button" className="wm-chip" disabled={busy} onClick={() => void add(ml)}>+{ml} ml</button>)}
           <button type="button" className="wm-chip" disabled={busy || !w.entries.length} onClick={() => void undo()}><Undo2 size={15} aria-hidden="true"/>{u.undo}{w.entries.length ? ` (${w.entries[0].ml} ml)` : ''}</button></div>
@@ -79,13 +97,9 @@ export function WaterView() {
         {e.foodsToday.length > 0 && <ul className="wm-foods">{e.foodsToday.map(f => <li key={f.id}><span><b>{f.description}</b><small>{tt.meals[f.meal as keyof typeof tt.meals] ?? f.meal} · {f.kcal} kcal · {Math.round(f.proteinG)} g</small></span><button type="button" className="wm-rm" disabled={busy} onClick={() => void removeFood(f.id)}>{tt.remove2}</button></li>)}</ul>}
         <QuickFoodLog onSaved={loadEnergy}/>
         <div className="wm-chips" aria-label={c.quick}>{FOOD_PRESETS.slice(0, 6).map(p => <button key={p.key} type="button" className="wm-chip" disabled={busy} onClick={() => void addFood(p)}>{tt.foods[p.key]}</button>)}</div>
+        <NutritionView tipsOnly/>
       </>}
     </section>
-    <MealPhoto/>
-    {w && <section className="panel"><h3>{u.last7}</h3>
-      <div className="water-week">{w.week.map(d => <div key={d.day} title={`${d.day}: ${d.ml} ml`}><span style={{ height: `${d.ml / max * 100}%` }} className={d.ml >= w.targetMl ? 'met' : ''}/><small>{d.day.slice(8)}</small></div>)}</div></section>}
-    {w && <details className="explain-box"><summary>{u.howTarget}</summary><p>{u.targetExplain.replace('{kg}', w.weightKg ? String(w.weightKg) : '—').replace('{ml}', String(w.targetMl))}{w.workedOut ? ` ${u.workoutExtra}` : ''}</p></details>}
-    <BeeTip context="nutrition"/>
-    <NutritionView/>
+    <MealPhoto onSaved={loadEnergy}/>
   </section>;
 }

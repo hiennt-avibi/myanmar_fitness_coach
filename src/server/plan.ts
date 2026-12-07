@@ -225,7 +225,7 @@ export async function dayScores(userId: string, now = new Date()) {
     const rest = !planned.includes(weekday(day));
     const workout = ses.length ? Math.max(...ses.map(x => x.completionPct ?? 100)) : rest ? 100 : 0;
     const ml = water.filter(w => w.day === day).reduce((a, w) => a + w.ml, 0);
-    const waterPct = Math.min(100, Math.round(ml / waterTargetMl(weight?.weightKg ?? null, ses.length > 0) * 100));
+    const waterPct = Math.min(100, Math.round(ml / effectiveWaterMl(profile?.waterGoalMl, weight?.weightKg ?? null, ses.length > 0) * 100));
     const kcal = food.filter(f => f.day === day).reduce((a, f) => a + f.kcal, 0);
     const foodPct = kcal === 0 ? 0 : kcal <= kcalTarget * 1.1 ? Math.min(100, Math.round(kcal / kcalTarget * 100)) : Math.max(0, Math.round(100 - (kcal - kcalTarget * 1.1) / kcalTarget * 200));
     return { day, score: Math.round(workout * 0.5 + waterPct * 0.25 + foodPct * 0.25), workout, water: waterPct, food: foodPct, rest };
@@ -265,7 +265,7 @@ export async function setProgram(userId: string, raw: unknown) {
     await tx.aiMemory.upsert({ where: { userId_key: { userId, key: oldKey } }, create: { userId, key: oldKey, content }, update: { content } });
     const saved = await tx.aiMemory.findUnique({ where: { userId_key: { userId, key: `plan:position:${program}` } } });
     const state = saved ? z.object({ week: z.number().int().min(1), step: z.number().int().min(-1).max(8), days: z.number().int().min(1).max(6) }).parse(JSON.parse(saved.content)) : null;
-    await tx.fitnessProfile.update({ where: { userId }, data: { program, planWeek: state?.week ?? 1, planStep: state?.step ?? -1, daysPerWeek: state?.days ?? (program === 'four_day' ? 4 : program === 'gym_beginner' ? 3 : p.daysPerWeek) } });
+    await tx.fitnessProfile.update({ where: { userId }, data: { program, planWeek: state?.week ?? 1, planStep: state?.step ?? -1, daysPerWeek: state?.days ?? (program === 'four_day' ? 4 : program === 'gym_beginner' ? 3 : p.daysPerWeek) } }); // push_pull keeps the current days-per-week, same as personal
   });
   return { program };
 }
@@ -277,20 +277,34 @@ export function waterTargetMl(weightKg: number | null, workedOut: boolean) {
   const base = Math.round(((weightKg ?? 60) * 35) / 50) * 50;
   return Math.min(5000, Math.max(1500, base + (workedOut ? 500 : 0)));
 }
+/** Saved daily goal wins; null keeps the body-weight formula. */
+export function effectiveWaterMl(goalMl: number | null | undefined, weightKg: number | null, workedOut: boolean) {
+  return goalMl == null ? waterTargetMl(weightKg, workedOut) : goalMl;
+}
+const waterGoalInput = z.object({ goalMl: z.union([z.null(), z.number().int().min(1000).max(6000).refine(n => n % 250 === 0, 'STEP')]) }).strict();
+export function parseWaterGoal(raw: unknown) { return waterGoalInput.parse(raw); }
 async function tz(userId: string) { return (await prisma.fitnessProfile.findUnique({ where: { userId }, select: { timezone: true } }))?.timezone ?? 'Asia/Yangon'; }
 export async function waterSummary(userId: string, now = new Date()) {
   const zone = await tz(userId), today = civilDay(now, zone);
   const since = new Date(now.getTime() - 8 * 86400000);
-  const [logs, weight, workout] = await Promise.all([
+  const [logs, weight, workout, profile] = await Promise.all([
     prisma.waterLog.findMany({ where: { userId, createdAt: { gte: since } }, orderBy: { createdAt: 'asc' } }),
     prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }),
     prisma.workoutSession.findFirst({ where: { userId, status: 'completed', endedAt: { gte: new Date(now.getTime() - 36 * 3600000) } }, select: { endedAt: true }, orderBy: { endedAt: 'desc' } }),
+    prisma.fitnessProfile.findUnique({ where: { userId }, select: { waterGoalMl: true } }),
   ]);
   const workedOut = !!workout?.endedAt && civilDay(workout.endedAt, zone) === today;
   const todayLogs = logs.filter(l => l.day === today);
   const week = Array.from({ length: 7 }, (_, i) => { const d = civilDay(new Date(now.getTime() - (6 - i) * 86400000), zone); return { day: d, ml: logs.filter(l => l.day === d).reduce((n, l) => n + l.ml, 0) }; });
-  return { day: today, totalMl: todayLogs.reduce((n, l) => n + l.ml, 0), targetMl: waterTargetMl(weight?.weightKg ?? null, workedOut), weightKg: weight?.weightKg ?? null, workedOut,
+  const autoMl = waterTargetMl(weight?.weightKg ?? null, workedOut);
+  return { day: today, totalMl: todayLogs.reduce((n, l) => n + l.ml, 0), targetMl: effectiveWaterMl(profile?.waterGoalMl, weight?.weightKg ?? null, workedOut), goalMl: profile?.waterGoalMl ?? null, autoMl, weightKg: weight?.weightKg ?? null, workedOut,
     entries: todayLogs.map(l => ({ id: l.id, ml: l.ml, at: l.createdAt })).reverse(), week };
+}
+export async function setWaterGoal(userId: string, raw: unknown, now = new Date()) {
+  const { goalMl } = parseWaterGoal(raw);
+  const saved = await prisma.fitnessProfile.updateMany({ where: { userId }, data: { waterGoalMl: goalMl } });
+  if (!saved.count) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
+  return waterSummary(userId, now);
 }
 export async function addWater(userId: string, raw: unknown, now = new Date()) {
   const { ml } = z.object({ ml: z.number().int().min(50).max(1500) }).strict().parse(raw);
@@ -327,7 +341,7 @@ export async function streakBoard(userId: string, now = new Date()) {
   const rows = days.map(day => {
     const ml = water.filter(w => w.day === day).reduce((a, w) => a + w.ml, 0);
     const workedOut = sessions.some(x => x.endedAt && civilDay(x.endedAt, zone) === day);
-    const wt = waterTargetMl(weight?.weightKg ?? null, workedOut);
+    const wt = effectiveWaterMl(profile?.waterGoalMl, weight?.weightKg ?? null, workedOut);
     const meals = food.filter(f => f.day === day), kcal = meals.reduce((a, f) => a + f.kcal, 0);
     const pcts = sessions.filter(x => x.endedAt && civilDay(x.endedAt, zone) === day).map(x => x.completionPct ?? 100);
     return { day, waterPct: Math.min(100, Math.round(ml / wt * 100)), meals: meals.length, photos: meals.filter(f => f.source === 'photo').length,

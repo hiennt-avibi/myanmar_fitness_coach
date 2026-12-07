@@ -7,12 +7,12 @@ import { NUTRITION_EVIDENCE, nutritionGuidance, type Goal } from '@/shared/progr
 import { EnergyPanel } from './energy-panel';
 
 // Short, evidence-based eating guidance (WHO, ISSN, ACSM/AND/DC, EFSA). General advice for healthy adults only.
-export function NutritionView() {
+export function NutritionView({ tipsOnly = false }: { tipsOnly?: boolean }) {
   const { data } = useApp(); const tt = useTrainingLanguage();
   const food = nutritionGuidance(data.measurements[0]?.weightKg ?? null, (data.profile?.goal ?? 'general_fitness') as Goal);
   const list = (o: Record<string, string>) => <ul className="cue-list">{Object.values(o).map(x => <li key={x}>{x}</li>)}</ul>;
   return <div className="nutrition-view">
-    <EnergyPanel/>
+    {!tipsOnly && <EnergyPanel/>}
     {/* long evidence-based guidance stays one tap away so the tab is not a wall of text */}
     <details className="tips-fold"><summary><Lightbulb size={20}/><span>{tt.ux.nutritionTips}</span><ChevronDown className="fold-chev" size={20}/></summary>
     <section className="panel"><h2><Apple size={18}/> {tt.yourNumbers}</h2>
