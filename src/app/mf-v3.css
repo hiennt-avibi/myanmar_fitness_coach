@@ -151,16 +151,28 @@ div.mf-ht{cursor:default}
 @media(prefers-reduced-transparency:reduce){.mf-glass,.mf-ht,.mf-dot,.mf-icon-btn{-webkit-backdrop-filter:none;backdrop-filter:none}
 .mf-hc .mf-glass,.mf-hc .mf-ht{background:var(--ds-surface)!important}}
 /* ---------- sign in (design "Đăng nhập"): full photo, form at the bottom ---------- */
-.member-login{position:relative;overflow:hidden;min-height:min(760px,calc(100dvh - 140px));display:flex;flex-direction:column;justify-content:flex-end;gap:12px;
+.member-login{position:relative;overflow:hidden;min-height:min(760px,calc(100dvh - 140px));display:flex;flex-direction:column;justify-content:flex-end;gap:20px;
   padding:24px 20px!important;border:0!important;border-radius:16px;color:#fff;
   background:linear-gradient(to bottom,rgb(13 13 14/.05) 0,rgb(13 13 14/.25) 40%,#0d0d0e 78%),url(/images/poster/signin.webp) 50% 20%/cover no-repeat #0d0d0e!important}
-.member-login>svg{color:var(--mf-cta)}
-.member-login h1{font:400 24px/1.4 var(--ds-head);color:#fff;margin:0}
+.member-login .mg-auth-logo{display:flex;align-items:center;gap:12px}
+.member-login .mg-logo-t{display:flex;flex-direction:column;line-height:1.15}
+.member-login .mg-logo-t b{font:500 18px/1.2 var(--ds-head);color:#fff}
+.member-login .mg-logo-t i{font-style:normal;font-size:9px;letter-spacing:.14em;color:rgb(255 255 255/.78)}
+.member-login h1{font:400 26px/1.25 var(--ds-head);color:#fff;margin:0}
+.member-login .mg-auth-tag{margin:4px 0 0;color:rgb(255 255 255/.78);font:400 16px/1.6 var(--ds-font)}
 .member-login label{color:#fff;font:500 14px/20px var(--ds-font)}
-.member-login input{min-height:48px;border-radius:999px;background:rgb(255 255 255/.06)!important;border:1px solid rgb(255 255 255/.15)!important;color:#fff!important;padding:0 20px}
+.member-login input{height:44px;min-height:44px;border-radius:999px;background:rgb(255 255 255/.06)!important;border:1px solid rgb(255 255 255/.15)!important;color:#fff!important;padding:0 16px;font-size:15px}
+.member-login .mg-otp{display:flex;flex-direction:column;gap:8px}
+.member-login .mg-otp-boxes{display:flex;gap:8px}
+.member-login .mg-otp-boxes input{flex:1;min-width:0;height:52px;min-height:52px;padding:0;text-align:center;border-radius:8px;font-size:20px}
+.member-login .mg-otp-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.member-login .mg-otp-row .ds-link,.member-login .mg-otp-row span{font-size:14px}
+.member-login .mg-otp-row .ds-link{color:var(--mf-cta,#ff7e00)}
 .member-login .button.primary{width:100%}
-.member-login .ds-link{color:#fff;align-self:center}
-.member-login p[role=alert]{color:#fca5a5}
+.member-login .mg-auth-foot{text-align:center}
+.member-login .mg-auth-foot .ds-link{color:#fff;font-size:14px;text-decoration:none}
+.member-login p[role=alert]{color:#fca5a5;margin:0}
+.member-login .mg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* ---------- Plans & credits (design): photo collage behind, frosted package rows ---------- */
 .ds-plans,.public-billing,.ds-simple{position:relative;isolation:isolate}
 .ds-plans::before,.public-billing::before,.ds-simple::before{content:"";position:absolute;z-index:-1;left:-16px;right:-16px;top:-80px;height:560px;pointer-events:none;
