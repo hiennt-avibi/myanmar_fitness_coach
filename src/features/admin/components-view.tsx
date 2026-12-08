@@ -134,7 +134,7 @@ export function ComponentsView() {
         <strong className="mf-wk-title">{card.titleEn}</strong>
         <b className="mf-wk-play" aria-hidden="true"><Play size={18}/></b>
       </button>
-      <span className="ds-cms-place-tags"><em className={card.place}>{tr(PLACE_LABEL[card.place])}</em><em className={card.access === 'premium' ? 'premium' : undefined}>{tr(card.access === 'free' ? 'Miễn phí' : 'Premium')}</em><em>{tr(card.status === 'published' ? 'Đang sử dụng' : 'Đã ẩn')}</em>{card.showOnToday && <em>{tr("Today")}</em>}</span>
+      <span className="ds-cms-place-tags"><em className={card.place}>{tr(PLACE_LABEL[card.place])}</em><em>{tr(card.status === 'published' ? 'Đang sử dụng' : 'Đã ẩn')}</em>{card.showOnToday && <em>{tr("Today")}</em>}</span>
       <div className="ds-cms-actions">
         <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || shown[0]?.id === card.id} onClick={() => void move(card.id, -1)}><ChevronUp size={20}/></button>
         <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || shown[shown.length - 1]?.id === card.id} onClick={() => void move(card.id, 1)}><ChevronDown size={20}/></button>

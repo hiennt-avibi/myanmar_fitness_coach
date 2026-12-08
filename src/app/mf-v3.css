@@ -388,8 +388,6 @@ div.mf-ht{cursor:default}
 .ds-cms-place-tags em.gym{background:rgb(59 130 246/.14);color:#1d4ed8}
 [data-theme=dark] .ds-cms-place-tags em{color:#4ade80}
 [data-theme=dark] .ds-cms-place-tags em.gym{color:#93c5fd}
-.ds-cms-place-tags em.premium{background:rgb(250 204 21/.22);color:#a16207}
-[data-theme=dark] .ds-cms-place-tags em.premium{background:rgb(250 204 21/.18);color:#facc15}
 .mf-crown-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;background:linear-gradient(135deg,#f6dc92,#d4a843 55%,#9a7424);color:#2a1e06;font:500 11px/1.6 var(--ds-font)}
 /* Onboarding v3 (owner design "Onboarding · 1/9 … 9/9", 2026-12-03): full screen over a dark blurred gym photo,
    glass pills, orange pill Next at the bottom. Same look in both themes (as the design). */
