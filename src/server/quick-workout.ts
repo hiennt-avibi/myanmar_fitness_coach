@@ -19,10 +19,57 @@ import { startingStep } from '@/shared/training-profile';
 import type { Level } from '@/shared/dose';
 import { stretchItem, stretchPool } from '@/shared/stretch';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
+import { collectionLocked } from './home-collections';
+import { loadPublishedHomeWorkout } from './home-sections';
 
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
+const FOCUS = z.union([z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS)]);
+const MINUTES = z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]);
+function asMove(row: { id: string; name: string; difficulty: string; tracking: string; equipment: unknown; primaryMuscles: unknown; secondaryMuscles: unknown; tags: unknown; guidance: unknown; cmsManaged: boolean; videoUrl: string | null }): Exercise {
+  const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  const guidance = row.guidance && typeof row.guidance === 'object' ? row.guidance as Exercise['guidance'] : {};
+  return { id: row.id, name: row.name, instructions: '', muscles: list(row.primaryMuscles), equipment: list(row.equipment), difficulty: row.difficulty, source: '', sourceUrl: '', attribution: '', dataLicense: '', mediaStatus: '', primaryMuscles: list(row.primaryMuscles), secondaryMuscles: list(row.secondaryMuscles), tags: list(row.tags), tracking: row.tracking, guidance, translations: [], cmsManaged: row.cmsManaged, videoUrl: row.videoUrl };
+}
+// Curated workouts keep the saved order. Hidden videos and moves the package cannot play are left out.
+// The 48 h rotation and the difficulty shift stay on automatic workouts only.
+async function curatedQuickWorkout(userId: string, location: 'home' | 'gym', workout: Awaited<ReturnType<typeof loadPublishedHomeWorkout>>) {
+  await requireTrainingPlace(location, userId);
+  const profile = await prisma.fitnessProfile.findUnique({ where: { userId } });
+  if (!profile?.onboarded || profile.intakeVersion !== 1) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
+  const focus = workout.section.focus?.trim() || null;
+  if (collectionLocked(workout.section.access, focus, await featureOpen(userId, 'workout_groups'))) await requireFeature(userId, 'workout_groups');
+  const [allowed, modeAllowed] = await Promise.all([libraryFilter(userId), modeExerciseFilter()]);
+  const level = (profile.experience === 'intermediate' || profile.experience === 'advanced' ? profile.experience : 'beginner') as Level;
+  const items = [];
+  for (const row of workout.items) {
+    const video = row.catalogVideo;
+    if (row.catalogVideoId && (!video || video.status !== 'published' || !video.rightsConfirmed || video.exerciseId !== row.exerciseId)) continue;
+    if (!row.catalogVideoId && (row.exercise.cmsManaged || !row.exercise.videoUrl)) continue;
+    const move = asMove(row.exercise);
+    if (!modeAllowed({ ...move, equipment: move.equipment }) || !allowed(move)) continue;
+    if (cmsPlaced(move) && !availableAt(move, location)) continue;
+    items.push(suggestedItem(move, level));
+  }
+  if (!items.length) throw new ApiError(422, 'NOT_ENOUGH_EXERCISES');
+  let moreLocked = 0, kept = items;
+  if (kept.length > FREE_MOVES && !(await featureOpen(userId, 'full_workout'))) { moreLocked = kept.length - FREE_MOVES; kept = kept.slice(0, FREE_MOVES); }
+  const seconds = secondsFor(kept);
+  return { day: 1, week: 1, split: 'full' as const, items: kept, minutes: Math.max(1, Math.round(seconds / 60)), seconds, requestedMinutes: workout.minutes, location, picker: 'rules' as const, planOverlap: false, moreLocked, mode: 'curated' as const, workoutId: workout.id };
+}
 export async function previewQuickWorkout(userId: string, raw: unknown) {
-  const input = z.object({ focus: z.union([z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS)]), minutes: z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional(), level:z.enum(['beginner','intermediate','advanced']).optional() }).strict().parse(raw);
+  const parsed = z.object({ focus: FOCUS, minutes: MINUTES, location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional(), level:z.enum(['beginner','intermediate','advanced']).optional(), workoutId:z.string().trim().min(1).max(100).optional() }).strict().parse(raw);
+  let variety = 0, groupCleared = false, input = parsed;
+  if (parsed.workoutId) {
+    const workout = await loadPublishedHomeWorkout(parsed.workoutId);
+    if (workout.section.place !== parsed.location) throw new ApiError(400, 'INVALID_INPUT');
+    if (workout.mode === 'curated') return curatedQuickWorkout(userId, parsed.location, workout);
+    const focus = workout.section.focus?.trim() || '';
+    if (collectionLocked(workout.section.access, focus || null, await featureOpen(userId, 'workout_groups'))) await requireFeature(userId, 'workout_groups');
+    groupCleared = true;
+    const checked = z.object({ focus: FOCUS, minutes: MINUTES }).parse({ focus, minutes: workout.minutes });
+    input = { ...parsed, focus: checked.focus, minutes: checked.minutes };
+    variety = Math.max(0, workout.position);
+  }
   await requireTrainingPlace(input.location, userId);
   const [profile, measurement, all] = await Promise.all([prisma.fitnessProfile.findUnique({where:{userId}}),
     prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany({ where: activeCatalog })]);
@@ -31,7 +78,7 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   const allowed = await libraryFilter(userId);
   if (input.exerciseId) { const ex = all.find(e => e.id === input.exerciseId); if (ex && !allowed(ex)) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'full_library' }); }
   // Premium flags; an explicit "Try" of one exercise stays free
-  if(!input.exerciseId&&!FREE_FOCUS.includes(input.focus))await requireFeature(userId,'workout_groups');
+  if(!groupCleared&&!input.exerciseId&&!FREE_FOCUS.includes(input.focus))await requireFeature(userId,'workout_groups');
   if((input.shuffle??0)>0||input.intensity==='light'||input.intensity==='hard'||input.level)await requireFeature(userId,'workout_options');
   const main=await getPlan(userId,input.location);
   const selectedStep=main.adaptive.todayChoice?.lighter?Math.max(0,main.step-1):main.step;
@@ -90,7 +137,8 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   const BAND:Record<string,[number,number]>={beginner:[0,3],intermediate:[4,6],advanced:[7,MAX_STEP]};
   const levelStep=input.level?(()=>{const [lo,hi]=BAND[input.level];const s=Math.min(hi,Math.max(lo,selectedStep));return lowImpact?Math.min(s,selectedStep):s;})():selectedStep;
   const step=Math.max(0,Math.min(MAX_STEP,levelStep+(input.intensity==='light'?-1:input.intensity==='hard'&&!lowImpact?1:0)));
-  const daySeed=seed+(input.shuffle??0)*13;
+  // workoutId on an automatic workout keeps Workout 1/2/3 apart (position * 13) without counting as Change moves.
+  const daySeed=seed+(input.shuffle??0)*13+variety*13;
   // moves of today's open plan day are left out, so the free workout adds something different from the plan
   const yangon=(d:Date|string)=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Asia/Yangon'}), today=yangon(new Date());
   const planToday=input.exerciseId?[]:main.days.filter(d=>(d.day===main.current&&d.open)||(d.done&&d.doneOn&&yangon(d.doneOn)===today));

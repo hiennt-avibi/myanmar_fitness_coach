@@ -25,6 +25,7 @@ import {prizeFor} from '@/server/prize';
 import {saveTodayChoice,saveWeekReview} from '@/server/adaptation';
 import {saveProfileBody} from '@/server/profile-body';
 import {listHomeCollections} from '@/server/home-collections';
+import {listHomeSections} from '@/server/home-sections';
 export const runtime='nodejs';import { modeExerciseFilter } from '@/server/training-modes';
 export const dynamic='force-dynamic';
 async function handler(request:Request,context:{params:Promise<{path:string[]}>}){
@@ -36,6 +37,12 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
     if(requested!=='home'&&requested!=='gym')throw new ApiError(400,'INVALID_INPUT');
     const member=await optionalMember(request);uid=member?.id??null;
     return Response.json(await listHomeCollections(uid,requested),{headers:{'Cache-Control':'private, no-store'}});
+  }
+  if(!write&&key==='sections'){
+    const requested=new URL(request.url).searchParams.get('place');
+    if(requested!=='home'&&requested!=='gym')throw new ApiError(400,'INVALID_INPUT');
+    const member=await optionalMember(request);uid=member?.id??null;
+    return Response.json(await listHomeSections(uid,requested),{headers:{'Cache-Control':'private, no-store'}});
   }
   const user=await requiredUser(request);uid=user.id;
   if(write&&!allowedAppOrigin(request.headers.get('origin')))throw new ApiError(403,'INVALID_ORIGIN');

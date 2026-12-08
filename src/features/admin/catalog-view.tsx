@@ -31,9 +31,16 @@ const STATUS: Record<string, string> = { draft: 'Bản nháp', published: 'Đang
 const ERRORS: Record<string, string> = { RIGHTS_REQUIRED: 'Hãy xác nhận quyền sử dụng trước khi xuất bản.', TRAINER_UNAVAILABLE: 'PT này đã ngừng hoạt động. Hãy chọn kho chung hoặc PT khác.', MEDIA_TOO_LARGE: 'Tệp tối đa 150 MB.', UNSUPPORTED_MEDIA: 'Hãy dùng MP4/WebM cho video hoặc JPG/PNG/WebP cho ảnh.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.', UNKNOWN_EXERCISE: 'Hãy chọn bài tập cho video.', HOME_EQUIPMENT_ONLY: 'Bài tập ở nhà chỉ dùng trọng lượng cơ thể, dây kháng lực hoặc tạ đơn. Bỏ tick Nhà nếu cần thiết bị khác.', GROUP_UNKNOWN: 'Nhóm này không còn.' };
 async function request<T>(route: string, data?: unknown): Promise<T> {
   const response = await fetch(`/api/admin/${route}`, { method: data === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store' });
-  const body = await response.json();
-  if (!response.ok) throw new Error(ERRORS[body.error] ?? 'Không lưu được. Kiểm tra nội dung và thử lại.');
-  return body;
+  const body = await response.json() as { error?: string; workout?: string };
+  if (!response.ok) {
+    if (body.error === 'VIDEO_IN_WORKOUT') {
+      const err = new Error('Video đang thuộc bài {0}') as Error & { workout?: string };
+      err.workout = typeof body.workout === 'string' ? body.workout : '';
+      throw err;
+    }
+    throw new Error(ERRORS[body.error ?? ''] ?? 'Không lưu được. Kiểm tra nội dung và thử lại.');
+  }
+  return body as T;
 }
 /** Default cover (owner request 2026-12-03): a frame about 2.5 s into the video (half-way for very short clips),
  *  drawn in the browser, saved as WebP (max 720 px wide) through the normal CMS upload. Null when the frame cannot be
@@ -55,15 +62,17 @@ async function grabPoster(src: string): Promise<string | null> {
 
 export function CatalogView() {
   const { tr, locale } = useCmsLanguage();
-  const [data, setData] = useState<Contents | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState('');
+  const [data, setData] = useState<Contents | null>(null), [error, setError] = useState(''), [errorWorkout, setErrorWorkout] = useState(''), [notice, setNotice] = useState('');
   const [query, setQuery] = useState(''), [status, setStatus] = useState('all'), [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [remove, setRemove] = useState<Video | null>(null), [exerciseEdit, setExerciseEdit] = useState<Exercise | 'new' | null>(null);
-  async function load() { try { setData(await request<Contents>('catalog')); setGroups(await loadGroups()); setError(''); } catch (e) { setError((e as Error).message); } }
+  const fail = (e: unknown) => { const err = e as Error & { workout?: string }; setErrorWorkout(err.workout ?? ''); setError(err.message); };
+  const alertText = (text: string) => text === 'Video đang thuộc bài {0}' ? tr(text).replaceAll('{0}', errorWorkout) : tr(text);
+  async function load() { try { setData(await request<Contents>('catalog')); setGroups(await loadGroups()); setError(''); setErrorWorkout(''); } catch (e) { fail(e); } }
   useEffect(() => { void load(); }, []);
   async function save(e: FormEvent) {
     e.preventDefault(); if (!draft) return; setBusy(true); setError('');
     try { const posterUrl = draft.posterUrl || (draft.url ? await grabPoster(draft.url) : null); await request('catalog/save', { ...draft, posterUrl }); setDraft(null); setNotice('Đã lưu video. Nội dung xuất bản sẽ có trong kho của ứng dụng.'); await load(); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    catch (e) { fail(e); } finally { setBusy(false); }
   }
   async function upload(file: File | undefined, field: 'url' | 'posterUrl') {
     if (!file) return; if (file.size > 150 * 1024 * 1024) { setError(ERRORS.MEDIA_TOO_LARGE); return; }
@@ -131,7 +140,7 @@ export function CatalogView() {
     <div className="ds-cms-groups" role="group" aria-label={tr("Nhóm cơ")}>{leadGroups.filter(g => g === 'all' || groupCount(g) > 0 || g !== 'prep').map(g => { const n = groupCount(g); return <button key={g} type="button" aria-pressed={groupFilter === g} className={`${groupFilter === g ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(g)}>{labelFor(g)}<span>{n}</span></button>; })}{showCustom && <button type="button" aria-pressed={groupFilter === 'custom'} className={`${groupFilter === 'custom' ? 'on' : ''} ${groupCount('custom') === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter('custom')}>{customLabel}<span>{groupCount('custom')}</span></button>}{tailGroups.filter(g => groupCount(g) > 0 || g !== 'none').map(g => { const n = groupCount(g); return <button key={g} type="button" aria-pressed={groupFilter === g} className={`${groupFilter === g ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(g)}>{labelFor(g)}<span>{n}</span></button>; })}</div>
     <div className="ds-cms-toolbar"><label className="ds-search"><Search size={20}/><input type="search" aria-label={tr("Tìm video")} placeholder={tr("Tìm video hoặc bài tập")} value={query} onChange={e => setQuery(e.target.value)}/></label><label>{tr("Trạng thái")}<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">{tr("Tất cả")}</option>{Object.entries(STATUS).map(([key,label]) => <option key={key} value={key}>{tr(label)}</option>)}</select></label></div>
     {notice && <p className="ds-cms-success" role="status"><Check size={18}/>{tr(notice)}</p>}
-    {error && !draft && !remove && <div className="ds-empty" role="alert">{tr(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
+    {error && !draft && !remove && <div className="ds-empty" role="alert">{alertText(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
     {!data && !error ? <p role="status">{tr("Đang tải kho video…")}</p> : <>{sectionKeys.map(g => { const list = videos.filter(v => videoGroups(v).includes(g)); if (!list.length) return null; return <section key={g} className="ds-cms-gsec"><h2 className="ds-cms-gtitle">{labelFor(g)}<span>{list.length}</span></h2><div className="ds-cms-grid">{list.map(video => <article key={video.id} className="ds-video-card">
       <button className="ds-video-preview" onClick={() => open(video)} aria-label={tr(`Sửa ${video.title}`)}>{video.posterUrl ? <img src={video.posterUrl} alt="" loading="lazy"/> : <Film size={32}/>}<span className={`ds-status ${video.status}`}>{tr(STATUS[video.status])}</span></button>
       <div className="ds-video-body"><h2>{video.title}</h2><p>{video.exercise.name}</p><small>{video.trainer?.name ?? tr('Kho chung')}</small><span className="ds-cms-place-tags">{videoPlaces(video).map(p => <em key={p} className={p}>{tr(PLACE_LABELS[p])}</em>)}{videoGroups(video).filter(gr => gr !== 'custom' && !gr.startsWith('group:')).map((gr, i) => <em key={gr} className={`grp ${i ? 'sec' : ''}`}>{labelFor(gr)}{i ? ` · ${tr('phụ')}` : ''}</em>)}{videoGroups(video).filter(gr => gr.startsWith('group:')).map(gr => <em key={gr} className="grp">{labelFor(gr)}</em>)}{(exById.get(video.exerciseId)?.tags ?? []).includes('cardio') && <em className="grp">Cardio</em>}</span><div className="ds-cms-actions"><button className="ds-btn ds-btn-secondary" onClick={() => open(video)}>{tr("Xem / chỉnh sửa")}</button><button className="ds-icon-action" aria-label={tr(`Xoá ${video.title}`)} onClick={() => { setRemove(video); setError(''); }}><Trash2 size={20}/></button></div></div>
@@ -157,12 +166,12 @@ export function CatalogView() {
         <label>{tr("Trạng thái")}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as Draft['status'] })}>{Object.entries(STATUS).map(([key,label]) => <option key={key} value={key}>{tr(label)}</option>)}</select></label>
         <label className="ds-check"><input type="checkbox" checked={draft.rightsConfirmed} onChange={e => setDraft({ ...draft, rightsConfirmed: e.target.checked })}/>{tr("Tôi đã kiểm tra nội dung và có quyền sử dụng video này.")}</label>
         <p className="ds-support">{tr("Nếu một bài có nhiều video xuất bản, bản vừa cập nhật sẽ được dùng. Bản nháp không thay video đang sử dụng.")}</p>
-        {error && <p role="alert" className="ds-error">{tr(error)}</p>}
+        {error && <p role="alert" className="ds-error">{alertText(error)}</p>}
         <div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy || uploading}>{tr(busy ? 'Đang lưu…' : draft.status === 'published' ? 'Lưu và xuất bản' : 'Lưu video')}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={() => { setDraft(null); setError(''); }}>{tr("Huỷ")}</button></div>
       </form>
     </Modal>}
     {exerciseEdit && <ExerciseEditor groups={groups} exercise={exerciseEdit === 'new' ? null : exerciseEdit} cancel={() => setExerciseEdit(null)} saved={async id => { await load(); setDraft(d => d ? { ...d, exerciseId: id } : d); setExerciseEdit(null); }}/>}
-    {remove && <Modal title={tr("Xoá vĩnh viễn video?")} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr("Video và tệp đã tải lên sẽ bị xoá khỏi kho, không khôi phục được. Lịch sử tập của người dùng vẫn được giữ. Muốn tạm ẩn thì chọn trạng thái “Đã ẩn” trong phần chỉnh sửa.")}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={async () => { setBusy(true); try { await request('catalog/delete', { id: remove.id, confirm: true }); setRemove(null); setNotice('Đã xoá video.'); await load(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{tr("Xoá vĩnh viễn")}</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
+    {remove && <Modal title={tr("Xoá vĩnh viễn video?")} close={() => { if (!busy) { setRemove(null); setError(''); setErrorWorkout(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr("Video và tệp đã tải lên sẽ bị xoá khỏi kho, không khôi phục được. Lịch sử tập của người dùng vẫn được giữ. Muốn tạm ẩn thì chọn trạng thái “Đã ẩn” trong phần chỉnh sửa.")}</p>{error && <p className="ds-error" role="alert">{alertText(error)}</p>}<div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={async () => { setBusy(true); try { await request('catalog/delete', { id: remove.id, confirm: true }); setRemove(null); setNotice('Đã xoá video.'); await load(); } catch (e) { fail(e); } finally { setBusy(false); } }}>{tr("Xoá vĩnh viễn")}</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
   </section>;
 }
 function TrainerManager({ trainers, refresh }: { trainers: Trainer[]; refresh: () => Promise<void> }) {

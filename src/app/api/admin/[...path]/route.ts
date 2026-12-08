@@ -11,6 +11,7 @@ import { adjustWallet, billingAdmin, deleteBillingPackage, grantPackage, reverse
 import { archiveCatalogVideo, deleteCatalogVideo, catalogContents, saveCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
 import { uploadMedia } from '@/server/catalog-media';
 import { deleteHomeCollection, listAdminCollections, reorderHomeCollections, saveHomeCollection } from '@/server/home-collection-admin';
+import { deleteHomeSection, deleteHomeWorkout, listAdminSections, reorderHomeSections, reorderHomeWorkouts, saveHomeSection, saveHomeWorkout } from '@/server/home-section-admin';
 import { deleteCatalogGroup, listCatalogGroups, saveCatalogGroup } from '@/server/catalog-groups';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store' };
@@ -36,6 +37,7 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     if (key === 'ai') return Response.json(await aiAdmin(), { headers: noStore });
     if (key === 'admins') return Response.json(await listGrants(), { headers: noStore });
     if (key === 'collections') return Response.json(await listAdminCollections(), { headers: noStore });
+    if (key === 'sections') { const place = q.get('place'); if (place !== 'home' && place !== 'gym') throw new ApiError(400, 'INVALID_INPUT'); return Response.json(await listAdminSections(place), { headers: noStore }); }
     if (key === 'groups') return Response.json(await listCatalogGroups(), { headers: noStore });
     throw new ApiError(404, 'NOT_FOUND');
   } catch (error) { return fail(error); }
@@ -74,6 +76,12 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
     if (key === 'collections/save') { const r = await saveHomeCollection(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'collections/delete') { const r = await deleteHomeCollection(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'collections/reorder') { const r = await reorderHomeCollections(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'sections/save') { const r = await saveHomeSection(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'sections/delete') { const r = await deleteHomeSection(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'sections/reorder') { const r = await reorderHomeSections(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'workouts/save') { const r = await saveHomeWorkout(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'workouts/delete') { const r = await deleteHomeWorkout(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'workouts/reorder') { const r = await reorderHomeWorkouts(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'groups/save') { const r = await saveCatalogGroup(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'groups/delete') { const r = await deleteCatalogGroup(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     throw new ApiError(404, 'NOT_FOUND');

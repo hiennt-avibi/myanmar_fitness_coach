@@ -68,6 +68,11 @@ export async function deleteCatalogVideo(raw: unknown) {
   const row = await prisma.$transaction(async tx => {
     const row = await tx.catalogVideo.findUnique({ where: { id } });
     if (!row) throw new ApiError(404, 'NOT_FOUND');
+    const used = await tx.homeWorkoutItem.findMany({ where: { catalogVideoId: id }, include: { workout: { select: { title: true } } }, take: 8 });
+    if (used.length) {
+      const names = [...new Set(used.map(item => { const title = item.workout.title && typeof item.workout.title === 'object' ? item.workout.title as { en?: string } : {}; return title.en?.trim() || 'workout'; }))];
+      throw new ApiError(409, 'VIDEO_IN_WORKOUT', { workout: names.join(', ') });
+    }
     await tx.catalogVideo.delete({ where: { id } });
     await syncExercise(tx, row.exerciseId);
     return row;

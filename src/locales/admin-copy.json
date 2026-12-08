@@ -1258,6 +1258,10 @@
     "en": "Could not save. Check the details and try again.",
     "my-MM": "မသိမ်းနိုင်ပါ။ အချက်အလက်စစ်ပြီး ပြန်ကြိုးစားပါ။"
   },
+  "Video đang thuộc bài {0}": {
+    "en": "This video belongs to {0}.",
+    "my-MM": "ဤဗီဒီယိုသည် {0} တွင် ပါနေသည်။"
+  },
   " · plan cơ bản {0} bài/ngày": {
     "en": " · basic plan: {0} exercises/day",
     "my-MM": " · အခြေခံအစီအစဉ်: တစ်ရက် {0} ခန်း"
