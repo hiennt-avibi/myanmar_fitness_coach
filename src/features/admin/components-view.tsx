@@ -134,7 +134,7 @@ export function ComponentsView() {
         <strong className="mf-wk-title">{card.titleEn}</strong>
         <b className="mf-wk-play" aria-hidden="true"><Play size={18}/></b>
       </button>
-      <span className="ds-cms-place-tags"><em className={card.place}>{tr(PLACE_LABEL[card.place])}</em><em>{tr(card.access === 'free' ? 'Miễn phí' : 'Premium')}</em><em>{tr(card.status === 'published' ? 'Đang sử dụng' : 'Đã ẩn')}</em>{card.showOnToday && <em>{tr("Today")}</em>}</span>
+      <span className="ds-cms-place-tags"><em className={card.place}>{tr(PLACE_LABEL[card.place])}</em><em className={card.access === 'premium' ? 'premium' : undefined}>{tr(card.access === 'free' ? 'Miễn phí' : 'Premium')}</em><em>{tr(card.status === 'published' ? 'Đang sử dụng' : 'Đã ẩn')}</em>{card.showOnToday && <em>{tr("Today")}</em>}</span>
       <div className="ds-cms-actions">
         <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || shown[0]?.id === card.id} onClick={() => void move(card.id, -1)}><ChevronUp size={20}/></button>
         <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || shown[shown.length - 1]?.id === card.id} onClick={() => void move(card.id, 1)}><ChevronDown size={20}/></button>
@@ -159,7 +159,6 @@ export function ComponentsView() {
         <label>{tr("Nhóm cơ")}<select required={!draft.id} value={draft.focus} disabled={!!draft.id} onChange={e => { if (e.target.value === '__add__') { setAddingGroup(true); return; } setAddingGroup(false); setDraft({ ...draft, focus: e.target.value }); }}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}{groups.filter(group => group.status === 'published' || `group:${group.slug}` === draft.focus).map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</option>)}{!draft.id && <option value="__add__">{tr("+ Thêm nhóm mới")}</option>}</select></label>
         {addingGroup && !draft.id && <GroupFields onDone={(next, slug) => { setGroups(next); setDraft(current => current ? { ...current, focus: `group:${slug}` } : current); setAddingGroup(false); }}/>}
         <label className="ds-check"><input type="checkbox" checked={draft.showOnToday} onChange={e => setDraft({ ...draft, showOnToday: e.target.checked })}/>{tr("Hiện trên Today")}</label>
-        <p className="ds-support">{tr("Workouts vẫn hiện thẻ đã xuất bản.")}</p>
         <label>{tr("Trạng thái")}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as Draft['status'] })}><option value="published">{tr("Đang sử dụng")}</option><option value="draft">{tr("Đã ẩn")}</option></select></label>
         {draft.seed && <p className="ds-support">{tr("Thẻ gốc chỉ được ẩn, không xóa.")}</p>}
         {error && <p role="alert" className="ds-error">{tr(error)}</p>}

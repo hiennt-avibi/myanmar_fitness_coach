@@ -2603,5 +2603,6 @@
   "Lưu tên": { "en": "Save name", "my-MM": "အမည်သိမ်းရန်" },
   "Ẩn nhóm": { "en": "Hide group", "my-MM": "အုပ်စုဖျောက်ရန်" },
   "Hiện nhóm": { "en": "Show group", "my-MM": "အုပ်စုပြရန်" },
-  "Xóa nhóm": { "en": "Delete group", "my-MM": "အုပ်စုဖျက်ရန်" }
+  "Xóa nhóm": { "en": "Delete group", "my-MM": "အုပ်စုဖျက်ရန်" },
+  "Tên nhóm": { "en": "Group name", "my-MM": "အုပ်စုအမည်" }
 }

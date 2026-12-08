@@ -9,7 +9,7 @@ import { MUSCLE_GROUP } from '@/shared/plan';
 import { FOCUS_GROUPS } from '@/shared/suggest';
 import { groupOf, groupsOf } from '@/shared/plan';
 import { VideoTrim } from './video-trim';
-import { GroupManager, groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
+import { groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 
 type Place = 'home' | 'gym';
 const PLACES: Place[] = ['home', 'gym'];
@@ -75,7 +75,7 @@ export function CatalogView() {
       if (field === 'url') { const cover = await grabPoster(body.url); if (cover) setDraft(d => d && !d.posterUrl ? { ...d, posterUrl: cover } : d); }
     } catch (e) { setError((e as Error).message); } finally { setUploading(false); }
   }
-  const [groups, setGroups] = useState<CatalogGroup[]>([]), [groupPanel, setGroupPanel] = useState(false);
+  const [groups, setGroups] = useState<CatalogGroup[]>([]);
   const [placeFilter, setPlaceFilter] = useState<Place | 'all'>('all');
   // Inside Home / Gym the library is split by the main muscle group too (owner request 2026-12-04), the same group the
   // cards and the AI coach use; warm-up / cool-down moves have their own section; an empty group shows 0 so gaps are visible.
@@ -95,18 +95,19 @@ export function CatalogView() {
   const exById = new Map((data?.exercises ?? []).map(e => [e.id, e]));
   const videoPlaces = (v: Video) => { const e = exById.get(v.exerciseId); return e ? placesOf(e) : []; };
   const placeCount = (p: Place | 'all') => (data?.videos ?? []).filter(v => p === 'all' || videoPlaces(v).includes(p)).length;
+  const publishedGroups = groups.filter(group => group.status === 'published');
+  const customLabel = publishedGroups.map(group => groupTitle(group, locale)).join(' / ');
   const videoGroup = (v: Video): string => { const e = exById.get(v.exerciseId); if (!e) return 'none'; if ((e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown')) return 'prep'; return groupOf({ primaryMuscles: e.primaryMuscles }) ?? 'none'; };
-  // a move appears in every group it works (owner request 2026-12-04): main group first, then CMS secondary groups, then custom group tags
-  const videoGroups = (v: Video): string[] => { const main = videoGroup(v); const custom = (exById.get(v.exerciseId)?.tags ?? []).filter(t => t.startsWith('group:')); if (main === 'prep' || main === 'none') return [...new Set([main, ...custom])]; const e = exById.get(v.exerciseId); return [...new Set([main, ...groupsOf({ primaryMuscles: e?.primaryMuscles }), ...custom])]; };
-  const labelFor = (g: string) => { if (!g.startsWith('group:')) return tr(g === 'all' ? 'Tất cả nhóm cơ' : (GROUP_LABELS[g as VideoGroup] ?? g)); const row = groups.find(group => `group:${group.slug}` === g); const name = row ? groupTitle(row, locale) : g.slice(6); return row?.status === 'hidden' ? `${name} · ${tr('Đã ẩn')}` : name; };
+  // a move appears in every group it works (owner request 2026-12-04): main group first, then CMS secondary groups.
+  // Custom groups share one chip, the same way warm-up and cool-down share "Khởi động / giãn cơ".
+  const videoGroups = (v: Video): string[] => { const main = videoGroup(v); const tagged = (exById.get(v.exerciseId)?.tags ?? []).some(t => publishedGroups.some(group => t === `group:${group.slug}`)); const custom = tagged ? ['custom'] : []; if (main === 'prep' || main === 'none') return [main, ...custom]; const e = exById.get(v.exerciseId); return [...new Set([main, ...groupsOf({ primaryMuscles: e?.primaryMuscles }), ...custom])]; };
+  const labelFor = (g: string) => { if (g === 'custom') return customLabel; if (g.startsWith('group:')) { const row = groups.find(group => `group:${group.slug}` === g); return row ? groupTitle(row, locale) : g.slice(6); } return tr(g === 'all' ? 'Tất cả nhóm cơ' : (GROUP_LABELS[g as VideoGroup] ?? g)); };
   const inPlace = (data?.videos ?? []).filter(v => placeFilter === 'all' || videoPlaces(v).includes(placeFilter));
   const groupCount = (g: string) => inPlace.filter(v => g === 'all' || videoGroups(v).includes(g)).length;
   const prepAt = VIDEO_GROUPS.indexOf('prep');
   const leadGroups = ['all', ...VIDEO_GROUPS.slice(0, prepAt + 1)];
   const tailGroups = VIDEO_GROUPS.slice(prepAt + 1);
-  const publishedGroups = groups.filter(group => group.status === 'published');
-  const hiddenGroups = groups.filter(group => group.status === 'hidden');
-  const sectionKeys = groupFilter === 'all' ? [...VIDEO_GROUPS.slice(0, prepAt + 1), ...publishedGroups.map(group => `group:${group.slug}`), ...hiddenGroups.map(group => `group:${group.slug}`), ...tailGroups] : [groupFilter];
+  const sectionKeys = groupFilter === 'all' ? [...VIDEO_GROUPS.slice(0, prepAt + 1), ...(publishedGroups.length ? ['custom'] : []), ...tailGroups] : [groupFilter];
   const videos = data?.videos.filter(v => (placeFilter === 'all' || videoPlaces(v).includes(placeFilter)) && (groupFilter === 'all' || videoGroups(v).includes(groupFilter)) && (status === 'all' || v.status === status) && `${v.title} ${v.exercise.name} ${v.trainer?.name ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())) ?? [];
   const open = (video?: Video) => { setError(''); setNotice(''); setDraft(video ? { id: video.id, exerciseId: video.exerciseId, trainerId: video.trainerId, title: video.title, url: video.url, posterUrl: video.posterUrl, trimStart: video.trimStart ?? null, trimEnd: video.trimEnd ?? null, status: video.status as Draft['status'], rightsConfirmed: video.rightsConfirmed } : empty()); };
   return <section className="ds-cms">
@@ -114,8 +115,7 @@ export function CatalogView() {
     <div className="ds-cms-stats">{(['published', 'draft', 'archived'] as const).map(s => <button key={s} className={status === s ? 'on' : ''} aria-pressed={status === s} onClick={() => setStatus(status === s ? 'all' : s)}><strong>{data?.videos.filter(v => v.status === s).length ?? '–'}</strong><span>{tr(STATUS[s])}</span></button>)}</div>
     {noCover.length > 0 && <div className="ds-cms-cover-bar"><span>{tr(`${noCover.length} video chưa có ảnh bìa`)}</span><button type="button" className="ds-btn ds-btn-secondary" disabled={!!covering} onClick={() => void coverAll()}>{covering ? tr(`Đang tạo ${covering.done}/${covering.total}…`) : tr("Tạo ảnh bìa tự động (giây thứ 2–3)")}</button></div>}
     <div className="ds-cms-place" role="tablist" aria-label={tr("Nơi tập")}>{(['all', ...PLACES] as const).map(p => <button key={p} type="button" role="tab" aria-selected={placeFilter === p} className={placeFilter === p ? 'on' : ''} onClick={() => setPlaceFilter(p)}>{tr(p === 'all' ? 'Tất cả' : PLACE_LABELS[p])}<span>{placeCount(p)}</span></button>)}</div>
-    <div className="ds-cms-groups" role="group" aria-label={tr("Nhóm cơ")}>{leadGroups.filter(g => g === 'all' || groupCount(g) > 0 || g !== 'prep').map(g => { const n = groupCount(g); return <button key={g} type="button" aria-pressed={groupFilter === g} className={`${groupFilter === g ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(g)}>{labelFor(g)}<span>{n}</span></button>; })}{publishedGroups.map(group => { const key = `group:${group.slug}`; const n = groupCount(key); return <button key={group.id} type="button" aria-pressed={groupFilter === key} className={`${groupFilter === key ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(key)}>{groupTitle(group, locale)}<span>{n}</span></button>; })}{hiddenGroups.map(group => { const key = `group:${group.slug}`; const n = groupCount(key); return <button key={group.id} type="button" aria-pressed={groupFilter === key} className={`is-hidden${groupFilter === key ? ' on' : ''}`} onClick={() => setGroupFilter(key)}>{groupTitle(group, locale)} · {tr("Đã ẩn")}<span>{n}</span></button>; })}{tailGroups.filter(g => groupCount(g) > 0 || g !== 'none').map(g => { const n = groupCount(g); return <button key={g} type="button" aria-pressed={groupFilter === g} className={`${groupFilter === g ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(g)}>{labelFor(g)}<span>{n}</span></button>; })}<button type="button" className={`hc-add-chip${groupPanel ? ' on' : ''}`} aria-pressed={groupPanel} onClick={() => setGroupPanel(open => !open)}>{tr("+ Nhóm")}</button></div>
-    {groupPanel && <GroupManager groups={groups} onChange={next => { setGroups(next); setGroupFilter(current => current.startsWith('group:') && !next.some(group => `group:${group.slug}` === current) ? 'all' : current); }}/>}
+    <div className="ds-cms-groups" role="group" aria-label={tr("Nhóm cơ")}>{leadGroups.filter(g => g === 'all' || groupCount(g) > 0 || g !== 'prep').map(g => { const n = groupCount(g); return <button key={g} type="button" aria-pressed={groupFilter === g} className={`${groupFilter === g ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(g)}>{labelFor(g)}<span>{n}</span></button>; })}{publishedGroups.length > 0 && <button type="button" aria-pressed={groupFilter === 'custom'} className={`${groupFilter === 'custom' ? 'on' : ''} ${groupCount('custom') === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter('custom')}>{customLabel}<span>{groupCount('custom')}</span></button>}{tailGroups.filter(g => groupCount(g) > 0 || g !== 'none').map(g => { const n = groupCount(g); return <button key={g} type="button" aria-pressed={groupFilter === g} className={`${groupFilter === g ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setGroupFilter(g)}>{labelFor(g)}<span>{n}</span></button>; })}</div>
     <div className="ds-cms-toolbar"><label className="ds-search"><Search size={20}/><input type="search" aria-label={tr("Tìm video")} placeholder={tr("Tìm video hoặc bài tập")} value={query} onChange={e => setQuery(e.target.value)}/></label><label>{tr("Trạng thái")}<select value={status} onChange={e => setStatus(e.target.value)}><option value="all">{tr("Tất cả")}</option>{Object.entries(STATUS).map(([key,label]) => <option key={key} value={key}>{tr(label)}</option>)}</select></label></div>
     {notice && <p className="ds-cms-success" role="status"><Check size={18}/>{tr(notice)}</p>}
     {error && !draft && !remove && <div className="ds-empty" role="alert">{tr(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
