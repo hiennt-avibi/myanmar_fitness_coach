@@ -142,3 +142,15 @@ test('training days are user-chosen: schedule update marks chosen, clamps goal, 
   await expect(updateSchedule(id, { weekdays: [] }, now)).rejects.toThrow();
   await expect(updateSchedule(id, { weekdays: [1, 1] }, now)).rejects.toThrow();
 });
+
+test('training anyway on a rest day never returns an empty session when the next split has no moves at that place', async () => {
+  // Tuesday in Yangon with Mon/Wed/Thu training: the next planned split is Pull, which has no body-weight moves at home.
+  const tuesday = new Date('2026-12-08T03:00:00Z');
+  expect(weekday(civilDay(tuesday, 'Asia/Yangon'))).toBe(1);
+  const id = prefix + 'pt-pull-home';
+  await prisma.user.create({ data: { id, name: 'Test', email: id + '@example.test', profile: { create: { equipment: ['body weight'], experience: 'intermediate', onboarded: true, daysPerWeek: 3 } } } });
+  await prisma.gameState.create({ data: { userId: id, timezone: 'Asia/Yangon', weekdays: [0, 2, 3], weeklyGoal: 3, cursor: civilDay(tuesday, 'Asia/Yangon') } });
+  const a = await todaySession(id, 'home', tuesday, true);
+  expect(a.recovery).toBe(false); expect(a.anyway).toBe(true);
+  expect(a.exercises.length).toBeGreaterThan(0); expect(a.split).toBeTruthy();
+});
