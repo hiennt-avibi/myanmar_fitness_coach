@@ -10,6 +10,7 @@ import { prizeAdmin, savePrizeSettings } from '@/server/prize';
 import { adjustWallet, billingAdmin, deleteBillingPackage, grantPackage, reversePurchase, saveBillingPackage, saveBillingSettings, walletAdmin } from '@/server/billing';
 import { archiveCatalogVideo, deleteCatalogVideo, catalogContents, saveCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
 import { uploadMedia } from '@/server/catalog-media';
+import { deleteHomeCollection, listAdminCollections, reorderHomeCollections, saveHomeCollection } from '@/server/home-collection-admin';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store' };
 const fail = (error: unknown) => error instanceof ApiError ? Response.json({ error: error.code }, { status: error.status, headers: noStore })
@@ -33,6 +34,7 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     if (key === 'billing/purchases') return Response.json(await readPurchases({ q: q.get('q')?.slice(0, 100), status: q.get('status'), limit: 300 }), { headers: noStore });
     if (key === 'ai') return Response.json(await aiAdmin(), { headers: noStore });
     if (key === 'admins') return Response.json(await listGrants(), { headers: noStore });
+    if (key === 'collections') return Response.json(await listAdminCollections(), { headers: noStore });
     throw new ApiError(404, 'NOT_FOUND');
   } catch (error) { return fail(error); }
 }
@@ -67,6 +69,9 @@ export async function POST(request: Request, context: { params: Promise<{ path: 
     if (key === 'admins/grant') { const r = await grantAdmin(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'users/delete') { const r = await deleteUser(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     if (key === 'admins/revoke') { const r = await revokeAdmin(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'collections/save') { const r = await saveHomeCollection(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'collections/delete') { const r = await deleteHomeCollection(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
+    if (key === 'collections/reorder') { const r = await reorderHomeCollections(body); await persistDatabase(); return Response.json(r, { headers: noStore }); }
     throw new ApiError(404, 'NOT_FOUND');
   } catch (error) { return fail(error); }
 }

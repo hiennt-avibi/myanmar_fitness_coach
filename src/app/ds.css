@@ -567,3 +567,10 @@ div.ds-stat{cursor:default}
 
 .player-begin{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:color-mix(in srgb,var(--paper) 35%,transparent)}
 .player-begin .button{min-height:56px;max-width:calc(100% - 32px);padding:14px 24px;display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.6;box-shadow:0 8px 24px rgb(0 0 0 / .12)}
+
+.hc-admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hc-admin-card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hc-admin-card .mf-wk.is-hidden{opacity:.55}
+.hc-admin-preview{margin-bottom:8px;pointer-events:none}
+@media(max-width:760px){.hc-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.hc-admin-grid{grid-template-columns:minmax(0,1fr)}}

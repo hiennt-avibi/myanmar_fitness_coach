@@ -2517,5 +2517,71 @@
   "{0} credit tặng 1 lần": {
     "en": "{0} credits given once",
     "my-MM": "ခရက်ဒစ် {0} တစ်ကြိမ်ပေး"
+  },
+  "Thêm Component": { "en": "Add component", "my-MM": "အစိတ်အပိုင်း ထည့်ရန်" },
+  "Thẻ trang chính": { "en": "Home cards", "my-MM": "ပင်မကတ်များ" },
+  "Sửa tiêu đề, ảnh, phút, nơi tập và thứ tự. Ẩn một thẻ thì ứng dụng không còn hiện thẻ đó. Thẻ gốc chỉ được ẩn, không xóa.": {
+    "en": "Edit the title, image, minutes, place and order. Hiding a card removes it from the app. A seeded card can be hidden, not deleted.",
+    "my-MM": "ခေါင်းစဉ်၊ ပုံ၊ မိနစ်၊ နေရာနှင့် အစဉ်ကို ပြင်ပါ။ ကတ်ကို ဖျောက်လျှင် အက်ပ်တွင် မပေါ်တော့ပါ။ မူလကတ်ကို ဖျောက်ရုံသာ လုပ်နိုင်ပြီး မဖျက်နိုင်ပါ။"
+  },
+  "Thêm thẻ": { "en": "Add card", "my-MM": "ကတ်ထည့်ရန်" },
+  "Chưa có thẻ": { "en": "No cards yet", "my-MM": "ကတ် မရှိသေးပါ" },
+  "Đang tải thẻ…": { "en": "Loading cards…", "my-MM": "ကတ်များ ဖွင့်နေသည်…" },
+  "Không tải được danh sách thẻ. Hãy tải lại trang.": {
+    "en": "Could not load the cards. Reload this page.",
+    "my-MM": "ကတ်စာရင်းကို မဖွင့်နိုင်ပါ။ စာမျက်နှာကို ပြန်ဖွင့်ပါ။"
+  },
+  "Tiêu đề tiếng Anh": { "en": "English title", "my-MM": "အင်္ဂလိပ် ခေါင်းစဉ်" },
+  "Tiêu đề tiếng Myanmar": { "en": "Myanmar title", "my-MM": "မြန်မာ ခေါင်းစဉ်" },
+  "Ảnh nền": { "en": "Background image", "my-MM": "နောက်ခံပုံ" },
+  "Tải ảnh nền": { "en": "Upload background", "my-MM": "နောက်ခံပုံ တင်ရန်" },
+  "JPG, PNG hoặc WebP.": { "en": "JPG, PNG or WebP.", "my-MM": "JPG၊ PNG သို့မဟုတ် WebP။" },
+  "Điểm lấy nét ngang": { "en": "Horizontal focus", "my-MM": "အလျားလိုက် အာရုံစိုက်ချက်" },
+  "Điểm lấy nét dọc": { "en": "Vertical focus", "my-MM": "ဒေါင်လိုက် အာရုံစိုက်ချက်" },
+  "Hiện trên Today": { "en": "Show on Today", "my-MM": "Today တွင် ပြရန်" },
+  "Workouts vẫn hiện thẻ đã xuất bản.": {
+    "en": "Workouts still shows a published card.",
+    "my-MM": "Workouts တွင် ထုတ်ဝေထားသော ကတ်ကို ဆက်ပြသည်။"
+  },
+  "Cả nhà và phòng tập": { "en": "Home and gym", "my-MM": "အိမ်နှင့် အားကစားရုံ" },
+  "Premium": { "en": "Premium", "my-MM": "Premium" },
+  "Ẩn thẻ": { "en": "Hide card", "my-MM": "ကတ်ဖျောက်ရန်" },
+  "Hiện thẻ": { "en": "Show card", "my-MM": "ကတ်ပြရန်" },
+  "Đưa lên": { "en": "Move up", "my-MM": "အပေါ်သို့" },
+  "Đưa xuống": { "en": "Move down", "my-MM": "အောက်သို့" },
+  "Đã lưu thẻ.": { "en": "Card saved.", "my-MM": "ကတ်ကို သိမ်းပြီးပါပြီ။" },
+  "Đã ẩn thẻ. Thẻ gốc vẫn còn trong CMS.": {
+    "en": "Card hidden. A seeded card stays in the CMS.",
+    "my-MM": "ကတ်ကို ဖျောက်ပြီးပါပြီ။ မူလကတ်သည် CMS တွင် ကျန်သည်။"
+  },
+  "Đã xóa thẻ.": { "en": "Card deleted.", "my-MM": "ကတ်ကို ဖျက်ပြီးပါပြီ။" },
+  "Ảnh phải là tệp đã tải lên trong CMS.": {
+    "en": "The image must be a file uploaded in the CMS.",
+    "my-MM": "ပုံသည် CMS တွင် တင်ထားသော ဖိုင် ဖြစ်ရမည်။"
+  },
+  "Đã có thẻ này ở nơi tập đã chọn.": {
+    "en": "This card already exists for that place.",
+    "my-MM": "ရွေးထားသော နေရာတွင် ဤကတ် ရှိပြီးသားဖြစ်သည်။"
+  },
+  "Không tìm thấy thẻ.": { "en": "Card not found.", "my-MM": "ကတ်ကို မတွေ့ပါ။" },
+  "Toàn thân": { "en": "Full body", "my-MM": "တစ်ကိုယ်လုံး" },
+  "Đẩy": { "en": "Push", "my-MM": "တွန်း" },
+  "Kéo": { "en": "Pull", "my-MM": "ဆွဲ" },
+  "Chân": { "en": "Legs", "my-MM": "ခြေထောက်" },
+  "Thân trên và bụng": { "en": "Upper body and core", "my-MM": "ကိုယ်အပေါ်ပိုင်းနှင့် ဝမ်းဗိုက်" },
+  "Xóa thẻ này?": { "en": "Delete this card?", "my-MM": "ဤကတ်ကို ဖျက်မလား။" },
+  "Thẻ này sẽ bị xóa khỏi CMS, không khôi phục được.": {
+    "en": "This card will be removed from the CMS and cannot be restored.",
+    "my-MM": "ဤကတ်ကို CMS မှ ဖယ်မည်။ ပြန်မရနိုင်ပါ။"
+  },
+  "Sửa thẻ": { "en": "Edit card", "my-MM": "ကတ်ပြင်ရန်" },
+  "Thêm thẻ mới": { "en": "New card", "my-MM": "ကတ်အသစ်" },
+  "Today": { "en": "Today", "my-MM": "ယနေ့" },
+  "Chọn nhóm cơ": { "en": "Choose a muscle group", "my-MM": "ကြွက်သားအုပ်စု ရွေးပါ" },
+  "Thẻ gốc chỉ được ẩn, không xóa.": {
+    "en": "A seeded card can be hidden, not deleted.",
+    "my-MM": "မူလကတ်ကို ဖျောက်ရုံသာ လုပ်နိုင်ပြီး မဖျက်နိုင်ပါ။"
   }
+,
+  "Lưu thẻ": { "en": "Save card", "my-MM": "ကတ်သိမ်ရန်" }
 }
