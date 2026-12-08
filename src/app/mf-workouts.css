@@ -1,5 +1,5 @@
 /* Quick workout detail (owner v3 design w3/w4, 2026-12-03): photo hero, chips, numbered exercise rows,
-   music + Start bar. Scoped to .mf-qw (WorkoutIntro). .mf-qw-sheet still styles the library filter and quit sheets. */
+   music + Start bar. Scoped to .mf-qw (WorkoutIntro). .mf-qw-sheet still styles the quit sheet. */
 .mf-qw{max-width:760px;margin:0 auto;padding-bottom:24px;font-family:var(--ds-font);color:var(--ds-ink)}
 
 /* hero */

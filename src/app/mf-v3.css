@@ -370,32 +370,11 @@ div.mf-ht{cursor:default}
 .mf-wk3 .ds-segmented button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--w-muted);font:500 13px/1.3 var(--ds-font);box-shadow:none}
 .mf-wk3 .ds-segmented button.on,.mf-wk3 .ds-segmented button[aria-checked=true]{background:var(--w-seg-on);color:var(--w-ink)}
 :root:not([data-theme=dark]) .mf-wk3 .ds-segmented button.on{box-shadow:0 1px 2px rgb(28 31 36/.08)}
-.mf-chips{display:flex;flex-wrap:wrap;gap:8px}
-.mf-chip{min-height:36px;padding:0 14px;border:1px solid transparent;border-radius:999px;background:var(--w-card);color:var(--w-ink);font:500 13px/20px var(--ds-font);cursor:pointer}
-.mf-chip.on{border-color:#ff7e00;background:color-mix(in srgb,#ff7e00 16%,var(--w-card));color:#ff7e00}
-:root:not([data-theme=dark]) .mf-chip.on{color:#c2410c}
 .mf-area{display:flex;flex-direction:column;gap:12px}
 .mf-lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .mf-lh h2{margin:0;font:500 16px/1.3 var(--ds-head);color:var(--w-ink)}
 .mf-lh span{font:400 13px/1.4 var(--ds-font);color:var(--w-muted)}
 :lang(my) .mf-lh h2{line-height:1.7}
-.mf-opts{display:flex;flex-direction:column;gap:12px}
-.mf-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:16px;border:0;border-radius:16px;background:var(--w-card);color:var(--w-ink);text-align:left;cursor:pointer;font:inherit}
-.mf-opt-ico{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;margin-bottom:12px;border-radius:12px;background:var(--w-ico);color:var(--w-ink)}
-.mf-opt strong{font:500 16px/1.5 var(--ds-head)}
-.mf-opt small{font:400 14px/1.6 var(--ds-font);color:var(--w-muted)}
-/* Workouts v3: the exercise library opens inside the "Browse individual exercises" card (design "Browse · Exercise library") */
-.mf-ex-rows{display:flex;flex-direction:column}
-.mf-ex-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 0;border:0;border-top:1px solid var(--ds-line);background:none;color:var(--w-ink);text-align:left;cursor:pointer;font:inherit}
-.mf-ex-row:first-child{border-top:0}
-.mf-ex-row:focus-visible{outline:2px solid #ff7e00;outline-offset:2px;border-radius:8px}
-.mf-ex-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mf-ex-tx strong{font:500 15px/1.4 var(--ds-head)}
-.mf-ex-tx small{font:400 13px/1.4 var(--ds-font);color:var(--w-muted)}
-:lang(my) .mf-ex-tx strong,:lang(my) .mf-ex-tx small{line-height:1.7}
-.mf-ex-row>svg{flex:none;color:var(--w-muted)}
-.mf-see-all{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:none;color:#ff7e00;font:500 15px/1 var(--ds-font);cursor:pointer}
-:root:not([data-theme=dark]) .mf-see-all{color:#c2410c}
 .mf-wk3 .ds-segmented button svg{display:none}
 /* CMS video library: Home / Gym tabs with counts, place tags on each card */
 .ds-cms-place{display:inline-flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:999px;background:var(--ds-surface-2,rgb(28 31 36/.06))}
@@ -791,13 +770,11 @@ div.mf-ht{cursor:default}
 .pr-skip{flex:none;min-height:52px;border:0;border-radius:999px;background:#f2f2f2;color:#111;font:500 16px/1 var(--ds-font);cursor:pointer}
 .pr-skip:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
 :lang(my) .pr-lab,:lang(my) .pr-n,:lang(my) .pr-skip{line-height:1.7}
-/* Workouts (owner design file 2026-12-04): header with Search, rows of cards that scroll sideways, View all,
-   Exercise library page with a level sheet, and the Search page */
+/* Workouts (owner design file 2026-12-04): header, rows of cards that scroll sideways, and View all */
 .mf-wk-hd{display:flex;align-items:center;gap:8px;min-height:44px}
 .mf-wk-hd h1{flex:1;min-width:0;margin:0;font:500 20px/1.3 var(--ds-head);color:var(--w-ink)}
 :lang(my) .mf-wk-hd h1{line-height:1.7}
-.mf-wk-ico,.mf-wk-back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 -10px 0 0;padding:0;border:0;border-radius:999px;background:none;color:var(--w-ink);cursor:pointer}
-.mf-wk-back{margin:0 0 0 -10px}
+.mf-wk-back{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 0 0 -10px;padding:0;border:0;border-radius:999px;background:none;color:var(--w-ink);cursor:pointer}
 .mf-wk-all{min-height:44px;margin:-12px -4px -12px 0;padding:0 4px;border:0;background:none;color:#ff7e00;font:500 14px/1.4 var(--ds-font);cursor:pointer}
 :root:not([data-theme=dark]) .mf-wk-all{color:#c2410c}
 .mf-lh:has(.mf-wk-all){align-items:center}
@@ -825,42 +802,8 @@ div.mf-ht{cursor:default}
 .mf-qc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .mf-qc-list .mf-qc.is-wide{aspect-ratio:16/9}}
 .mf-wk-sub{margin:-12px 0 0;font:400 14px/1.6 var(--ds-font);color:var(--w-muted)}
-.mf-opt-row{flex-direction:row;align-items:center;gap:12px}
-.mf-opt-row .mf-opt-ico{margin:0;flex:none}
-.mf-opt-row>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mf-opt-row>svg{flex:none;color:var(--w-muted)}
-.mf-chips-scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.mf-chips-scroll::-webkit-scrollbar{display:none}
-.mf-chips-scroll .mf-chip{flex:none}
-.mf-wk-countrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:-12px}
-.mf-wk-count{margin:0;font:400 14px/1.5 var(--ds-font);color:var(--w-muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mf-wk-lvl{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--w-card);color:var(--w-ink);font:500 13px/1.3 var(--ds-font);cursor:pointer}
-.mf-ex-row2{min-height:72px}
-.mf-ex-thumb{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:10px;background:var(--w-card) center/cover no-repeat;color:#fff}
-.mf-ex-row2.locked .mf-ex-thumb{box-shadow:inset 0 0 0 48px rgb(5 7 12/.45)}
-.mf-ex-empty{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px 0}
-.mf-ex-empty p{margin:0;font:400 15px/1.6 var(--ds-font);color:var(--w-muted)}
-.mf-wk-lvls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
-.mf-qw-sheet .mf-chip{border:1px solid var(--ds-line);background:transparent;color:var(--ds-ink);min-height:40px}
-.mf-qw-sheet .mf-chip.on{border-color:#ff7e00;background:color-mix(in srgb,#ff7e00 16%,transparent);color:#ff7e00}
-:root:not([data-theme=dark]) .mf-qw-sheet .mf-chip.on{color:#c2410c}
-.mf-wk-sbar{display:flex;align-items:center;gap:12px}
-.mf-wk-sbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--w-card);color:var(--w-muted)}
-.mf-wk-sbox:focus-within{outline:2px solid #ff7e00}
-.mf-wk-sbox input{flex:1;min-width:0;border:0;background:none;color:var(--w-ink);font:400 15px/1.4 var(--ds-font);outline:none}
-.mf-wk-close{flex:none;min-height:44px;padding:0 4px;border:0;background:none;color:#ff7e00;font:500 15px/1 var(--ds-font);cursor:pointer}
-:root:not([data-theme=dark]) .mf-wk-close{color:#c2410c}
-.mf-wk-focus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 8px}
-.mf-wk-focus button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:none;color:var(--w-ink);font:500 13px/1.3 var(--ds-font);cursor:pointer;text-align:center}
-.mf-wk-focus i{display:block;width:64px;height:64px;border-radius:50%;background:var(--w-card) center 20%/cover no-repeat}
-:lang(my) .mf-wk-focus button{line-height:1.6}
-@media(min-width:900px){.mf-wk-focus{grid-template-columns:repeat(8,minmax(0,1fr))}}
-.mf-wk3 :is(.mf-qc,.mf-wk-ico,.mf-wk-back,.mf-wk-all,.mf-wk-lvl,.mf-wk-close,.mf-wk-focus button,.mf-opt-row):focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
+.mf-wk3 :is(.mf-qc,.mf-wk-back,.mf-wk-all):focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.mf-qc-img{transition:none}}
-.mf-wk-sbox input,.mf-wk-sbox input:focus{min-height:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:none!important}
-.mf-wk-search{min-height:calc(100dvh - 140px)}
-.mf-ex-row2 .mf-ex-tx strong{font-size:15px!important}
-.mf-ex-row2 .mf-ex-tx small{font-size:13px!important}
 /* Home per owner design file (2026-12-04): streak flame in the header, level card with star + ring */
 .mf-streak-btn{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;background:none;color:#ff7e00;cursor:pointer}
 .mf-streak-btn svg{fill:#ffb020;stroke:#ff7e00;filter:drop-shadow(0 2px 6px rgb(255 126 0/.45))}
@@ -899,8 +842,6 @@ div.mf-ht{cursor:default}
 .mf-place-lock{flex:none;margin-left:4px;color:#d4a843}
 :is(.mf-qc,.mf-wk,.ob3-person).locked :is(.mf-qc-img,.mf-wk-img,img){filter:grayscale(.85) brightness(.72)}
 .mf-qc-chips .mf-qc-lock.mf-crown-badge{margin-left:auto;padding:0 8px;border:0;color:#2a1e06;-webkit-backdrop-filter:none;backdrop-filter:none}
-.mf-ex-row2.locked .mf-ex-thumb{filter:grayscale(.85);color:#f6dc92}
-.mf-ex-row2.locked .mf-ex-tx strong{color:var(--w-muted)}
 .mf-ps-chip.locked,.ds-segmented button:has(.mf-place-lock),.place-switch button:has(.mf-place-lock){color:var(--w-muted,var(--ds-muted))}
 .ob3-person{position:relative}
 .ob3-crown{position:absolute;top:12px;left:12px;z-index:1}
