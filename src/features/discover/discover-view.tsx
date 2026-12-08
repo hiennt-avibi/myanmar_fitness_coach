@@ -45,7 +45,6 @@ export function DiscoverView() {
   const card = (section: HomeSection, workout: SectionWorkout, wide = false) => {
     const isLocked = locked(section);
     const title = sectionLabel(workout.title, lang);
-    const group = sectionLabel(section.title, lang);
     const count = countOf(workout);
     return <button key={workout.id} type="button" className={`mf-qc ${wide ? 'is-wide' : ''} ${isLocked ? 'locked' : ''}`} onClick={() => openWorkout(section, workout)}>
       <i className="mf-qc-img" style={{ backgroundImage: workout.img ? `url(${workout.img})` : undefined, backgroundPosition: workout.pos }} aria-hidden="true"/>
@@ -53,7 +52,7 @@ export function DiscoverView() {
         <span><Clock size={12} aria-hidden="true"/>{workout.minutes} {u.min}</span>
         {count > 0 && <span><Weights size={12} aria-hidden="true"/>{wu.count.replace('{n}', String(count))}</span>}
       </>}</span>
-      <span className="mf-qc-tx"><strong>{title}</strong>{group && group !== title && <small>{group}</small>}</span>
+      <span className="mf-qc-tx"><strong>{title}</strong></span>
     </button>;
   };
   const segmented = <div className="ds-segmented" role="radiogroup" aria-label={u.placeHome + ' / ' + u.placeGym}>{enabledPlaces(data.trainingModes).map(p => <button key={p} type="button" role="radio" aria-checked={place === p} className={place === p ? 'on' : ''} onClick={() => guardPlace(gymLocked, next => { setPlace(next); setView({ k: 'main' }); try { localStorage.setItem('mingalar-location', next); } catch { /* optional */ } })(p)}>{p === 'home' ? <Home size={18} aria-hidden="true"/> : <Dumbbell size={18} aria-hidden="true"/>}{p === 'home' ? u.placeHome : u.placeGym}{p === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>;

@@ -31,7 +31,6 @@ export function ComponentsView() {
   const [workoutForm, setWorkoutForm] = useState<WorkoutDraft | null>(null);
   const [remove, setRemove] = useState<RemoveTarget | null>(null);
   const [menu, setMenu] = useState('');
-  const [preview, setPreview] = useState(false);
   async function load(next = place) {
     try {
       const [body, catalog] = await Promise.all([
@@ -127,13 +126,11 @@ export function ComponentsView() {
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
-  const visible = (sections ?? []).filter(section => section.status === 'published' && section.showOnWorkouts);
   return <section className="ds-cms hc-board">
     <div className="ds-section-head"><div><span className="ds-eyebrow">{tr("Trang Workouts")}</span><h1>{tr("Thêm Component")}</h1><p className="ds-support">{tr("Sửa nhóm và bài đúng như trang Workouts. Today dùng ảnh riêng của nhóm.")}</p></div></div>
     <div className="ds-segmented" role="radiogroup" aria-label={tr("Nơi tập")}>{(['home', 'gym'] as const).map(item => <button key={item} type="button" role="radio" aria-checked={place === item} className={place === item ? 'on' : ''} onClick={() => setPlace(item)}>{item === 'home' ? <Home size={16} aria-hidden="true"/> : <Dumbbell size={16} aria-hidden="true"/>}{tr(item === 'home' ? 'Nhà' : 'Phòng tập')}</button>)}</div>
     <div className="hc-toolbar">
       <label className="ds-search"><Search size={18}/><input type="search" aria-label={tr("Tìm nhóm hoặc bài")} placeholder={tr("Tìm nhóm hoặc bài")} value={query} onChange={e => setQuery(e.target.value)}/></label>
-      <button type="button" className="ds-btn ds-btn-secondary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setPreview(true); }}>{tr("Xem như người dùng")}</button>
       <button type="button" className="ds-btn ds-btn-primary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setSectionForm(sectionDraft(undefined, (sections?.length ?? 0) + 1)); }}><Plus size={18}/>{tr("Thêm nhóm")}</button>
     </div>
     {notice && <p className="ds-cms-success" role="status"><Check size={18}/>{tr(notice)}</p>}
@@ -143,17 +140,19 @@ export function ComponentsView() {
       const workouts = [...section.workouts].sort((a, b) => a.position - b.position);
       return <section key={section.id} className={`hc-sec ${hidden ? 'is-hidden' : ''}`}>
         <header className="hc-sec-hd">
-          <div><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
+          <div className="hc-sec-title"><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
           <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trên Today")}</em>}{section.showOnWorkouts && <em>{tr("Hiện trên Workouts")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
-          <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
-          <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
-          <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
+          <div className="hc-sec-actions">
+            <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
+            <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
+            <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
+          </div>
         </header>
         <div className="hc-wk-row">{workouts.map((workout, index) => <div key={workout.id} className="hc-wk">
           <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
             <i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/>
             <span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span>{workout.mode === 'curated' && <span>{tr("{0} bài tập").replaceAll('{0}', String(workout.items.length))}</span>}</span>
-            <span className="mf-qc-tx"><strong>{workout.titleEn}</strong>{section.titleEn !== workout.titleEn && <small>{section.titleEn}</small>}</span>
+            <span className="mf-qc-tx"><strong>{workout.titleEn}</strong></span>
           </button>
           <div className="hc-wk-bar">
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>{tr("Sửa")}</button>
@@ -172,6 +171,5 @@ export function ComponentsView() {
     {sectionForm && <SectionForm key={sectionForm.id ?? 'new-section'} draft={sectionForm} groups={groups} placeCount={sections?.length ?? 1} busy={busy} error={error} onError={setError} onGroups={setGroups} onClose={() => { if (!busy) { setSectionForm(null); setError(''); } }} onSave={(draft, status) => void saveSection(draft, status)} onDelete={() => sectionForm.id && setRemove({ kind: 'section', id: sectionForm.id, title: sectionForm.titleEn })}/>}
     {workoutForm && <WorkoutForm key={`${workoutForm.id ?? 'new-workout'}-${workoutForm.showPicker}`} draft={workoutForm} videos={videos} groups={groups} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setWorkoutForm(null); setError(''); } }} onSave={(draft, status) => void saveWorkout(draft, status)} onDelete={() => workoutForm.id && setRemove({ kind: 'workout', id: workoutForm.id, title: workoutForm.titleEn })}/>}
     {remove && <Modal title={tr(remove.kind === 'section' ? 'Xóa nhóm này?' : 'Xóa bài này?')} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr(remove.kind === 'section' ? 'Nhóm và các bài của nó sẽ bị xóa khỏi CMS, không khôi phục được.' : 'Bài này sẽ bị xóa khỏi CMS, không khôi phục được.')}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button type="button" className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void destroy()}>{tr("Xoá")}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
-    {preview && <Modal title={tr("Xem như người dùng")} close={() => setPreview(false)}><div className="hc-phone">{visible.map(section => <section key={section.id}><h2>{section.titleEn}</h2><div className="mf-qc-row">{section.workouts.filter(workout => workout.status === 'published').map(workout => <div key={workout.id} className="mf-qc"><i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/><span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span></span><span className="mf-qc-tx"><strong>{workout.titleEn}</strong></span></div>)}</div></section>)}{!visible.length && <p>{tr("Chưa có nhóm đang hiện.")}</p>}</div><p className="ds-support">{tr("Bản nháp không hiện trong xem trước.")}</p></Modal>}
   </section>;
 }
