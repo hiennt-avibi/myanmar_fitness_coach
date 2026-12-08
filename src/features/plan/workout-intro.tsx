@@ -23,9 +23,9 @@ import { coachLoad, coachWarn, lengthPick, healthNote, freeChoice, quickDetail }
 import { useBilling, openPlans } from '../billing/use-billing';
 import type { Level } from '@/shared/dose';
 
-export function WorkoutIntro({ focus, minutes, title, image, back, startIntensity, level: chosenLevel, location: selectedLocation, shuffle: openingShuffle = 0 }: { level?: Level; focus: string; minutes: number; title: string; image: string; back: () => void; startIntensity?: 'light' | 'medium' | 'hard'; location?: 'home' | 'gym'; shuffle?: number }) {
+export function WorkoutIntro({ focus, minutes, title, image, back, startIntensity, level: chosenLevel, location: selectedLocation, shuffle: openingShuffle = 0, workoutId, mode }: { level?: Level; focus: string; minutes: number; title: string; image: string; back: () => void; startIntensity?: 'light' | 'medium' | 'hard'; location?: 'home' | 'gym'; shuffle?: number; workoutId?: string; mode?: 'auto' | 'curated' }) {
   const { data, openWorkout, notify, refresh } = useApp(), { locale, t } = useLanguage(), tt = useTrainingLanguage(), u = useIntakeLanguage();
-  const [day, setDay] = useState<(PlanDay & {seconds:number;picker?:'llm'|'rules';planOverlap?:boolean;moreLocked?:number})|null>(null), [library, setLibrary] = useState<Exercise[]>([]);
+  const [day, setDay] = useState<(PlanDay & {seconds:number;picker?:'llm'|'rules';planOverlap?:boolean;moreLocked?:number;mode?:'auto'|'curated'})|null>(null), [library, setLibrary] = useState<Exercise[]>([]);
   const LENGTHS=[10,15,20,30] as const;const pickLen=(m:number)=>LENGTHS.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
   const mins = pickLen(minutes); const [longer, setLonger] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [selected, setSelected] = useState<string|null>(null), [warn, setWarn] = useState(false);
@@ -42,20 +42,23 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
     const lib=trainingApi<Exercise[]>('exercises');
     lib.then(l=>{if(!cancelled)setLibrary(l);}).catch(()=>{if(!cancelled)setError(true);});
     const sendShuffle = optionsLocked ? 0 : shuffle;
-    trainingApi<PlanDay & {seconds:number;picker?:'llm'|'rules';planOverlap?:boolean;moreLocked?:number}>('quick-plan',{focus,minutes:mins,location,intensity,shuffle:sendShuffle,exclude,...(!optionsLocked && chosenLevel?{level:chosenLevel}:{})}).then(async d=>{if(cancelled)return;
-      if (optionsLocked && openingShuffle > 1 && d.items.length > 1) {
+    const curated = mode === 'curated';
+    trainingApi<PlanDay & {seconds:number;picker?:'llm'|'rules';planOverlap?:boolean;moreLocked?:number;mode?:'auto'|'curated'}>('quick-plan',{focus,minutes:mins,location,intensity,shuffle:sendShuffle,exclude,...(workoutId?{workoutId}:{}),...(!optionsLocked && chosenLevel?{level:chosenLevel}:{})}).then(async d=>{if(cancelled)return;
+      const saved = curated || d.mode === 'curated';
+      if (!workoutId && optionsLocked && openingShuffle > 1 && d.items.length > 1) {
         const drop = d.items.slice(0, Math.min(openingShuffle - 1, d.items.length - 1)).map(i => i.id);
         try {
           const next = await trainingApi<typeof d>('quick-plan', { focus, minutes: mins, location, intensity: 'medium', shuffle: 0, exclude: drop });
           if (!cancelled && next.items.length) d = next;
         } catch { /* the first list still stands */ }
       }
-      // the plan keeps beginners short; when that is well under the chosen time, offer the full-length suggested set instead
-      if(focus!=='stretch'&&d.seconds<mins*60*0.75&&intensity!=='light'&&!shuffle){try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length&&s.seconds>d.seconds){setDay(s);setLonger(s.seconds>(data.profile?.sessionMinutes??mins)*60);return;}}catch{/* keep plan day */}}
+      // A saved workout keeps the server list, including the position offset that separates Workout 1/2/3.
+      // Without a workout id, a plan that is well under the chosen time still offers the full-length suggested set.
+      if(!workoutId&&!saved&&focus!=='stretch'&&d.seconds<mins*60*0.75&&intensity!=='light'&&!shuffle){try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length&&s.seconds>d.seconds){setDay(s);setLonger(s.seconds>(data.profile?.sessionMinutes??mins)*60);return;}}catch{/* keep plan day */}}
       setDay(d);})
-      .catch(async()=>{if(focus==='stretch'){if(!cancelled)setError(true);return;}try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length){setDay(s);setWarn(true);}else setError(true);}catch{if(!cancelled)setError(true);}});
+      .catch(async()=>{if(focus==='stretch'||curated||workoutId){if(!cancelled)setError(true);return;}try{const l=await lib;if(cancelled)return;const s=suggestWorkout(l,{focus,minutes:mins,location,level:(chosenLevel??data.profile?.experience??'beginner') as Level});if(s.items.length){setDay(s);setWarn(true);}else setError(true);}catch{if(!cancelled)setError(true);}});
     return ()=>{cancelled=true;};
-  },[focus,mins,location,intensity,shuffle,chosenLevel,optionsLocked,openingShuffle]);
+  },[focus,mins,location,intensity,shuffle,chosenLevel,optionsLocked,openingShuffle,workoutId,mode]);
   async function start() {
     if (data.activeSession) { openWorkout(data.activeSession.id); return; }
     if (!day || busy) return; setBusy(true);
@@ -79,7 +82,7 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
         const note=(h.heart||h.chestPain||h.dizziness||h.pregnancy)?healthNote[L]:day.planOverlap?fc.planOverlap:above?coachWarn[L].outside:location==='gym'?coachLoad[L].pick:longer?lengthPick[L].longer:null;
         return note?<p className="ds-note" role="note"><Info size={18} aria-hidden="true"/><span>{note}</span></p>:null;})()}
       <div className="mf-qw-chips"><span>~{Math.ceil(day.seconds/60)} {tt.ux.min}</span><span>{day.items.length} {tt.ux.exercises}</span><span>{tt[location]}</span></div>
-      {!warn && !longer && day.minutes < minutes-2 && <p className="mf-qw-lead">{u.budgetHint}</p>}
+      {!warn && !longer && mode !== 'curated' && day.mode !== 'curated' && day.minutes < minutes-2 && <p className="mf-qw-lead">{u.budgetHint}</p>}
       <ol className="mf-qw-list" key={shuffle}>{day.items.map((i,n)=>{const e=library.find(e=>e.id===i.id);if(!e)return null;return <li key={i.id} className={selected===i.id?'open':''} style={{'--i':n} as React.CSSProperties}>
         <button type="button" className="mf-qw-row" aria-expanded={selected===i.id} onClick={()=>setSelected(selected===i.id?null:i.id)}>
           <span className="mf-qw-thumb"><img src={e.thumbnailUrl??image} alt=""/></span>
@@ -90,7 +93,7 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
         {selected===i.id&&e.videoUrl&&<video {...trimProps(trimOf(e))} className="wi-video mf-qw-video" src={playbackSource(e.videoUrl,prefersLightVideo())!} autoPlay muted loop playsInline controls/>}
       </li>;})}</ol>
       {(day.moreLocked??0)>0&&<button type="button" className="mf-qw-more" onClick={()=>openPlans('full_workout')}><Crown size={18} aria-hidden="true"/><span>{qd.more.replace('{n}',String(day.moreLocked))}</span><em>Premium</em><ChevronRight size={18} aria-hidden="true"/></button>}
-      {focus!=='stretch'&&<div className="mf-qw-shuffle"><button type="button" disabled={shuffle>=5} onClick={()=>{if(optionsLocked){openPlans('workout_options');return;}setExclude(day.items.map(i=>i.id));setShuffle(s=>s+1);}}><BeeAvatar mood="happy" size={24} label=""/>{shuffle>=5?fc.shuffleDone:fc.shuffle}{optionsLocked&&<Crown size={16} aria-label="Premium" className="mf-qw-crown"/>}</button>{!optionsLocked&&shuffle<5&&<CreditCost action="workout_pick"/>}{day.picker==='llm'&&<small>{fc.ai}</small>}</div>}
+      {focus!=='stretch'&&mode!=='curated'&&day.mode!=='curated'&&<div className="mf-qw-shuffle"><button type="button" disabled={shuffle>=5} onClick={()=>{if(optionsLocked){openPlans('workout_options');return;}setExclude(day.items.map(i=>i.id));setShuffle(s=>s+1);}}><BeeAvatar mood="happy" size={24} label=""/>{shuffle>=5?fc.shuffleDone:fc.shuffle}{optionsLocked&&<Crown size={16} aria-label="Premium" className="mf-qw-crown"/>}</button>{!optionsLocked&&shuffle<5&&<CreditCost action="workout_pick"/>}{day.picker==='llm'&&<small>{fc.ai}</small>}</div>}
       <StartBar label={busy?tt.ux.starting:data.activeSession?tt.ux.resume:tt.ux.start} busy={busy} icon={busy?<Loader2 className="spin" size={22}/>:undefined} onStart={()=>void start()}/>
     </>}
   </section>;

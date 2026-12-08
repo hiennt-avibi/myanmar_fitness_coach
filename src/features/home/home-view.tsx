@@ -25,9 +25,8 @@ import { plansUi } from '@/locales/plans-ui';
 import { FREE_FOCUS } from '@/shared/billing';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
-// Categories live in ./workout-catalog (shared with the Workouts tab).
-import { bannerLabel, type Banner } from './workout-catalog';
-import { useHomeCollections } from './use-home-collections';
+// For you reads published sections that show on Today. The old collection cards stay on the public home.
+import { sectionLabel, useHomeSections } from './use-home-sections';
 import { dsUi } from '@/locales/ds-ui';
 import { useHideNav } from '@/shared/hide-nav';
 
@@ -43,7 +42,7 @@ export function HomeView() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: data.profile?.timezone ?? 'Asia/Yangon' }).format(new Date()));
   const waterLow = !!water && hour >= 10 && water.totalMl < water.targetMl * Math.min(1, (hour - 7) / 14) * 0.6;
   const waterPct = water ? Math.min(100, Math.round(water.totalMl / Math.max(1, water.targetMl) * 100)) : 0; const tt = useTrainingLanguage(); const u = tt.ux, h = u.home;
-  const [selectedWorkout, setSelectedWorkout] = useState<Banner|null>(null);
+  const [selectedWorkout, setSelectedWorkout] = useState<{ focus: string; minutes: number; title: string; image: string; workoutId: string; mode: 'auto' | 'curated' } | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => { trainingApi<Plan>(`plan?location=${getLocation(data.profile?.trainingLocation, data.trainingModes)}`).then(setPlan).catch(() => {}); }, []);
   // Plan known -> prepare its videos in the background (next day first, then the rest of the week).
@@ -69,9 +68,9 @@ export function HomeView() {
   const waterShown = useCountUp(water?.totalMl ?? 0), streakShown = useCountUp(data.stats.streak), weekShown = useCountUp(plan?.completed ?? 0);
   const [splash, setSplash] = useState(false);
   const cardLang = locale === 'my-MM' ? 'my' : 'en';
-  const banners = useHomeCollections(getLocation(data.profile?.trainingLocation, data.trainingModes), true);
+  const todayCards = useHomeSections(getLocation(data.profile?.trainingLocation, data.trainingModes)).filter(section => section.showOnToday && section.todayImg).sort((a, b) => a.todayOrder - b.todayOrder || a.slug.localeCompare(b.slug));
   useHideNav(!!selectedWorkout);
-  if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={bannerLabel(selectedWorkout, cardLang, h.banners)} image={selectedWorkout.img} back={()=>setSelectedWorkout(null)}/>;
+  if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={selectedWorkout.title} image={selectedWorkout.image} workoutId={selectedWorkout.workoutId} mode={selectedWorkout.mode} back={()=>setSelectedWorkout(null)}/>;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
   // Owner design "Home" (2026-12-03 v3): flat dark page, photo plan card with a ring and three numbers, a row of three
   // glass health cards (water bar, streak dots, week segments) and 4:3 workout cards. Same data and actions as before.
@@ -131,13 +130,18 @@ export function HomeView() {
 
     <HomeGame/>
 
-    <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({banners.length})</span></h2><button type="button" className="mf-link" onClick={() => go('discover')}>{ds.viewAll}</button></div>
-    <div className="mf-wk-list">{banners.map(b => <button key={b.key} type="button" className={`mf-wk ${groupLocked(b.focus) ? 'locked' : ''}`} onClick={() => groupLocked(b.focus) ? openPlans('workout_groups') : setSelectedWorkout(b)}>
-      <i className="mf-wk-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
-      <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{b.minutes} {ds.min}</span>{groupLocked(b.focus) && <PremiumTag/>}</span>
-      <strong className="mf-wk-title">{bannerLabel(b, cardLang, h.banners)}</strong>
-      <b className="mf-wk-play" aria-hidden="true">{groupLocked(b.focus) ? <Lock size={18}/> : <Play size={18}/>}</b>
-    </button>)}</div>
+    <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({todayCards.length})</span></h2><button type="button" className="mf-link" onClick={() => go('discover')}>{ds.viewAll}</button></div>
+    <div className="mf-wk-list">{todayCards.map(section => {
+      const workout = section.workouts.find(item => item.id === section.todayWorkoutId) ?? section.workouts[0];
+      const isLocked = section.locked || groupLocked(section.focus);
+      const minutes = section.todayMinutes ?? workout.minutes;
+      return <button key={section.id} type="button" className={`mf-wk ${isLocked ? 'locked' : ''}`} onClick={() => isLocked ? openPlans('workout_groups') : setSelectedWorkout({ focus: workout.focus, minutes: workout.minutes, title: sectionLabel(workout.title, cardLang), image: section.todayImg, workoutId: workout.id, mode: workout.mode })}>
+        <i className="mf-wk-img" style={{ backgroundImage: `url(${section.todayImg})`, backgroundPosition: section.todayPos }} aria-hidden="true"/>
+        <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{minutes} {ds.min}</span>{isLocked && <PremiumTag/>}</span>
+        <strong className="mf-wk-title">{sectionLabel(section.title, cardLang)}</strong>
+        <b className="mf-wk-play" aria-hidden="true">{isLocked ? <Lock size={18}/> : <Play size={18}/>}</b>
+      </button>;
+    })}</div>
     {cheerView}
     <span className="sr-only">{t.loading}</span>
   </section>;
