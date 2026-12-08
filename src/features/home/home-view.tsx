@@ -29,6 +29,7 @@ import { FREE_FOCUS } from '@/shared/billing';
 import { bannerLabel, type Banner } from './workout-catalog';
 import { useHomeCollections } from './use-home-collections';
 import { dsUi } from '@/locales/ds-ui';
+import { useHideNav } from '@/shared/hide-nav';
 
 export function HomeView() {
   const { data, go, openWorkout } = useApp(); const { t, locale } = useLanguage(); const w = homeToday[locale === 'my-MM' ? 'my' : 'en'];
@@ -69,6 +70,7 @@ export function HomeView() {
   const [splash, setSplash] = useState(false);
   const cardLang = locale === 'my-MM' ? 'my' : 'en';
   const banners = useHomeCollections(getLocation(data.profile?.trainingLocation, data.trainingModes), true);
+  useHideNav(!!selectedWorkout);
   if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={bannerLabel(selectedWorkout, cardLang, h.banners)} image={selectedWorkout.img} back={()=>setSelectedWorkout(null)}/>;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
   // Owner design "Home" (2026-12-03 v3): flat dark page, photo plan card with a ring and three numbers, a row of three

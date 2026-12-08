@@ -7,7 +7,7 @@ import { effectivePlace, enabledPlaces } from '@/shared/training-modes';
 import { availableAt } from '@/shared/exercise-place';
 import { BeeTip } from '../gamification/bee-tip';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Crown, Eye, Plus, Timer, Trash2 } from 'lucide-react';
+import { ArrowLeft, Crown, Eye, Plus, Timer, Trash2 } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, RequestError, trainingApi } from '@/shared/client';
 import { errorText, useLanguage } from '@/shared/language';
@@ -61,6 +61,7 @@ export function TrainingHub() {
   };
   if (preset?.mode === 'follow' || mode === 'follow') return <WorkoutIntro focus={preset?.mode==='follow'?preset.focus:'all'} minutes={preset?.mode==='follow'?preset.minutes:([15,20,30].includes(data.profile?.sessionMinutes??20)?data.profile?.sessionMinutes??20:20)} title={preset?.mode==='follow'?`${preset.minutes} ${tt.ux.min}`:tt.ux.home.forYou} image="/images/banners/fullbody.webp" back={()=>go('home')}/>;
   return <section>
+    <button type="button" className="text-button back-link" onClick={() => go('discover')}><ArrowLeft size={18}/>{tt.back}</button>
     <div className="page-heading"><span className="overline"><Dumbbell size={14}/> {tt.train}</span><h1>{tt.trainTitle}</h1><p>{tt.trainBody}</p></div>
     <BeeTip context={mode === 'nutrition' ? 'nutrition' : 'train'}/>
     {data.activeSession && <div className="rest-banner" role="status"><Timer size={20}/><span>{tt.resumeActive}</span><button className="button secondary" onClick={() => openWorkout(data.activeSession!.id)}>{tt.openActive}</button></div>}

@@ -910,11 +910,15 @@ div.mf-ht{cursor:default}
 :root{--mf-nav-h:0px}
 @media(max-width:760px){
   :root{--mf-nav-h:57px}
-  .app-shell:not(.focus-mode):not(.onboarding-mode):not(.billing-route) .mobile-nav{
+  .app-shell:not(.focus-mode):not(.onboarding-mode):not(.billing-route):not(.nav-hidden) .mobile-nav{
     position:fixed;bottom:0;left:0;right:0;z-index:30;view-transition-name:none
   }
-  .app-shell:not(.focus-mode):not(.onboarding-mode):not(.billing-route) main{
+  .app-shell.nav-hidden .mobile-nav{display:none}
+  .app-shell:not(.focus-mode):not(.onboarding-mode):not(.billing-route):not(.nav-hidden) main{
     padding-bottom:calc(var(--mf-nav-h) + 28px + env(safe-area-inset-bottom))
+  }
+  .app-shell.nav-hidden main{
+    padding-bottom:calc(24px + env(safe-area-inset-bottom))
   }
 }
 .wm-goal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

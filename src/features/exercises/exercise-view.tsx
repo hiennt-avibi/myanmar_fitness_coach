@@ -29,7 +29,7 @@ import type { Level } from '@/shared/dose';
 
 export function ExerciseView() {
   const libraryLocked = useBilling().locked('full_library'); // CMS: Premium moves show grey with a lock
-  const { data, notify, exerciseId, openExercise } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
+  const { data, notify, exerciseId, openExercise, go } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true); const [search, setSearch] = useState(''); const [filter, setFilter] = useState('all');
   useEffect(() => { trainingApi<Exercise[]>('exercises').then(setExercises).catch(error => notify(errorText(error, t), true)).finally(() => setLoading(false)); }, []);
@@ -39,7 +39,7 @@ export function ExerciseView() {
   const selected = exercises.find(e => e.id === exerciseId);
   if (selected) return <ExerciseDetail exercise={selected} library={exercises}/>;
   const results = exercises.filter(exercise => (place === 'all' ? (availableAt(exercise,'home') || availableAt(exercise,'gym')) : availableAt(exercise,place)) && hasCollectionVideo(exercise) && (filter === 'all' || exercise.equipment.includes(filter)) && `${exercise.name} ${localExercise(exercise, locale).name} ${(exercise.primaryMuscles ?? exercise.muscles).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
-  return <section><div className="page-heading"><span className="overline">{t.movement}</span><h1>{t.browse}</h1><p>{t.browseHint}</p></div><BeeTip context="library"/>
+  return <section><button type="button" className="text-button back-link" onClick={() => go('discover')}><ArrowLeft size={18}/>{tt.back}</button><div className="page-heading"><span className="overline">{t.movement}</span><h1>{t.browse}</h1><p>{t.browseHint}</p></div><BeeTip context="library"/>
     <div className="seg-switch library-tabs" role="tablist">{(['muscles', 'all'] as const).map(x => <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'selected' : ''} onClick={() => setTab(x)}>{x === 'muscles' ? tt.byMuscle : tt.allExercises}</button>)}</div>
     {tab === 'muscles' ? (loading ? <p className="loading-inline">{t.loading}</p> : <MuscleBrowser library={exercises.filter(e=>availableAt(e,location)&&hasCollectionVideo(e))}/>) : <>
     <div className="library-toolbar"><div className="search-box"><Search size={19}/><input aria-label={t.search} placeholder={t.search} value={search} onChange={event => setSearch(event.target.value)}/></div><span className="count-label">{results.length} {t.exercises}</span></div>

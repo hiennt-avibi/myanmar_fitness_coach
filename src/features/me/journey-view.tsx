@@ -10,6 +10,7 @@ import type { gameSummary } from '@/server/gamification';
 import type { historySession, trainingHistory } from '@/server/history';
 import { progressUi } from '@/locales/progress-ui';
 import { StreakView } from './streak-view';
+import { useHideNav } from '@/shared/hide-nav';
 
 export type GameSummary = Awaited<ReturnType<typeof gameSummary>>;
 type History = Awaited<ReturnType<typeof trainingHistory>>;
@@ -38,6 +39,7 @@ export function JourneyView() {
   const load = () => { setFailed(false); trainingApi<History>('history').then(setHistory).catch(() => setFailed(true)); gameApi<GameSummary>('summary').then(setGame).catch(() => {}); };
   useEffect(load, [data.stats.completed]);
   useEffect(() => { window.scrollTo?.({ top: 0 }); }, [sub]);
+  useHideNav(sub.kind !== 'list');
   if (sub.kind === 'session') return <SessionScreen id={sub.id} back={() => setSub({ kind: 'list' })}/>;
   if (sub.kind === 'streak') return <StreakView game={game} reload={load} back={() => setSub({ kind: 'list' })}/>;
   return <ProgressHome game={game} history={history} failed={failed} retry={load} open={setSub}/>;

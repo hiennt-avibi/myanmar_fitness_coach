@@ -2,7 +2,7 @@
 import { useBilling } from '../billing/use-billing';
 import { LockedPanel } from '../billing/plans-sheet';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, NotebookPen, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, NotebookPen, Sparkles } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { api, localExercise } from '@/shared/client';
 import type { Exercise } from '@/shared/types';
@@ -34,8 +34,9 @@ export function CoachView() {
   }
   async function saveMemory(event: FormEvent) { event.preventDefault(); if (savingMemory || !extras || !changedKeys.length) return; setSavingMemory(true); try { for (const k of changedKeys) { const content = (memory[k] ?? '').trim(); await api('coach/memory', { key: k, content }); setSavedMemory(previous => ({ ...previous, [k]: content })); } notify(t.savedNotice); } catch (error) { notify(errorText(error, t), true); } finally { setSavingMemory(false); } }
   const name = (id: string) => { const e = library.find(x => x.id === id); return e ? localExercise(e, locale).name : t.exercises; };
-  if (coachLocked) return <section><div className="page-heading"><span className="overline"><Sparkles size={14}/> {t.coach}</span></div><LockedPanel feature="ai_coach"/></section>;
-  return <section><div className="page-heading"><span className="overline"><Sparkles size={14}/> {t.coach}</span><h1>{t.coachTitle}</h1><p>{t.coachBody}</p></div>
+  const back = <button type="button" className="text-button back-link" onClick={() => go('home')}><ArrowLeft size={18}/>{tt.back}</button>;
+  if (coachLocked) return <section>{back}<div className="page-heading"><span className="overline"><Sparkles size={14}/> {t.coach}</span></div><LockedPanel feature="ai_coach"/></section>;
+  return <section>{back}<div className="page-heading"><span className="overline"><Sparkles size={14}/> {t.coach}</span><h1>{t.coachTitle}</h1><p>{t.coachBody}</p></div>
     {insights.length > 0 && <section className="panel coach-insights" aria-label={tt.insightsTitle}><div className="insights-head"><BeeAvatar mood="happy" size={40}/><h2>{tt.insightsTitle}</h2></div>
       <ul className="cue-list">{insights.map(i => <li key={i.code}>{fill(tt.insights[i.code as keyof typeof tt.insights] ?? i.code, i.values ?? {})}</li>)}</ul></section>}
     <div className="coach-layout"><div className="panel chat-panel"><CoachChat onAnswered={() => void load()} initialMessage={draft}/>

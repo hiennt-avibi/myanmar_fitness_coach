@@ -21,6 +21,7 @@ import { enabledPlaces } from '@/shared/training-modes';
 import { getLocation } from '../plan/plan-view';
 import { groupOf, groupsOf, placeOf } from '@/shared/plan';
 import { suggestWorkout } from '@/shared/suggest';
+import { useHideNav } from '@/shared/hide-nav';
 
 // Gym-beginner machines first (simple, guided path), then cables and basic free weights.
 const GYM_GUIDE = ['gym-leg-press', 'gym-machine-chest-press', 'gym-lat-pulldown', 'gym-seated-cable-row', 'gym-machine-shoulder-press', 'gym-lying-leg-curl', 'gym-leg-extension',
@@ -51,6 +52,7 @@ export function DiscoverView() {
   const card = (e: Exercise) => <button key={e.id} data-exercise={e.id} type="button" className={`media-card ${moveLocked(e) ? 'locked' : ''}`} onClick={() => moveLocked(e) ? openPlans('full_library') : openExercise(e.id)}>
     <span className="media-card-img" style={e.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}>{moveLocked(e) ? <span className="ds-lock-badge" aria-label="Premium"><Lock size={18}/></span> : e.videoUrl && <PlayCircle size={22}/>}<em className={`place-badge ${placeOf(e)}`}>{placeOf(e) === 'gym' ? u.placeGym : u.placeHome}</em></span>
     <span className="media-card-text"><strong>{name(e)}</strong><small>{(e.primaryMuscles ?? []).map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m).join(' · ')}</small>{moveLocked(e) && <PremiumTag/>}</span></button>;
+  useHideNav(gym || !!picked || view.k !== 'main');
   if (gym) {
     const machines = GYM_GUIDE.map(id => library.find(e => e.id === id)).filter((e): e is Exercise => !!e && availableAt(e,'gym') && hasCollectionVideo(e));
     return <section className="discover-view">

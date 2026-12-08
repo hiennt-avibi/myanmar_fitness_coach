@@ -23,6 +23,7 @@ import { Mascot } from '../gamification/mascot';
 import { getLocation, startPlanDay, type Plan, type PlanDayView } from './plan-view';
 import { StretchList } from './stretch-list';
 import { ProgramsScreen } from './programs-screen';
+import { useHideNav } from '@/shared/hide-nav';
 
 type PersonalPlan = Plan & { trainingWeekdays?: number[]; bodyPreferences?: BodyPreferences };
 type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' } | { kind: 'schedule' } | { kind: 'programs' };
@@ -99,6 +100,7 @@ export function PlanScreen() {
     catch (e) { notify(trainingErrorText(e, t, tt)); } finally { setSwapping(false); }
   }
 
+  useHideNav(screen.kind !== 'plan');
   if (!plan) return <section className="mf-ps"><div className="sk sk-title"/><div className="sk sk-card"/><div className="sk sk-card"/></section>;
 
   if (screen.kind === 'edit') return <EditPlan plan={plan} back={() => fromProfile ? go('me') : setScreen({ kind: 'plan' })} openSchedule={() => setScreen({ kind: 'schedule' })}

@@ -1,8 +1,9 @@
 'use client';
 import { Droplets, Dumbbell, Flame } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { Award, Camera, Target, Utensils } from 'lucide-react';
+import { ArrowLeft, Award, Camera, Target, Utensils } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
+import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { pctColor } from '../plan/plan-view';
@@ -21,12 +22,14 @@ function cell(kind: typeof KINDS[number], d: Board['grid'][number]) {
 }
 
 export function TargetView() {
-  const { t } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const g = u.goals;
+  const { go } = useApp(); const { t } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const g = u.goals;
+  const back = <button type="button" className="text-button back-link" onClick={() => go('myplan')}><ArrowLeft size={18}/>{tt.back}</button>;
   const [b, setB] = useState<Board | null>(null);
   useEffect(() => { trainingApi<Board>('streaks').then(setB).catch(() => {}); }, []);
-  if (!b) return <section className="target-view"><div className="sk sk-title"/><div className="sk sk-card"/><div className="sk sk-card"/></section>;
+  if (!b) return <section className="target-view">{back}<div className="sk sk-title"/><div className="sk sk-card"/><div className="sk sk-card"/></section>;
   const first = new Date(b.grid[0].day + 'T12:00:00Z').getUTCDay(), offset = (first + 6) % 7;
   return <section className="target-view">
+    {back}
     <div className="page-heading"><span className="overline"><Target size={14}/> {g.tab}</span><h1>{g.title}</h1><p>{g.intro}</p></div>
     {KINDS.map(k => { const s = b.streaks[k], Icon = ICON[k]; const pct = Math.min(100, Math.round(s.current / s.next * 100));
       return <article key={k} className={`streak-card s-${k}`}>
