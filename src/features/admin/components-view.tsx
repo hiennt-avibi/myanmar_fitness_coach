@@ -140,13 +140,11 @@ export function ComponentsView() {
       const workouts = [...section.workouts].sort((a, b) => a.position - b.position);
       return <section key={section.id} className={`hc-sec ${hidden ? 'is-hidden' : ''}`}>
         <header className="hc-sec-hd">
-          <div className="hc-sec-title"><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
+          <div><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
           <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trên Today")}</em>}{section.showOnWorkouts && <em>{tr("Hiện trên Workouts")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
-          <div className="hc-sec-actions">
-            <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
-            <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
-            <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
-          </div>
+          <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
+          <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
+          <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
         </header>
         <div className="hc-wk-row">{workouts.map((workout, index) => <div key={workout.id} className="hc-wk">
           <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
