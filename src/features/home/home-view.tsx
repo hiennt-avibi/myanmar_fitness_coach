@@ -1,6 +1,6 @@
 'use client';
 import { Play } from '@/shared/app-icons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bell, ChevronRight, Clock, Crown, Flame as FlameIcon, Lock, Plus, UserRound } from 'lucide-react';
 import { useCountUp } from '@/shared/use-count-up';
 import { useApp } from '@/shared/app-context';
@@ -13,7 +13,6 @@ import { WaterGlass } from './water-glass';
 import type { Exercise } from '@/shared/types';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
-import { WorkoutIntro } from '../plan/workout-intro';
 import { PLAN_POSTER } from '../plan/plan-poster';
 import { getLocation, type Plan } from '../plan/plan-view';
 import { useBilling, openPlans } from '../billing/use-billing';
@@ -22,17 +21,16 @@ import { PremiumTag } from '../billing/plans-sheet';
 import { CoachCard } from './coach-card';
 import { HomeGame } from './home-game';
 import { plansUi } from '@/locales/plans-ui';
-import { FREE_FOCUS } from '@/shared/billing';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
 // For you reads published sections that show on Today. The old collection cards stay on the public home.
-import { sectionLabel, useHomeSections } from './use-home-sections';
+import { sectionLabel, useHomeSections, type HomeSection } from './use-home-sections';
+import { SectionWorkouts, todayGroupLocked } from '../workouts/section-workouts';
 import { dsUi } from '@/locales/ds-ui';
-import { useHideNav } from '@/shared/hide-nav';
 
 export function HomeView() {
   const { data, go, openWorkout } = useApp(); const { t, locale } = useLanguage(); const w = homeToday[locale === 'my-MM' ? 'my' : 'en'];
-  const premium = useBilling(), groupLocked = (focus: string) => premium.locked('workout_groups') && !FREE_FOCUS.includes(focus);
+  const premium = useBilling();
   const [water, setWater] = useState<{ totalMl: number; targetMl: number } | null>(null), [adding, setAdding] = useState(false), [cheer, setCheer] = useState<'water' | 'week' | 'streak' | null>(null);
   const splashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(splashTimer.current), []);
@@ -42,7 +40,8 @@ export function HomeView() {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: data.profile?.timezone ?? 'Asia/Yangon' }).format(new Date()));
   const waterLow = !!water && hour >= 10 && water.totalMl < water.targetMl * Math.min(1, (hour - 7) / 14) * 0.6;
   const waterPct = water ? Math.min(100, Math.round(water.totalMl / Math.max(1, water.targetMl) * 100)) : 0; const tt = useTrainingLanguage(); const u = tt.ux, h = u.home;
-  const [selectedWorkout, setSelectedWorkout] = useState<{ focus: string; minutes: number; title: string; image: string; workoutId: string; mode: 'auto' | 'curated' } | null>(null);
+  const [openSection, setOpenSection] = useState<HomeSection | null>(null);
+  const todayScroll = useRef<{ y: number; column: number } | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   useEffect(() => { trainingApi<Plan>(`plan?location=${getLocation(data.profile?.trainingLocation, data.trainingModes)}`).then(setPlan).catch(() => {}); }, []);
   // Plan known -> prepare its videos in the background (next day first, then the rest of the week).
@@ -68,9 +67,24 @@ export function HomeView() {
   const waterShown = useCountUp(water?.totalMl ?? 0), streakShown = useCountUp(data.stats.streak), weekShown = useCountUp(plan?.completed ?? 0);
   const [splash, setSplash] = useState(false);
   const cardLang = locale === 'my-MM' ? 'my' : 'en';
-  const todayCards = useHomeSections(getLocation(data.profile?.trainingLocation, data.trainingModes)).filter(section => section.showOnToday && section.todayImg).sort((a, b) => a.todayOrder - b.todayOrder || a.slug.localeCompare(b.slug));
-  useHideNav(!!selectedWorkout);
-  if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={selectedWorkout.title} image={selectedWorkout.image} workoutId={selectedWorkout.workoutId} mode={selectedWorkout.mode} back={()=>setSelectedWorkout(null)}/>;
+  const place = getLocation(data.profile?.trainingLocation, data.trainingModes);
+  const todayCards = useHomeSections(place).filter(section => section.showOnToday && section.todayImg).sort((a, b) => a.todayOrder - b.todayOrder || a.slug.localeCompare(b.slug));
+  useLayoutEffect(() => {
+    if (openSection) return;
+    const saved = todayScroll.current;
+    if (!saved) return;
+    todayScroll.current = null;
+    // The phone bar's height is measured after this screen mounts, so the first
+    // scroll can be clamped. Apply again once that padding is in the layout.
+    const apply = () => {
+      window.scrollTo({ top: saved.y });
+      document.querySelector('.main-column')?.scrollTo?.({ top: saved.column });
+    };
+    apply();
+    const frame = requestAnimationFrame(apply);
+    return () => cancelAnimationFrame(frame);
+  }, [openSection]);
+  if (openSection) return <SectionWorkouts section={openSection} place={place} back={() => setOpenSection(null)}/>;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
   // Owner design "Home" (2026-12-03 v3): flat dark page, photo plan card with a ring and three numbers, a row of three
   // glass health cards (water bar, streak dots, week segments) and 4:3 workout cards. Same data and actions as before.
@@ -132,10 +146,14 @@ export function HomeView() {
 
     <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({todayCards.length})</span></h2><button type="button" className="mf-link" onClick={() => go('discover')}>{ds.viewAll}</button></div>
     <div className="mf-wk-list">{todayCards.map(section => {
-      const workout = section.workouts.find(item => item.id === section.todayWorkoutId) ?? section.workouts[0];
-      const isLocked = section.locked || groupLocked(section.focus);
-      const minutes = section.todayMinutes ?? workout.minutes;
-      return <button key={section.id} type="button" className={`mf-wk ${isLocked ? 'locked' : ''}`} onClick={() => isLocked ? openPlans('workout_groups') : setSelectedWorkout({ focus: workout.focus, minutes: workout.minutes, title: sectionLabel(workout.title, cardLang), image: section.todayImg, workoutId: workout.id, mode: workout.mode })}>
+      const isLocked = todayGroupLocked(section, premium.locked('workout_groups'));
+      const minutes = section.todayMinutes ?? section.workouts[0]?.minutes ?? 0;
+      return <button key={section.id} type="button" className={`mf-wk ${isLocked ? 'locked' : ''}`} onClick={() => {
+        if (isLocked) { openPlans('workout_groups'); return; }
+        const column = document.querySelector('.main-column');
+        todayScroll.current = { y: window.scrollY, column: column?.scrollTop ?? 0 };
+        setOpenSection(section);
+      }}>
         <i className="mf-wk-img" style={{ backgroundImage: `url(${section.todayImg})`, backgroundPosition: section.todayPos }} aria-hidden="true"/>
         <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{minutes} {ds.min}</span>{isLocked && <PremiumTag/>}</span>
         <strong className="mf-wk-title">{sectionLabel(section.title, cardLang)}</strong>
