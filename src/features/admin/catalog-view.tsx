@@ -4,10 +4,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronDown, Film, Plus, Search, Trash2, Upload, Users } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { CMS_MUSCLES, CMS_MUSCLE_LABELS, type CmsMuscle } from '@/shared/catalog-muscles';
-import { availableAt, HOME_EQUIPMENT } from '@/shared/exercise-place';
+import { HOME_EQUIPMENT } from '@/shared/exercise-place';
 import { MUSCLE_GROUP } from '@/shared/plan';
 import { FOCUS_GROUPS } from '@/shared/suggest';
-import { groupOf, groupsOf } from '@/shared/plan';
+import { groupOf, groupsOf, placesOf } from './catalog-filters';
 import { VideoTrim } from './video-trim';
 import { groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 
@@ -25,7 +25,6 @@ const GROUP_LABELS: Record<VideoGroup, string> = { chest: 'Ngực', back: 'Lưng
 type Contents = { videos: Video[]; trainers: Trainer[]; exercises: Exercise[] };
 type Draft = { id?: string; exerciseId: string; trainerId: string | null; title: string; url: string; posterUrl: string | null; trimStart: number | null; trimEnd: number | null; status: 'draft' | 'published' | 'archived'; rightsConfirmed: boolean };
 const empty = (): Draft => ({ exerciseId: '', trainerId: null, title: '', url: '', posterUrl: null, trimStart: null, trimEnd: null, status: 'draft', rightsConfirmed: false });
-const placesOf = (e: Exercise): Place[] => PLACES.filter(p => availableAt({ id: e.id, equipment: e.equipment ?? [], tags: e.tags ?? [] }, p));
 const musclesOf = (e?: Exercise) => (e?.primaryMuscles ?? []).filter((m): m is CmsMuscle => (CMS_MUSCLES as readonly string[]).includes(m));
 const STATUS: Record<string, string> = { draft: 'Bản nháp', published: 'Đang sử dụng', archived: 'Đã ẩn' };
 const ERRORS: Record<string, string> = { RIGHTS_REQUIRED: 'Hãy xác nhận quyền sử dụng trước khi xuất bản.', TRAINER_UNAVAILABLE: 'PT này đã ngừng hoạt động. Hãy chọn kho chung hoặc PT khác.', MEDIA_TOO_LARGE: 'Tệp tối đa 150 MB.', UNSUPPORTED_MEDIA: 'Hãy dùng MP4/WebM cho video hoặc JPG/PNG/WebP cho ảnh.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.', UNKNOWN_EXERCISE: 'Hãy chọn bài tập cho video.', HOME_EQUIPMENT_ONLY: 'Bài tập ở nhà chỉ dùng trọng lượng cơ thể, dây kháng lực hoặc tạ đơn. Bỏ tick Nhà nếu cần thiết bị khác.', GROUP_UNKNOWN: 'Nhóm này không còn.' };
@@ -67,7 +66,22 @@ export function CatalogView() {
   const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [remove, setRemove] = useState<Video | null>(null), [exerciseEdit, setExerciseEdit] = useState<Exercise | 'new' | null>(null);
   const fail = (e: unknown) => { const err = e as Error & { workout?: string }; setErrorWorkout(err.workout ?? ''); setError(err.message); };
   const alertText = (text: string) => text === 'Video đang thuộc bài {0}' ? tr(text).replaceAll('{0}', errorWorkout) : tr(text);
-  async function load() { try { setData(await request<Contents>('catalog')); setGroups(await loadGroups()); setError(''); setErrorWorkout(''); } catch (e) { fail(e); } }
+  async function load() {
+    try {
+      setData(await request<Contents>('catalog'));
+      setGroups(await loadGroups());
+      const owned: Record<string, string[]> = {};
+      for (const place of ['home', 'gym'] as const) {
+        const body = await request<{ sections: { workouts: { titleEn: string; items: { catalogVideoId: string | null }[] }[] }[] }>(`sections?place=${place}`).catch(() => null);
+        for (const section of body?.sections ?? []) for (const workout of section.workouts) for (const item of workout.items) {
+          if (!item.catalogVideoId || (owned[item.catalogVideoId] ?? []).includes(workout.titleEn)) continue;
+          owned[item.catalogVideoId] = [...(owned[item.catalogVideoId] ?? []), workout.titleEn];
+        }
+      }
+      setWorkoutOf(owned);
+      setError(''); setErrorWorkout('');
+    } catch (e) { fail(e); }
+  }
   useEffect(() => { void load(); }, []);
   async function save(e: FormEvent) {
     e.preventDefault(); if (!draft) return; setBusy(true); setError('');
@@ -85,6 +99,7 @@ export function CatalogView() {
     } catch (e) { setError((e as Error).message); } finally { setUploading(false); }
   }
   const [groups, setGroups] = useState<CatalogGroup[]>([]);
+  const [workoutOf, setWorkoutOf] = useState<Record<string, string[]>>({});
   const [placeFilter, setPlaceFilter] = useState<Place | 'all'>('all');
   // Inside Home / Gym the library is split by the main muscle group too (owner request 2026-12-04), the same group the
   // cards and the AI coach use; warm-up / cool-down moves have their own section; an empty group shows 0 so gaps are visible.
@@ -143,7 +158,7 @@ export function CatalogView() {
     {error && !draft && !remove && <div className="ds-empty" role="alert">{alertText(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
     {!data && !error ? <p role="status">{tr("Đang tải kho video…")}</p> : <>{sectionKeys.map(g => { const list = videos.filter(v => videoGroups(v).includes(g)); if (!list.length) return null; return <section key={g} className="ds-cms-gsec"><h2 className="ds-cms-gtitle">{labelFor(g)}<span>{list.length}</span></h2><div className="ds-cms-grid">{list.map(video => <article key={video.id} className="ds-video-card">
       <button className="ds-video-preview" onClick={() => open(video)} aria-label={tr(`Sửa ${video.title}`)}>{video.posterUrl ? <img src={video.posterUrl} alt="" loading="lazy"/> : <Film size={32}/>}<span className={`ds-status ${video.status}`}>{tr(STATUS[video.status])}</span></button>
-      <div className="ds-video-body"><h2>{video.title}</h2><p>{video.exercise.name}</p><small>{video.trainer?.name ?? tr('Kho chung')}</small><span className="ds-cms-place-tags">{videoPlaces(video).map(p => <em key={p} className={p}>{tr(PLACE_LABELS[p])}</em>)}{videoGroups(video).filter(gr => gr !== 'custom' && !gr.startsWith('group:')).map((gr, i) => <em key={gr} className={`grp ${i ? 'sec' : ''}`}>{labelFor(gr)}{i ? ` · ${tr('phụ')}` : ''}</em>)}{videoGroups(video).filter(gr => gr.startsWith('group:')).map(gr => <em key={gr} className="grp">{labelFor(gr)}</em>)}{(exById.get(video.exerciseId)?.tags ?? []).includes('cardio') && <em className="grp">Cardio</em>}</span><div className="ds-cms-actions"><button className="ds-btn ds-btn-secondary" onClick={() => open(video)}>{tr("Xem / chỉnh sửa")}</button><button className="ds-icon-action" aria-label={tr(`Xoá ${video.title}`)} onClick={() => { setRemove(video); setError(''); }}><Trash2 size={20}/></button></div></div>
+      <div className="ds-video-body"><h2>{video.title}</h2><p>{video.exercise.name}</p><small>{video.trainer?.name ?? tr('Kho chung')}</small><span className="ds-cms-place-tags">{videoPlaces(video).map(p => <em key={p} className={p}>{tr(PLACE_LABELS[p])}</em>)}{(workoutOf[video.id] ?? []).length > 0 && <em className="grp">{tr("Thuộc bài: {0}").replaceAll('{0}', (workoutOf[video.id] ?? []).join(', '))}</em>}{videoGroups(video).filter(gr => gr !== 'custom' && !gr.startsWith('group:')).map((gr, i) => <em key={gr} className={`grp ${i ? 'sec' : ''}`}>{labelFor(gr)}{i ? ` · ${tr('phụ')}` : ''}</em>)}{videoGroups(video).filter(gr => gr.startsWith('group:')).map(gr => <em key={gr} className="grp">{labelFor(gr)}</em>)}{(exById.get(video.exerciseId)?.tags ?? []).includes('cardio') && <em className="grp">Cardio</em>}</span><div className="ds-cms-actions"><button className="ds-btn ds-btn-secondary" onClick={() => open(video)}>{tr("Xem / chỉnh sửa")}</button><button className="ds-icon-action" aria-label={tr(`Xoá ${video.title}`)} onClick={() => { setRemove(video); setError(''); }}><Trash2 size={20}/></button></div></div>
     </article>)}</div></section>; })}</>}
     {data && !videos.length && <div className="ds-empty"><Film size={28}/><h2>{tr("Chưa có video phù hợp")}</h2><p>{tr("Thêm video mới hoặc thử tìm kiếm khác.")}</p><button className="ds-link" onClick={() => { setQuery(''); setStatus('all'); }}>{tr("Bỏ bộ lọc")}</button></div>}
     <details className="ds-disclosure ds-cms-future"><summary><Users size={20}/><span>{tr("PT · thiết lập cho giai đoạn sau")}<small>{tr("Kho hiện tại dùng chung, không yêu cầu người tập chọn PT.")}</small></span><ChevronDown size={18}/></summary><TrainerManager trainers={data?.trainers ?? []} refresh={load}/></details>

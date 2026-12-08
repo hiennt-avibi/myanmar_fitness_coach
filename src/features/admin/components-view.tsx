@@ -1,170 +1,177 @@
 'use client';
 import { useCmsLanguage } from '@/shared/cms-language';
-import { useEffect, useState, type FormEvent } from 'react';
-import { Check, ChevronDown, ChevronUp, Clock, Play, Plus, Trash2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Clock, Dumbbell, Home, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { Modal } from '@/shared/ui';
-import { GYM_BANNERS, HOME_BANNERS } from '@/features/home/workout-catalog';
-import { GroupFields, groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
+import { loadGroups, type CatalogGroup } from './catalog-group-ui';
+import { SectionForm, sectionDraft, type SectionDraft } from './section-form';
+import { WorkoutForm, workoutDraft, type WorkoutDraft } from './workout-form';
+import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, type Place } from './section-types';
 
-type Place = 'home' | 'gym';
-type StoredPlace = Place | 'both';
-type Card = {
-  id: string; slug: string; titleEn: string; titleMy: string; imageUrl: string; imagePos: string;
-  minutes: number; place: StoredPlace; focus: string | null; access: 'free' | 'premium'; showOnToday: boolean;
-  sortOrder: number; status: 'draft' | 'published'; seed: boolean; mode: 'auto' | 'curated';
-};
-type Draft = {
-  id?: string; titleEn: string; titleMy: string; imageUrl: string; x: number; y: number;
-  minutes: 10 | 15 | 20 | 30; place: Place | ''; showOnToday: boolean; status: 'draft' | 'published'; focus: string; seed: boolean;
-};
-const MINUTES = [10, 15, 20, 30] as const;
-const PLACES: Place[] = ['home', 'gym'];
-const PLACE_LABEL: Record<StoredPlace, string> = { home: 'Nhà', gym: 'Phòng tập', both: 'Nhà + Phòng tập' };
-const FOCUS_VI: Record<string, string> = {
-  stretch: 'Giãn cơ', all: 'Toàn thân', push: 'Đẩy', pull: 'Kéo', chest: 'Ngực', back: 'Lưng', shoulders: 'Vai',
-  arms: 'Tay', legs: 'Chân', core: 'Bụng', cardio: 'Cardio', upperCore: 'Thân trên và bụng',
-};
-const FOCUSES = [...new Set([...HOME_BANNERS, ...GYM_BANNERS].map(b => b.focus))];
-const ERRORS: Record<string, string> = {
-  IMAGE_URL: 'Ảnh phải là tệp đã tải lên trong CMS.', PLACE_TAKEN: 'Đã có thẻ này ở nơi tập đã chọn.', NOT_FOUND: 'Không tìm thấy thẻ.',
-  INVALID_INPUT: 'Không lưu được. Kiểm tra nội dung và thử lại.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.',
-  MEDIA_TOO_LARGE: 'Tệp tối đa 150 MB.', UNSUPPORTED_MEDIA: 'Hãy dùng MP4/WebM cho video hoặc JPG/PNG/WebP cho ảnh.',
-};
-const empty = (): Draft => ({ titleEn: '', titleMy: '', imageUrl: '', x: 50, y: 40, minutes: 15, place: 'home', showOnToday: true, status: 'draft', focus: '', seed: false });
-function posOf(value: string) {
-  const match = /^(\d{1,3})% (\d{1,3})%$/.exec(value);
-  const x = match ? Number(match[1]) : 50, y = match ? Number(match[2]) : 40;
-  return { x: x <= 100 ? x : 50, y: y <= 100 ? y : 40 };
+type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
+
+function byWorkouts(rows: AdminSection[]) {
+  return [...rows].sort((a, b) => a.workoutsOrder - b.workoutsOrder || a.slug.localeCompare(b.slug));
 }
-async function request<T>(route: string, data?: unknown): Promise<T> {
-  const response = await fetch(`/api/admin/${route}`, { method: data === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store' });
-  const body = await response.json();
-  if (!response.ok) throw new Error(ERRORS[body.error] ?? 'Không lưu được. Kiểm tra nội dung và thử lại.');
-  return body;
+function byToday(rows: AdminSection[]) {
+  return [...rows].sort((a, b) => a.todayOrder - b.todayOrder || a.slug.localeCompare(b.slug));
 }
 
 export function ComponentsView() {
-  const { tr, locale } = useCmsLanguage();
-  const [cards, setCards] = useState<Card[] | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const [filter, setFilter] = useState<Place | 'all'>('all'), [draft, setDraft] = useState<Draft | null>(null);
-  const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [remove, setRemove] = useState<Card | null>(null);
-  const [groups, setGroups] = useState<CatalogGroup[]>([]), [addingGroup, setAddingGroup] = useState(false);
-  async function load() { try { setCards((await request<{ cards: Card[] }>('collections')).cards); setGroups(await loadGroups()); setError(''); } catch (e) { setError((e as Error).message); } }
-  useEffect(() => { void load(); }, []);
-  const ordered = [...(cards ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
-  const shown = ordered.filter(card => filter === 'all' || card.place === filter || card.place === 'both');
-  function open(card?: Card) {
-    setError(''); setNotice('');
-    setAddingGroup(false);
-    if (!card) { setDraft(empty()); return; }
-    const pos = posOf(card.imagePos);
-    setDraft({ id: card.id, titleEn: card.titleEn, titleMy: card.titleMy, imageUrl: card.imageUrl, x: pos.x, y: pos.y, minutes: (MINUTES as readonly number[]).includes(card.minutes) ? card.minutes as Draft['minutes'] : 15, place: card.place === 'both' ? '' : card.place, showOnToday: card.showOnToday, status: card.status, focus: card.focus ?? '', seed: card.seed });
-  }
-  function payload(next: Draft & { place: Place }, patch?: Partial<Pick<Draft, 'status'>>) {
-    const status = patch?.status ?? next.status;
-    return { ...(next.id ? { id: next.id } : { focus: next.focus }), titleEn: next.titleEn, titleMy: next.titleMy, imageUrl: next.imageUrl, imagePos: `${next.x}% ${next.y}%`, minutes: next.minutes, place: next.place, showOnToday: next.showOnToday, status };
-  }
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!draft || busy) return;
-    if (!draft.imageUrl || !draft.place || (!draft.id && !draft.focus)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
-    setBusy(true); setError('');
-    try { setCards((await request<{ cards: Card[] }>('collections/save', payload({ ...draft, place: draft.place }))).cards); setDraft(null); setNotice('Đã lưu thẻ.'); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
-  }
-  async function upload(file: File | undefined) {
-    if (!file || !draft) return;
-    if (file.size > 150 * 1024 * 1024) { setError(ERRORS.MEDIA_TOO_LARGE); return; }
-    setUploading(true); setError('');
+  const { tr } = useCmsLanguage();
+  const [place, setPlace] = useState<Place>('home');
+  const [sections, setSections] = useState<AdminSection[] | null>(null);
+  const [groups, setGroups] = useState<CatalogGroup[]>([]);
+  const [videos, setVideos] = useState<LibraryVideo[]>([]);
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sectionForm, setSectionForm] = useState<SectionDraft | null>(null);
+  const [workoutForm, setWorkoutForm] = useState<WorkoutDraft | null>(null);
+  const [remove, setRemove] = useState<RemoveTarget | null>(null);
+  const [menu, setMenu] = useState('');
+  const [preview, setPreview] = useState(false);
+  async function load(next = place) {
     try {
-      const response = await fetch('/api/admin/media/upload', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
-      const body = await response.json();
-      if (!response.ok) throw new Error(ERRORS[body.error] ?? 'Tải tệp thất bại. Thử lại.');
-      setDraft({ ...draft, imageUrl: body.url });
-    } catch (e) { setError((e as Error).message); } finally { setUploading(false); }
+      const [body, catalog] = await Promise.all([
+        adminRequest<{ sections: AdminSection[] }>(`sections?place=${next}`),
+        adminRequest<{ videos: LibraryVideo[]; exercises: LibraryVideo['exercise'][] }>('catalog').catch(() => ({ videos: [] as LibraryVideo[], exercises: [] as LibraryVideo['exercise'][] })),
+      ]);
+      const details = new Map(catalog.exercises.map(exercise => [exercise.id, exercise]));
+      setSections(body.sections);
+      setVideos(catalog.videos.map(video => ({ ...video, exercise: { ...video.exercise, ...details.get(video.exerciseId) } })));
+      setGroups(await loadGroups());
+      setError('');
+    } catch (e) { setError((e as Error).message); }
   }
-  async function move(id: string, dir: -1 | 1) {
-    const index = shown.findIndex(card => card.id === id), nextIndex = index + dir;
-    if (index < 0 || nextIndex < 0 || nextIndex >= shown.length || busy) return;
-    const from = ordered.findIndex(card => card.id === shown[index].id), to = ordered.findIndex(card => card.id === shown[nextIndex].id);
-    const next = [...ordered]; const [item] = next.splice(from, 1); next.splice(to, 0, item);
+  useEffect(() => { void load(place); }, [place]);
+  const ordered = byWorkouts(sections ?? []);
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = ordered.filter(section => !needle || `${section.titleEn} ${section.titleMy} ${section.workouts.map(workout => `${workout.titleEn} ${workout.titleMy}`).join(' ')}`.toLocaleLowerCase().includes(needle));
+  async function reorder(workoutsOrder: string[], todayOrder: string[]) {
     setBusy(true); setError('');
-    try { setCards((await request<{ cards: Card[] }>('collections/reorder', { ids: next.map(card => card.id) })).cards); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    try { setSections((await adminRequest<{ sections: AdminSection[] }>('sections/reorder', { place, workoutsOrder, todayOrder })).sections); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
-  function choosePlace(card: Card) {
-    open(card);
-    setError('Chọn Nhà hoặc Phòng tập trước khi lưu.');
+  async function moveSection(id: string, dir: -1 | 1) {
+    const index = ordered.findIndex(section => section.id === id), next = index + dir;
+    if (index < 0 || next < 0 || next >= ordered.length || busy || needle) return;
+    const ids = ordered.map(section => section.id);
+    const [item] = ids.splice(index, 1);
+    ids.splice(next, 0, item);
+    await reorder(ids, byToday(ordered).map(section => section.id));
   }
-  async function hide(card: Card) {
-    if (card.place === 'both') { choosePlace(card); return; }
+  async function moveWorkout(section: AdminSection, id: string, dir: -1 | 1) {
+    const ids = [...section.workouts].sort((a, b) => a.position - b.position).map(workout => workout.id);
+    const index = ids.indexOf(id), next = index + dir;
+    if (index < 0 || next < 0 || next >= ids.length || busy) return;
+    const [item] = ids.splice(index, 1);
+    ids.splice(next, 0, item);
     setBusy(true); setError('');
+    try { setSections((await adminRequest<{ sections: AdminSection[] }>('workouts/reorder', { sectionId: section.id, ids })).sections); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  async function saveSection(draft: SectionDraft, status: 'draft' | 'published') {
+    if (!draft.focus || (draft.showOnToday && !draft.imageUrl)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
+    setBusy(true); setError('');
+    const before = new Set((sections ?? []).map(section => section.id));
     try {
-      if (card.seed) { setCards((await request<{ cards: Card[] }>('collections/delete', { id: card.id })).cards); setNotice('Đã ẩn thẻ. Thẻ gốc vẫn còn trong CMS.'); }
-      else {
-        const pos = posOf(card.imagePos);
-        const body = payload({ id: card.id, titleEn: card.titleEn, titleMy: card.titleMy, imageUrl: card.imageUrl, x: pos.x, y: pos.y, minutes: card.minutes as Draft['minutes'], place: card.place, showOnToday: card.showOnToday, status: 'draft', focus: '', seed: false });
-        setCards((await request<{ cards: Card[] }>('collections/save', body)).cards); setNotice('Đã lưu thẻ.');
+      const saved = await adminRequest<{ sections: AdminSection[] }>('sections/save', {
+        ...(draft.id ? { id: draft.id } : {}), titleEn: draft.titleEn, titleMy: draft.titleMy,
+        todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, focus: draft.focus,
+        showOnToday: draft.showOnToday, showOnWorkouts: draft.showOnWorkouts, status, place,
+      });
+      const id = draft.id ?? saved.sections.find(section => !before.has(section.id))?.id;
+      let rows = saved.sections;
+      if (id) {
+        const today = byToday(rows);
+        const from = today.findIndex(section => section.id === id);
+        const to = Math.min(today.length - 1, Math.max(0, draft.todayRank - 1));
+        if (from >= 0 && from !== to) {
+          const next = [...today];
+          const [item] = next.splice(from, 1);
+          next.splice(to, 0, item);
+          rows = (await adminRequest<{ sections: AdminSection[] }>('sections/reorder', { place, workoutsOrder: byWorkouts(rows).map(section => section.id), todayOrder: next.map(section => section.id) })).sections;
+        }
       }
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      setSections(rows); setSectionForm(null); setNotice(status === 'draft' && draft.seed ? 'Đã ẩn nhóm. Nhóm gốc vẫn còn trong CMS.' : 'Đã lưu nhóm.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
-  async function show(card: Card) {
-    if (card.place === 'both') { choosePlace(card); return; }
-    const pos = posOf(card.imagePos);
+  async function saveWorkout(draft: WorkoutDraft, status: 'draft' | 'published') {
     setBusy(true); setError('');
     try {
-      const body = payload({ id: card.id, titleEn: card.titleEn, titleMy: card.titleMy, imageUrl: card.imageUrl, x: pos.x, y: pos.y, minutes: card.minutes as Draft['minutes'], place: card.place, showOnToday: card.showOnToday, status: 'published', focus: '', seed: card.seed });
-      setCards((await request<{ cards: Card[] }>('collections/save', body)).cards); setNotice('Đã lưu thẻ.');
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      setSections((await adminRequest<{ sections: AdminSection[] }>('workouts/save', {
+        ...(draft.id ? { id: draft.id } : {}), sectionId: draft.sectionId, titleEn: draft.titleEn, titleMy: draft.titleMy,
+        imageUrl: draft.imageUrl, imagePos: `${draft.x}% ${draft.y}%`, minutes: draft.minutes, mode: draft.mode, status,
+        items: draft.mode === 'curated' ? draft.items.map(item => ({ exerciseId: item.exerciseId, catalogVideoId: item.catalogVideoId })) : [],
+      })).sections);
+      setWorkoutForm(null); setNotice('Đã lưu bài.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  async function toggleWorkout(section: AdminSection, workout: AdminWorkout) {
+    const next = workoutDraft(section.id, workout);
+    await saveWorkout(next, workout.status === 'published' ? 'draft' : 'published');
   }
   async function destroy() {
-    if (!remove) return; setBusy(true); setError('');
-    try { setCards((await request<{ cards: Card[] }>('collections/delete', { id: remove.id })).cards); setRemove(null); setNotice('Đã xóa thẻ.'); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    if (!remove) return;
+    setBusy(true); setError('');
+    try {
+      setSections((await adminRequest<{ sections: AdminSection[] }>(remove.kind === 'section' ? 'sections/delete' : 'workouts/delete', { id: remove.id })).sections);
+      setRemove(null); setSectionForm(null); setWorkoutForm(null);
+      setNotice(remove.kind === 'section' ? 'Đã xóa nhóm.' : 'Đã xóa bài.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   }
-  return <section className="ds-cms">
-    <div className="ds-section-head"><div><span className="ds-eyebrow">{tr("Thẻ trang chính")}</span><h1>{tr("Thêm Component")}</h1><p className="ds-support">{tr("Sửa tiêu đề, ảnh, phút, nơi tập và thứ tự. Ẩn một thẻ thì ứng dụng không còn hiện thẻ đó. Thẻ gốc chỉ được ẩn, không xóa.")}</p></div><button className="ds-btn ds-btn-primary" onClick={() => open()} disabled={!cards}><Plus size={20}/>{tr("Thêm thẻ")}</button></div>
-    <div className="ds-cms-place" role="tablist" aria-label={tr("Nơi tập")}>{(['all', ...PLACES] as const).map(place => <button key={place} type="button" role="tab" aria-selected={filter === place} className={filter === place ? 'on' : ''} onClick={() => setFilter(place)}>{tr(place === 'all' ? 'Tất cả' : PLACE_LABEL[place])}</button>)}</div>
+  const visible = (sections ?? []).filter(section => section.status === 'published' && section.showOnWorkouts);
+  return <section className="ds-cms hc-board">
+    <div className="ds-section-head"><div><span className="ds-eyebrow">{tr("Trang Workouts")}</span><h1>{tr("Thêm Component")}</h1><p className="ds-support">{tr("Sửa nhóm và bài đúng như trang Workouts. Today dùng ảnh riêng của nhóm.")}</p></div></div>
+    <div className="ds-segmented" role="radiogroup" aria-label={tr("Nơi tập")}>{(['home', 'gym'] as const).map(item => <button key={item} type="button" role="radio" aria-checked={place === item} className={place === item ? 'on' : ''} onClick={() => setPlace(item)}>{item === 'home' ? <Home size={16} aria-hidden="true"/> : <Dumbbell size={16} aria-hidden="true"/>}{tr(item === 'home' ? 'Nhà' : 'Phòng tập')}</button>)}</div>
+    <div className="hc-toolbar">
+      <label className="ds-search"><Search size={18}/><input type="search" aria-label={tr("Tìm nhóm hoặc bài")} placeholder={tr("Tìm nhóm hoặc bài")} value={query} onChange={e => setQuery(e.target.value)}/></label>
+      <button type="button" className="ds-btn ds-btn-secondary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setPreview(true); }}>{tr("Xem như người dùng")}</button>
+      <button type="button" className="ds-btn ds-btn-primary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setSectionForm(sectionDraft(undefined, (sections?.length ?? 0) + 1)); }}><Plus size={18}/>{tr("Thêm nhóm")}</button>
+    </div>
     {notice && <p className="ds-cms-success" role="status"><Check size={18}/>{tr(notice)}</p>}
-    {error && !draft && !remove && <div className="ds-empty" role="alert">{tr(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
-    {!cards && !error ? <p role="status">{tr("Đang tải thẻ…")}</p> : <div className="hc-admin-grid">{shown.map(card => <article key={card.id} className="hc-admin-card">
-      <button type="button" className={`mf-wk ${card.status === 'draft' ? 'is-hidden' : ''}`} onClick={() => open(card)} aria-label={tr(`Sửa ${card.titleEn || card.slug}`)}>
-        <i className="mf-wk-img" style={{ backgroundImage: card.imageUrl ? `url(${card.imageUrl})` : undefined, backgroundPosition: card.imagePos }} aria-hidden="true"/>
-        <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{card.minutes} {tr("Phút")}</span></span>
-        <strong className="mf-wk-title">{card.titleEn}</strong>
-        <b className="mf-wk-play" aria-hidden="true"><Play size={18}/></b>
-      </button>
-      <span className="ds-cms-place-tags"><em className={card.place}>{tr(PLACE_LABEL[card.place])}</em><em>{tr(card.status === 'published' ? 'Đang sử dụng' : 'Đã ẩn')}</em>{card.showOnToday && <em>{tr("Today")}</em>}</span>
-      <div className="ds-cms-actions">
-        <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || shown[0]?.id === card.id} onClick={() => void move(card.id, -1)}><ChevronUp size={20}/></button>
-        <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || shown[shown.length - 1]?.id === card.id} onClick={() => void move(card.id, 1)}><ChevronDown size={20}/></button>
-        <button type="button" className="ds-btn ds-btn-secondary" onClick={() => open(card)}>{tr("Sửa")}</button>
-        {card.status === 'published' ? <button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => void hide(card)}>{tr("Ẩn thẻ")}</button> : <button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => void show(card)}>{tr("Hiện thẻ")}</button>}
-        {!card.seed && <button type="button" className="ds-icon-action" aria-label={tr(`Xoá ${card.titleEn || card.slug}`)} onClick={() => { setRemove(card); setError(''); }}><Trash2 size={20}/></button>}
-      </div>
-    </article>)}</div>}
-    {cards && !shown.length && <div className="ds-empty"><h2>{tr("Chưa có thẻ")}</h2></div>}
-    {draft && <Modal title={tr(draft.id ? 'Sửa thẻ' : 'Thêm thẻ mới')} close={() => { if (!busy && !uploading) { setDraft(null); setError(''); } }}>
-      <form className="ds-cms-form hc-card-form" onSubmit={save}>
-        {draft.imageUrl && <button type="button" className="mf-wk hc-admin-preview" tabIndex={-1}><i className="mf-wk-img" style={{ backgroundImage: `url(${draft.imageUrl})`, backgroundPosition: `${draft.x}% ${draft.y}%` }} aria-hidden="true"/><span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{draft.minutes} {tr("Phút")}</span></span><strong className="mf-wk-title">{draft.titleEn}</strong><b className="mf-wk-play" aria-hidden="true"><Play size={18}/></b></button>}
-        <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={draft.titleEn} onChange={e => setDraft({ ...draft, titleEn: e.target.value })}/></label>
-        <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={draft.titleMy} onChange={e => setDraft({ ...draft, titleMy: e.target.value })}/></label>
-        <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh nền')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("JPG, PNG hoặc WebP.")}</small></div>
-        <label>{tr("Điểm lấy nét ngang")}<input type="range" min={0} max={100} value={draft.x} onChange={e => setDraft({ ...draft, x: Number(e.target.value) })}/></label>
-        <label>{tr("Điểm lấy nét dọc")}<input type="range" min={0} max={100} value={draft.y} onChange={e => setDraft({ ...draft, y: Number(e.target.value) })}/></label>
-        <div className="hc-card-pair">
-          <label>{tr("Phút")}<select value={draft.minutes} onChange={e => setDraft({ ...draft, minutes: Number(e.target.value) as Draft['minutes'] })}>{MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
-          <label>{tr("Nơi tập")}<select required value={draft.place} onChange={e => setDraft({ ...draft, place: e.target.value as Place })}>{draft.place === '' && <option value="">{tr("Chọn nơi tập")}</option>}{PLACES.map(place => <option key={place} value={place}>{tr(PLACE_LABEL[place])}</option>)}</select></label>
+    {error && !sectionForm && !workoutForm && !remove && <div className="ds-empty" role="alert">{tr(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
+    {!sections && !error ? <p role="status">{tr("Đang tải nhóm…")}</p> : shown.map(section => {
+      const hidden = section.status !== 'published';
+      const workouts = [...section.workouts].sort((a, b) => a.position - b.position);
+      return <section key={section.id} className={`hc-sec ${hidden ? 'is-hidden' : ''}`}>
+        <header className="hc-sec-hd">
+          <div><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
+          <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trên Today")}</em>}{section.showOnWorkouts && <em>{tr("Hiện trên Workouts")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
+          <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
+          <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
+          <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
+        </header>
+        <div className="hc-wk-row">{workouts.map((workout, index) => <div key={workout.id} className="hc-wk">
+          <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
+            <i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/>
+            <span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span>{workout.mode === 'curated' && <span>{tr("{0} bài tập").replaceAll('{0}', String(workout.items.length))}</span>}</span>
+            <span className="mf-qc-tx"><strong>{workout.titleEn}</strong>{section.titleEn !== workout.titleEn && <small>{section.titleEn}</small>}</span>
+          </button>
+          <div className="hc-wk-bar">
+            <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>{tr("Sửa")}</button>
+            <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout, true)); }}>{tr("Video ({0})").replaceAll('{0}', String(workout.mode === 'curated' ? workout.items.length : 0))}</button>
+            <button type="button" aria-label={tr("Đưa lên")} disabled={busy || index === 0} onClick={() => void moveWorkout(section, workout.id, -1)}><ChevronUp size={14}/></button>
+            <button type="button" aria-label={tr("Đưa xuống")} disabled={busy || index === workouts.length - 1} onClick={() => void moveWorkout(section, workout.id, 1)}><ChevronDown size={14}/></button>
+            <button type="button" aria-pressed={workout.status === 'published'} disabled={busy} onClick={() => void toggleWorkout(section, workout)}>{tr(workout.status === 'published' ? 'Hiện' : 'Ẩn')}</button>
+            {!workout.seed && <span className="hc-menu"><button type="button" aria-expanded={menu === workout.id} aria-label={tr("Thêm thao tác")} onClick={() => setMenu(menu === workout.id ? '' : workout.id)}><MoreHorizontal size={16}/></button>{menu === workout.id && <button type="button" onClick={() => { setMenu(''); setError(''); setRemove({ kind: 'workout', id: workout.id, title: workout.titleEn }); }}>{tr("Xóa")}</button>}</span>}
+          </div>
+        </div>)}
+        <button type="button" className="mf-qc hc-add-card" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id)); }}><Plus size={28} aria-hidden="true"/><span>{tr("Thêm bài")}</span></button>
         </div>
-        <label>{tr("Nhóm cơ")}<select required={!draft.id} value={draft.focus} disabled={!!draft.id} onChange={e => { if (e.target.value === '__add__') { setAddingGroup(true); return; } setAddingGroup(false); setDraft({ ...draft, focus: e.target.value }); }}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}{groups.filter(group => group.status === 'published' || `group:${group.slug}` === draft.focus).map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</option>)}{!draft.id && <option value="__add__">{tr("+ Thêm nhóm mới")}</option>}</select></label>
-        {addingGroup && !draft.id && <GroupFields onDone={(next, slug) => { setGroups(next); setDraft(current => current ? { ...current, focus: `group:${slug}` } : current); setAddingGroup(false); }}/>}
-        <label className="ds-check"><input type="checkbox" checked={draft.showOnToday} onChange={e => setDraft({ ...draft, showOnToday: e.target.checked })}/>{tr("Hiện trên Today")}</label>
-        <label>{tr("Trạng thái")}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as Draft['status'] })}><option value="published">{tr("Đang sử dụng")}</option><option value="draft">{tr("Đã ẩn")}</option></select></label>
-        {draft.seed && <p className="ds-support">{tr("Thẻ gốc chỉ được ẩn, không xóa.")}</p>}
-        {error && <p role="alert" className="ds-error">{tr(error)}</p>}
-        <div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy || uploading}>{tr(busy ? 'Đang lưu…' : draft.status === 'published' ? 'Lưu và xuất bản' : 'Lưu thẻ')}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={() => { setDraft(null); setError(''); }}>{tr("Huỷ")}</button></div>
-      </form>
-    </Modal>}
-    {remove && <Modal title={tr("Xóa thẻ này?")} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.titleEn}</strong></p><p>{tr("Thẻ này sẽ bị xóa khỏi CMS, không khôi phục được.")}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button type="button" className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void destroy()}>{tr("Xoá")}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
+      </section>;
+    })}
+    {sections && !shown.length && <div className="ds-empty"><h2>{tr(needle ? 'Không có nhóm phù hợp' : 'Chưa có nhóm')}</h2></div>}
+    {sectionForm && <SectionForm key={sectionForm.id ?? 'new-section'} draft={sectionForm} groups={groups} placeCount={sections?.length ?? 1} busy={busy} error={error} onError={setError} onGroups={setGroups} onClose={() => { if (!busy) { setSectionForm(null); setError(''); } }} onSave={(draft, status) => void saveSection(draft, status)} onDelete={() => sectionForm.id && setRemove({ kind: 'section', id: sectionForm.id, title: sectionForm.titleEn })}/>}
+    {workoutForm && <WorkoutForm key={`${workoutForm.id ?? 'new-workout'}-${workoutForm.showPicker}`} draft={workoutForm} videos={videos} groups={groups} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setWorkoutForm(null); setError(''); } }} onSave={(draft, status) => void saveWorkout(draft, status)} onDelete={() => workoutForm.id && setRemove({ kind: 'workout', id: workoutForm.id, title: workoutForm.titleEn })}/>}
+    {remove && <Modal title={tr(remove.kind === 'section' ? 'Xóa nhóm này?' : 'Xóa bài này?')} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr(remove.kind === 'section' ? 'Nhóm và các bài của nó sẽ bị xóa khỏi CMS, không khôi phục được.' : 'Bài này sẽ bị xóa khỏi CMS, không khôi phục được.')}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button type="button" className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void destroy()}>{tr("Xoá")}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
+    {preview && <Modal title={tr("Xem như người dùng")} close={() => setPreview(false)}><div className="hc-phone">{visible.map(section => <section key={section.id}><h2>{section.titleEn}</h2><div className="mf-qc-row">{section.workouts.filter(workout => workout.status === 'published').map(workout => <div key={workout.id} className="mf-qc"><i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/><span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span></span><span className="mf-qc-tx"><strong>{workout.titleEn}</strong></span></div>)}</div></section>)}{!visible.length && <p>{tr("Chưa có nhóm đang hiện.")}</p>}</div><p className="ds-support">{tr("Bản nháp không hiện trong xem trước.")}</p></Modal>}
   </section>;
 }
