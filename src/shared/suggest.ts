@@ -21,7 +21,8 @@ export const itemSeconds = (i: PlanItem) => i.sets * (i.perSide && i.unit === 's
 
 export function suggestWorkout(library: Exercise[], o: { focus: string; minutes: number; location: 'home' | 'gym'; level: Level; anchor?: Exercise; anyPlace?: boolean }) {
   const count = o.minutes >= 30 ? 6 : o.minutes >= 20 ? 5 : 4;
-  const usable = library.filter(e => (o.anyPlace || (availableAt(e, o.location) && hasCollectionVideo(e))) && !isPrep(e) && e.id !== o.anchor?.id);
+  const group = o.focus.startsWith('group:') ? o.focus : '';
+  const usable = library.filter(e => (o.anyPlace || (availableAt(e, o.location) && hasCollectionVideo(e))) && !isPrep(e) && e.id !== o.anchor?.id && (!group || (e.tags ?? []).includes(group)));
   const byLevel = usable.filter(e => RANK.indexOf(e.difficulty) <= RANK.indexOf(o.level));
   const pool = byLevel.length >= 3 ? byLevel : usable;
   let picks: Exercise[];
@@ -29,6 +30,8 @@ export function suggestWorkout(library: Exercise[], o: { focus: string; minutes:
     const muscles = new Set([...(o.anchor.primaryMuscles ?? []), ...(o.anchor.secondaryMuscles ?? [])]);
     const score = (e: Exercise) => [...(e.primaryMuscles ?? []), ...(e.secondaryMuscles ?? [])].filter(m => muscles.has(m)).length;
     picks = [o.anchor, ...[...pool].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))];
+  } else if (group) {
+    picks = [...pool];
   } else if (o.focus === 'cardio') {
     picks = [...CARDIO_IDS.map(id => pool.find(e => e.id === id)).filter((e): e is Exercise => !!e), ...pool];
   } else {

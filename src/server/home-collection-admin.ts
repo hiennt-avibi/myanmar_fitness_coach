@@ -5,6 +5,7 @@ import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { homeCollectionSeedRows } from './home-collection-seed';
+import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 
 const PLACES = ['home', 'gym'] as const;
 const FOCUSES = [...new Set([...HOME_BANNERS, ...GYM_BANNERS].map(b => b.focus))];
@@ -32,7 +33,7 @@ const saveSchema = z.object({
 }).strict().superRefine((value, context) => {
   if (!value.id && !value.focus) context.addIssue({ code: 'custom', path: ['focus'], message: 'FOCUS_REQUIRED' });
   if (value.id && value.focus !== undefined) context.addIssue({ code: 'custom', path: ['focus'], message: 'FOCUS_LOCKED' });
-  if (value.focus && !FOCUSES.includes(value.focus)) context.addIssue({ code: 'custom', path: ['focus'], message: 'FOCUS_UNKNOWN' });
+  if (value.focus && !FOCUSES.includes(value.focus) && !GROUP_FOCUS.test(value.focus)) context.addIssue({ code: 'custom', path: ['focus'], message: 'FOCUS_UNKNOWN' });
 });
 
 function view(row: { id: string; slug: string; title: unknown; imageUrl: string | null; imagePos: string; minutes: number; place: string; focus: string | null; access: string; showOnToday: boolean; sortOrder: number; status: string; mode: string }, seeded: Set<string>): AdminCollectionCard {
@@ -63,9 +64,10 @@ async function newSlug(place: string) {
   throw new ApiError(409, 'PLACE_TAKEN');
 }
 
-/** Create an auto card, or edit title, image, minutes, place, Today and published/hidden. Focus and access stay as stored. */
+/** Create an auto card, or edit title, image, minutes, place, Today and published/hidden. Focus and access stay as stored. A custom group:<slug> is not a free focus, so the card stays premium. */
 export async function saveHomeCollection(raw: unknown) {
   const input = saveSchema.parse(raw);
+  if (input.focus && GROUP_FOCUS.test(input.focus) && !await publishedGroupSlug(input.focus.slice('group:'.length))) throw new ApiError(400, 'FOCUS_UNKNOWN');
   const existing = input.id ? await prisma.homeCollection.findUnique({ where: { id: input.id } }) : null;
   if (input.id && !existing) throw new ApiError(404, 'NOT_FOUND');
   const keptImage = existing != null && input.imageUrl === (existing.imageUrl ?? '');

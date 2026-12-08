@@ -185,7 +185,7 @@ const my: typeof en = {
     PHASE_NOT_READY: 'ဤအဆင့် မပြီးသေးပါ။', WORKOUT_PAUSED: 'လေ့ကျင့်မှုကို အရင် ဆက်လုပ်ပါ။', INVALID_REPLACEMENT: 'set မှတ်ပြီးနောက် ဤအစားထိုးမှု မပြုလုပ်နိုင်ပါ။',
     DUPLICATE_EXERCISE: 'လေ့ကျင့်ခန်းတစ်ခုကို တစ်ကြိမ်သာ ထည့်နိုင်သည်။', CONFIRMATION_REQUIRED: 'ကျေးဇူးပြု၍ အရင် အတည်ပြုပါ။', EQUIPMENT_UNAVAILABLE: 'ကိရိယာ သင့်ပရိုဖိုင်တွင် မပါပါ။',
     SAVED_OFFLINE: 'ဤဖုန်းတွင် သိမ်းထားသည်။ အင်တာနက် ပြန်ရလျှင် ချိတ်ဆက်ပေးမည်။',
-    BUDGET_TOO_SHORT: 'ကြာချိန် တိုလွန်းသည်။', NO_EXERCISE_MATCH: 'ကိုက်ညီသော လေ့ကျင့်ခန်း မရှိပါ။', NO_PREPARATION_MATCH: 'Warm-up/cooldown မရနိုင်ပါ။',
+    BUDGET_TOO_SHORT: 'ကြာချိန် တိုလွန်းသည်။', NO_EXERCISE_MATCH: 'ကိုက်ညီသော လေ့ကျင့်ခန်း မရှိပါ။', NOT_ENOUGH_EXERCISES: 'ဤအုပ်စုအတွက် လေ့ကျင့်ခန်း မလုံလောက်သေးပါ။', NO_PREPARATION_MATCH: 'Warm-up/cooldown မရနိုင်ပါ။',
   },
 };
 export default my;

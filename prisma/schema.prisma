@@ -749,3 +749,15 @@ model HomeCollectionItem {
   @@index([exerciseId])
   @@index([catalogVideoId])
 }
+
+// A custom muscle group. Exercises opt in with the tag group:<slug>. Cards store focus the same way.
+// Slugs stay out of the built-in focus names. Hidden groups stay in the CMS and drop out of new workouts.
+model CatalogGroup {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     Json
+  sortOrder Int      @default(0)
+  status    String   @default("published")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

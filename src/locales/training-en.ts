@@ -183,7 +183,7 @@ const en = {
     PHASE_NOT_READY: 'This phase is not finished yet.', WORKOUT_PAUSED: 'Resume the workout first.', INVALID_REPLACEMENT: 'That replacement is not allowed after logging sets.',
     DUPLICATE_EXERCISE: 'Each exercise can be added once.', CONFIRMATION_REQUIRED: 'Please confirm first.', EQUIPMENT_UNAVAILABLE: 'Equipment not in your profile.',
     SAVED_OFFLINE: 'Saved on this phone; it will sync when you are back online.',
-    BUDGET_TOO_SHORT: 'Duration too short.', NO_EXERCISE_MATCH: 'No matching exercises.', NO_PREPARATION_MATCH: 'No warm-up/cooldown available.',
+    BUDGET_TOO_SHORT: 'Duration too short.', NO_EXERCISE_MATCH: 'No matching exercises.', NOT_ENOUGH_EXERCISES: 'Not enough exercises for this group yet.', NO_PREPARATION_MATCH: 'No warm-up/cooldown available.',
   },
 };
 export default en;

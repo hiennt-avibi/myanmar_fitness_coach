@@ -18,10 +18,11 @@ import { readBodyPreferences, focusMuscles } from '@/shared/body-preferences';
 import { startingStep } from '@/shared/training-profile';
 import type { Level } from '@/shared/dose';
 import { stretchItem, stretchPool } from '@/shared/stretch';
+import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
 export async function previewQuickWorkout(userId: string, raw: unknown) {
-  const input = z.object({ focus: z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), minutes: z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional(), level:z.enum(['beginner','intermediate','advanced']).optional() }).strict().parse(raw);
+  const input = z.object({ focus: z.union([z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS)]), minutes: z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]), location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional(), level:z.enum(['beginner','intermediate','advanced']).optional() }).strict().parse(raw);
   await requireTrainingPlace(input.location, userId);
   const [profile, measurement, all] = await Promise.all([prisma.fitnessProfile.findUnique({where:{userId}}),
     prisma.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'}}), prisma.exercise.findMany({ where: activeCatalog })]);
@@ -69,6 +70,17 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   // "Workouts for you" changes every day (Asia/Yangon day number); moves done in the last 48 h are left out first.
   const seed=Math.floor((Date.now()+6.5*3600000)/86400000);
   const recent=await prisma.workoutSet.findMany({where:{session:{userId,status:'completed',endedAt:{gte:new Date(Date.now()-2*86400000)}},completed:true},select:{exerciseId:true},orderBy:{loggedAt:'desc'},take:400});
+  // Custom group: only published group:<slug> moves, in place, with video, at the user's level, skipping the last 48 h.
+  // Too few of those returns a message instead of an empty session or moves from another group.
+  if(GROUP_FOCUS.test(input.focus)&&!input.exerciseId){
+    if(!await publishedGroupSlug(input.focus.slice('group:'.length)))throw new ApiError(400,'FOCUS_UNKNOWN');
+    const avoid=new Set(recent.map(x=>x.exerciseId));
+    const fresh=inPlace.filter(e=>!avoid.has(e.id)&&(e.tags as string[]).includes(input.focus));
+    const level=profile.experience as Level;
+    const s=suggestWorkout(fresh as unknown as Exercise[],{focus:input.focus,minutes:input.minutes,location:input.location,level});
+    if(!s.items.length)throw new ApiError(422,'NOT_ENOUGH_EXERCISES');
+    return {...s,requestedMinutes:input.minutes,location:input.location};
+  }
   // banners: body-weight moves with video are passed too, so a thin gym group (beginner chest/back) can add push-ups
   const bodyweight=input.exerciseId?[]:everything.filter(e=>availableAt(e,'home')&&hasCollectionVideo(e)&&!library.includes(e));
   // free-workout choices: lighter/harder moves the step one down/up (never harder for health-screened or 65+ users);
