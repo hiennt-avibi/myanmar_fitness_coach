@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LogOut, Search, ShieldCheck, Trash2, UserPlus, Zap } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { ThemeToggle } from '@/shared/theme';
@@ -30,13 +30,27 @@ function AdminContent() {
   const { tr, locale } = useCmsLanguage();
   const [tab, setTab] = useState<'catalog' | 'components' | 'billing' | 'purchases' | 'ai' | 'analytics' | 'accounts' | 'modes'>('catalog');
   const [state, setState] = useState<'loading' | 'login' | 'in'>('loading'), [configured, setConfigured] = useState(true);
+  const tabBar = useRef<HTMLElement>(null);
   const check = () => fetch('/api/admin/session', { cache: 'no-store' }).then(r => r.json()).then(s => { setConfigured(!!s.configured); setState(s.signedIn ? 'in' : 'login'); }).catch(() => setState('login'));
   useEffect(() => { void check(); }, []);
+  useEffect(() => {
+    const nav = tabBar.current;
+    if (!nav || state !== 'in') return;
+    const center = () => {
+      if (window.innerWidth >= 1100) { nav.scrollLeft = 0; return; }
+      const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!current) return;
+      nav.scrollLeft = Math.max(0, current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2);
+    };
+    center();
+    window.addEventListener('resize', center);
+    return () => window.removeEventListener('resize', center);
+  }, [tab, state]);
   return <div className="admin-shell" lang={locale}>
     <header className="admin-header"><div className="ds-admin-brand"><strong>{tr("Mingalar Fit")}</strong><span className="admin-badge">{tr("Admin")}</span></div><div className="ds-admin-actions">
       {state === 'in' && <button type="button" className="text-button" onClick={async () => { await post('logout', {}); setState('login'); }}><LogOut size={16}/> {tr(T.logout)}</button>}
       <CmsLanguageSelect/><a className="text-button" href="/">{tr("Mở ứng dụng")}</a><ThemeToggle/></div></header>
-    <main className="admin-main">{state === 'loading' ? <div className="sk sk-card"/> : state === 'login' ? <Login configured={configured} done={() => setState('in')}/> : <><nav className="ds-cms-tabs" aria-label={tr("Quản trị")}>{([{ id: 'catalog', label: 'Kho video' }, { id: 'components', label: 'Thêm Component' }, { id: 'modes', label: 'Home / Gym' }, { id: 'billing', label: 'Gói & tính năng' }, { id: 'purchases', label: 'Lịch sử mua' }, { id: 'ai', label: 'AI' }, { id: 'analytics', label: 'Thống kê' }, { id: 'accounts', label: 'Tài khoản' }] as const).map(item => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{tr(item.label)}</button>)}</nav>{tab === 'catalog' ? <CatalogView/> : tab === 'components' ? <ComponentsView/> : tab === 'modes' ? <TrainingModesView/> : tab === 'billing' ? <BillingView/> : tab === 'purchases' ? <PurchasesView/> : tab === 'ai' ? <AiView/> : tab === 'analytics' ? <AdminView/> : <><AdminGrants/><AdminUsers/></>}</>}</main>
+    <main className="admin-main">{state === 'loading' ? <div className="sk sk-card"/> : state === 'login' ? <Login configured={configured} done={() => setState('in')}/> : <><nav className="ds-cms-tabs" aria-label={tr("Quản trị")} ref={tabBar}>{([{ id: 'catalog', label: 'Kho video' }, { id: 'components', label: 'Thêm Component' }, { id: 'modes', label: 'Home / Gym' }, { id: 'billing', label: 'Gói & tính năng' }, { id: 'purchases', label: 'Lịch sử mua' }, { id: 'ai', label: 'AI' }, { id: 'analytics', label: 'Thống kê' }, { id: 'accounts', label: 'Tài khoản' }] as const).map(item => <button key={item.id} type="button" aria-current={tab === item.id ? 'page' : undefined} onClick={() => setTab(item.id)}>{tr(item.label)}</button>)}</nav>{tab === 'catalog' ? <CatalogView/> : tab === 'components' ? <ComponentsView/> : tab === 'modes' ? <TrainingModesView/> : tab === 'billing' ? <BillingView/> : tab === 'purchases' ? <PurchasesView/> : tab === 'ai' ? <AiView/> : tab === 'analytics' ? <AdminView/> : <><AdminGrants/><AdminUsers/></>}</>}</main>
   </div>;
 }
 
