@@ -41,6 +41,7 @@ test('collection admin routes require the CMS session', async () => {
 test('save rejects extra fields, a foreign image, and a focus change', async () => {
   await expect(saveHomeCollection({ ...card(), extra: true })).rejects.toThrow();
   await expect(saveHomeCollection(card({ imageUrl: 'https://example.com/a.webp', focus: 'core' }))).rejects.toMatchObject({ code: 'IMAGE_URL' });
+  await expect(saveHomeCollection(card({ place: 'both' }))).rejects.toThrow();
   const created = await saveHomeCollection(card({ status: 'draft' }));
   const id = created.cards.find(row => row.titleEn === 'Zone core')!.id;
   await expect(saveHomeCollection({ ...card({ id, status: 'draft' }), focus: 'legs' })).rejects.toThrow();
@@ -51,11 +52,11 @@ test('a new auto card keeps premium gating, and a draft stays off the app', asyn
   const hiddenId = hidden.cards.find(row => row.titleEn === 'Hidden zone')!;
   expect(hiddenId).toMatchObject({ access: 'premium', mode: 'auto', status: 'draft', seed: false });
   expect((await listHomeCollections(null, 'home')).some(row => row.id === hiddenId.id)).toBe(false);
-  const open = await saveHomeCollection(card({ titleEn: 'Open stretch', focus: 'stretch', status: 'published', place: 'both' }));
+  const open = await saveHomeCollection(card({ titleEn: 'Open stretch', focus: 'stretch', status: 'published', place: 'home' }));
   const row = open.cards.find(item => item.titleEn === 'Open stretch')!;
   expect(row.access).toBe('free');
   expect((await listHomeCollections(null, 'home')).find(item => item.id === row.id)?.title).toEqual({ en: 'Open stretch', my: 'ဇုန်' });
-  expect((await listHomeCollections(null, 'gym')).some(item => item.id === row.id)).toBe(true);
+  expect((await listHomeCollections(null, 'gym')).some(item => item.id === row.id)).toBe(false);
 });
 
 test('editing title, minutes, place and image keeps a seeded poster and refuses a taken place', async () => {

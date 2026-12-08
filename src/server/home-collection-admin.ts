@@ -6,7 +6,7 @@ import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { homeCollectionSeedRows } from './home-collection-seed';
 
-const PLACES = ['home', 'gym', 'both'] as const;
+const PLACES = ['home', 'gym'] as const;
 const FOCUSES = [...new Set([...HOME_BANNERS, ...GYM_BANNERS].map(b => b.focus))];
 const CMS_IMAGE = /^\/api\/media\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/;
 const IMAGE_POS = /^(100|[1-9]?[0-9])% (100|[1-9]?[0-9])%$/;

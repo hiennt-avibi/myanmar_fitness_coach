@@ -5,19 +5,20 @@ import { Check, ChevronDown, ChevronUp, Clock, Play, Plus, Trash2, Upload } from
 import { Modal } from '@/shared/ui';
 import { GYM_BANNERS, HOME_BANNERS } from '@/features/home/workout-catalog';
 
-type Place = 'home' | 'gym' | 'both';
+type Place = 'home' | 'gym';
+type StoredPlace = Place | 'both';
 type Card = {
   id: string; slug: string; titleEn: string; titleMy: string; imageUrl: string; imagePos: string;
-  minutes: number; place: Place; focus: string | null; access: 'free' | 'premium'; showOnToday: boolean;
+  minutes: number; place: StoredPlace; focus: string | null; access: 'free' | 'premium'; showOnToday: boolean;
   sortOrder: number; status: 'draft' | 'published'; seed: boolean; mode: 'auto' | 'curated';
 };
 type Draft = {
   id?: string; titleEn: string; titleMy: string; imageUrl: string; x: number; y: number;
-  minutes: 10 | 15 | 20 | 30; place: Place; showOnToday: boolean; status: 'draft' | 'published'; focus: string; seed: boolean;
+  minutes: 10 | 15 | 20 | 30; place: Place | ''; showOnToday: boolean; status: 'draft' | 'published'; focus: string; seed: boolean;
 };
 const MINUTES = [10, 15, 20, 30] as const;
-const PLACES: Place[] = ['home', 'gym', 'both'];
-const PLACE_LABEL: Record<Place, string> = { home: 'Nhà', gym: 'Phòng tập', both: 'Cả nhà và phòng tập' };
+const PLACES: Place[] = ['home', 'gym'];
+const PLACE_LABEL: Record<StoredPlace, string> = { home: 'Nhà', gym: 'Phòng tập', both: 'Nhà + Phòng tập' };
 const FOCUS_VI: Record<string, string> = {
   stretch: 'Giãn cơ', all: 'Toàn thân', push: 'Đẩy', pull: 'Kéo', chest: 'Ngực', back: 'Lưng', shoulders: 'Vai',
   arms: 'Tay', legs: 'Chân', core: 'Bụng', cardio: 'Cardio', upperCore: 'Thân trên và bụng',
@@ -49,23 +50,23 @@ export function ComponentsView() {
   async function load() { try { setCards((await request<{ cards: Card[] }>('collections')).cards); setError(''); } catch (e) { setError((e as Error).message); } }
   useEffect(() => { void load(); }, []);
   const ordered = [...(cards ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
-  const shown = ordered.filter(card => filter === 'all' || card.place === filter || (filter !== 'both' && card.place === 'both'));
+  const shown = ordered.filter(card => filter === 'all' || card.place === filter || card.place === 'both');
   function open(card?: Card) {
     setError(''); setNotice('');
     if (!card) { setDraft(empty()); return; }
     const pos = posOf(card.imagePos);
-    setDraft({ id: card.id, titleEn: card.titleEn, titleMy: card.titleMy, imageUrl: card.imageUrl, x: pos.x, y: pos.y, minutes: (MINUTES as readonly number[]).includes(card.minutes) ? card.minutes as Draft['minutes'] : 15, place: card.place, showOnToday: card.showOnToday, status: card.status, focus: card.focus ?? '', seed: card.seed });
+    setDraft({ id: card.id, titleEn: card.titleEn, titleMy: card.titleMy, imageUrl: card.imageUrl, x: pos.x, y: pos.y, minutes: (MINUTES as readonly number[]).includes(card.minutes) ? card.minutes as Draft['minutes'] : 15, place: card.place === 'both' ? '' : card.place, showOnToday: card.showOnToday, status: card.status, focus: card.focus ?? '', seed: card.seed });
   }
-  function payload(next: Draft, patch?: Partial<Pick<Draft, 'status'>>) {
+  function payload(next: Draft & { place: Place }, patch?: Partial<Pick<Draft, 'status'>>) {
     const status = patch?.status ?? next.status;
     return { ...(next.id ? { id: next.id } : { focus: next.focus }), titleEn: next.titleEn, titleMy: next.titleMy, imageUrl: next.imageUrl, imagePos: `${next.x}% ${next.y}%`, minutes: next.minutes, place: next.place, showOnToday: next.showOnToday, status };
   }
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || busy) return;
-    if (!draft.imageUrl || (!draft.id && !draft.focus)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
+    if (!draft.imageUrl || !draft.place || (!draft.id && !draft.focus)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
     setBusy(true); setError('');
-    try { setCards((await request<{ cards: Card[] }>('collections/save', payload(draft))).cards); setDraft(null); setNotice('Đã lưu thẻ.'); }
+    try { setCards((await request<{ cards: Card[] }>('collections/save', payload({ ...draft, place: draft.place }))).cards); setDraft(null); setNotice('Đã lưu thẻ.'); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   async function upload(file: File | undefined) {
@@ -88,7 +89,12 @@ export function ComponentsView() {
     try { setCards((await request<{ cards: Card[] }>('collections/reorder', { ids: next.map(card => card.id) })).cards); }
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
+  function choosePlace(card: Card) {
+    open(card);
+    setError('Chọn Nhà hoặc Phòng tập trước khi lưu.');
+  }
   async function hide(card: Card) {
+    if (card.place === 'both') { choosePlace(card); return; }
     setBusy(true); setError('');
     try {
       if (card.seed) { setCards((await request<{ cards: Card[] }>('collections/delete', { id: card.id })).cards); setNotice('Đã ẩn thẻ. Thẻ gốc vẫn còn trong CMS.'); }
@@ -100,6 +106,7 @@ export function ComponentsView() {
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   async function show(card: Card) {
+    if (card.place === 'both') { choosePlace(card); return; }
     const pos = posOf(card.imagePos);
     setBusy(true); setError('');
     try {
@@ -135,15 +142,17 @@ export function ComponentsView() {
     </article>)}</div>}
     {cards && !shown.length && <div className="ds-empty"><h2>{tr("Chưa có thẻ")}</h2></div>}
     {draft && <Modal title={tr(draft.id ? 'Sửa thẻ' : 'Thêm thẻ mới')} close={() => { if (!busy && !uploading) { setDraft(null); setError(''); } }}>
-      <form className="ds-cms-form" onSubmit={save}>
+      <form className="ds-cms-form hc-card-form" onSubmit={save}>
         {draft.imageUrl && <button type="button" className="mf-wk hc-admin-preview" tabIndex={-1}><i className="mf-wk-img" style={{ backgroundImage: `url(${draft.imageUrl})`, backgroundPosition: `${draft.x}% ${draft.y}%` }} aria-hidden="true"/><span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{draft.minutes} {tr("Phút")}</span></span><strong className="mf-wk-title">{draft.titleEn}</strong><b className="mf-wk-play" aria-hidden="true"><Play size={18}/></b></button>}
         <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={draft.titleEn} onChange={e => setDraft({ ...draft, titleEn: e.target.value })}/></label>
         <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={draft.titleMy} onChange={e => setDraft({ ...draft, titleMy: e.target.value })}/></label>
         <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh nền')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("JPG, PNG hoặc WebP.")}</small></div>
         <label>{tr("Điểm lấy nét ngang")}<input type="range" min={0} max={100} value={draft.x} onChange={e => setDraft({ ...draft, x: Number(e.target.value) })}/></label>
         <label>{tr("Điểm lấy nét dọc")}<input type="range" min={0} max={100} value={draft.y} onChange={e => setDraft({ ...draft, y: Number(e.target.value) })}/></label>
-        <label>{tr("Phút")}<select value={draft.minutes} onChange={e => setDraft({ ...draft, minutes: Number(e.target.value) as Draft['minutes'] })}>{MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
-        <label>{tr("Nơi tập")}<select value={draft.place} onChange={e => setDraft({ ...draft, place: e.target.value as Place })}>{PLACES.map(place => <option key={place} value={place}>{tr(PLACE_LABEL[place])}</option>)}</select></label>
+        <div className="hc-card-pair">
+          <label>{tr("Phút")}<select value={draft.minutes} onChange={e => setDraft({ ...draft, minutes: Number(e.target.value) as Draft['minutes'] })}>{MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
+          <label>{tr("Nơi tập")}<select required value={draft.place} onChange={e => setDraft({ ...draft, place: e.target.value as Place })}>{draft.place === '' && <option value="">{tr("Chọn nơi tập")}</option>}{PLACES.map(place => <option key={place} value={place}>{tr(PLACE_LABEL[place])}</option>)}</select></label>
+        </div>
         <label>{tr("Nhóm cơ")}<select required={!draft.id} value={draft.focus} disabled={!!draft.id} onChange={e => setDraft({ ...draft, focus: e.target.value })}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}</select></label>
         <label className="ds-check"><input type="checkbox" checked={draft.showOnToday} onChange={e => setDraft({ ...draft, showOnToday: e.target.checked })}/>{tr("Hiện trên Today")}</label>
         <p className="ds-support">{tr("Workouts vẫn hiện thẻ đã xuất bản.")}</p>

@@ -589,7 +589,15 @@ div.ds-stat{cursor:default}
 .admin-shell .ds-cms-form textarea{min-height:88px}
 .admin-shell .ds-cms-stats{margin:16px 0}
 .admin-shell .ds-cms-toolbar,.admin-shell .ds-cms-groups{margin-bottom:16px}
-.admin-shell .ds-cms-tabs{gap:4px;margin-bottom:16px;padding-bottom:8px;overflow-x:auto}
-.admin-shell .ds-cms-tabs button{min-height:36px;padding:4px 10px;font-size:13px;line-height:1.3}
+.admin-shell .ds-cms-tabs{display:flex;width:100%;gap:4px;margin-bottom:16px;padding-bottom:8px;overflow-x:auto}
+.admin-shell .ds-cms-tabs button{flex:1 1 auto;text-align:center;min-height:44px;padding:8px 14px;font-size:16px;line-height:1.3;white-space:nowrap}
 .admin-shell .dialog:has(.ds-cms-form) .icon-button{min-width:36px;min-height:36px}
+.dialog:has(.hc-card-form){display:flex;flex-direction:column;overflow:hidden}
+.dialog:has(.hc-card-form) .dialog-heading{flex:none;margin-bottom:8px}
+.hc-card-form{flex:1;min-height:0;overflow:auto;gap:10px}
+.hc-card-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+.hc-card-pair label{min-width:0}
+.hc-card-form>.ds-cms-actions{position:sticky;bottom:0;z-index:1;margin-top:4px;padding-top:10px;background:var(--ds-surface);border-top:1px solid var(--ds-line)}
+@media(max-width:1099px){.admin-shell .ds-cms-tabs button{flex:0 0 auto}}
 @media(min-width:1100px){.admin-shell .ds-cms-tabs{overflow:visible}}
+@media(min-width:1100px) and (max-width:1279px){.admin-shell .ds-cms-tabs button{font-size:15px;padding:8px 8px}}

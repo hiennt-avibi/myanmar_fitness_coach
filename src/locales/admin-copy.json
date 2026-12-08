@@ -2544,6 +2544,9 @@
     "my-MM": "Workouts တွင် ထုတ်ဝေထားသော ကတ်ကို ဆက်ပြသည်။"
   },
   "Cả nhà và phòng tập": { "en": "Home and gym", "my-MM": "အိမ်နှင့် အားကစားရုံ" },
+  "Nhà + Phòng tập": { "en": "Home + gym", "my-MM": "အိမ် + အားကစားရုံ" },
+  "Chọn nơi tập": { "en": "Choose a place", "my-MM": "နေရာ ရွေးပါ" },
+  "Chọn Nhà hoặc Phòng tập trước khi lưu.": { "en": "Choose Home or Gym before saving.", "my-MM": "မသိမ်းမီ အိမ် သို့မဟုတ် အားကစားရုံကို ရွေးပါ။" },
   "Premium": { "en": "Premium", "my-MM": "Premium" },
   "Ẩn thẻ": { "en": "Hide card", "my-MM": "ကတ်ဖျောက်ရန်" },
   "Hiện thẻ": { "en": "Show card", "my-MM": "ကတ်ပြရန်" },
