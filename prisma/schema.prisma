@@ -180,6 +180,7 @@ model Exercise {
   sessionExercises SessionExercise[]
   favorites FavoriteExercise[]
   homeCollectionItems HomeCollectionItem[]
+  homeWorkoutItems HomeWorkoutItem[]
   @@unique([source, sourceId])
 }
 
@@ -209,6 +210,7 @@ model CatalogVideo {
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
   trainer Trainer? @relation(fields: [trainerId], references: [id], onDelete: Restrict)
   homeCollectionItems HomeCollectionItem[]
+  homeWorkoutItems HomeWorkoutItem[]
   @@index([exerciseId, status])
   @@index([trainerId, status])
 }
@@ -711,6 +713,8 @@ model SupportLog {
   @@index([userId, createdAt])
 }
 
+// Deprecated as the next Workouts/Today source (HomeSection). The app still reads this table.
+// Do not drop the model, the table, or the read path until that switch is in place.
 // Today and Workouts cards. slug is the old banner key so premium gating and the banner-llm cache stay on that key.
 // Home and gym differ in order and, for legs, minutes, so one key may have a home row and a gym row.
 // place "both" is one row shown in each enabled place. An empty table falls back to the static banners.
@@ -760,4 +764,62 @@ model CatalogGroup {
   status    String   @default("published")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// One section is a Workouts group and, when showOnToday is set, a Today card.
+// HomeCollection remains the app read path. Every seeded workout is auto.
+model HomeSection {
+  id             String   @id
+  slug           String
+  place          String
+  title          Json
+  focus          String?
+  workoutsOrder  Int      @default(0)
+  todayOrder     Int      @default(0)
+  showOnWorkouts Boolean  @default(true)
+  showOnToday    Boolean  @default(false)
+  todayImageUrl  String?
+  todayImagePos  String   @default("50% 40%")
+  todayMinutes   Int?
+  access         String   @default("premium")
+  status         String   @default("draft")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  workouts       HomeWorkout[]
+  @@unique([slug, place])
+  @@index([place, status, workoutsOrder])
+  @@index([place, showOnToday, todayOrder])
+}
+
+model HomeWorkout {
+  id        String   @id
+  sectionId String
+  title     Json
+  imageUrl  String?
+  imagePos  String   @default("50% 40%")
+  minutes   Int
+  mode      String   @default("auto")
+  position  Int      @default(0)
+  status    String   @default("published")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  section   HomeSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  items     HomeWorkoutItem[]
+  @@unique([sectionId, position])
+  @@index([sectionId, status])
+}
+
+// Ordered moves for a curated workout. Auto workouts have none. Same video rule as HomeCollectionItem.
+model HomeWorkoutItem {
+  id             String        @id @default(cuid())
+  workoutId      String
+  exerciseId     String
+  catalogVideoId String?
+  position       Int
+  workout        HomeWorkout   @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise       Exercise      @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  catalogVideo   CatalogVideo? @relation(fields: [catalogVideoId], references: [id], onDelete: Restrict)
+  @@unique([workoutId, position])
+  @@index([exerciseId])
+  @@index([catalogVideoId])
 }

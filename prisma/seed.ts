@@ -1,5 +1,6 @@
 import { PrismaClient, type Prisma } from '@prisma/client';
 import { seedHomeCollections } from '../src/server/home-collection-seed';
+import { seedHomeSections } from '../src/server/home-section-seed';
 import { seedCatalogGroups } from '../src/server/catalog-groups';
 import exercises from './exercises.json';
 import catalog from './exercise-catalog.json';
@@ -56,7 +57,8 @@ async function main(db: Prisma.TransactionClient) {
   for(const e of clips)if(e.videoUrl)await db.catalogVideo.upsert({where:{id:'legacy-'+e.id},create:{id:'legacy-'+e.id,exerciseId:e.id,title:e.name,url:e.videoUrl,posterUrl:e.thumbnailUrl,status:'published'},update:{}});
   const collections=await seedHomeCollections(db);
   const groups=await seedCatalogGroups(db);
-  return {seeded:catalog.length,demoVideos:new Set([...Object.keys(media as Record<string,MediaEntry>).filter(k=>(media as Record<string,MediaEntry>)[k].videoUrl),...Object.keys(wgerMedia)]).size,steps:Object.keys(stepsEn).length,provisionalMyanmar:Object.keys(translations).length,collections,groups};
+  const sections=await seedHomeSections(db);
+  return {seeded:catalog.length,demoVideos:new Set([...Object.keys(media as Record<string,MediaEntry>).filter(k=>(media as Record<string,MediaEntry>)[k].videoUrl),...Object.keys(wgerMedia)]).size,steps:Object.keys(stepsEn).length,provisionalMyanmar:Object.keys(translations).length,collections,groups,sections};
 }
 // One commit instead of hundreds of fsyncs on the remote SQLite Volume.
 const startedAt = Date.now();
