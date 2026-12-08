@@ -2591,5 +2591,17 @@
     "my-MM": "မူလကတ်ကို ဖျောက်ရုံသာ လုပ်နိုင်ပြီး မဖျက်နိုင်ပါ။"
   }
 ,
-  "Lưu thẻ": { "en": "Save card", "my-MM": "ကတ်သိမ်ရန်" }
+  "Lưu thẻ": { "en": "Save card", "my-MM": "ကတ်သိမ်ရန်" },
+  "+ Thêm nhóm mới": { "en": "Add a new group", "my-MM": "အုပ်စုအသစ် ထည့်ရန်" },
+  "Thêm nhóm": { "en": "Add group", "my-MM": "အုပ်စုထည့်ရန်" },
+  "+ Nhóm": { "en": "+ Group", "my-MM": "+ အုပ်စု" },
+  "Nhóm tùy chỉnh": { "en": "Custom groups", "my-MM": "စိတ်ကြိုက်အုပ်စု" },
+  "Tên nhóm tiếng Anh": { "en": "Group name in English", "my-MM": "အုပ်စုအမည် (အင်္ဂလိပ်)" },
+  "Tên nhóm tiếng Myanmar": { "en": "Group name in Myanmar", "my-MM": "အုပ်စုအမည် (မြန်မာ)" },
+  "Tên nhóm chưa hợp lệ.": { "en": "That group name is not valid.", "my-MM": "အုပ်စုအမည် မမှန်ပါ။" },
+  "Nhóm này không còn.": { "en": "This group is no longer available.", "my-MM": "ဤအုပ်စု မရှိတော့ပါ။" },
+  "Lưu tên": { "en": "Save name", "my-MM": "အမည်သိမ်းရန်" },
+  "Ẩn nhóm": { "en": "Hide group", "my-MM": "အုပ်စုဖျောက်ရန်" },
+  "Hiện nhóm": { "en": "Show group", "my-MM": "အုပ်စုပြရန်" },
+  "Xóa nhóm": { "en": "Delete group", "my-MM": "အုပ်စုဖျက်ရန်" }
 }

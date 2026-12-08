@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronDown, ChevronUp, Clock, Play, Plus, Trash2, Upload } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { GYM_BANNERS, HOME_BANNERS } from '@/features/home/workout-catalog';
+import { GroupFields, groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 
 type Place = 'home' | 'gym';
 type StoredPlace = Place | 'both';
@@ -43,16 +44,18 @@ async function request<T>(route: string, data?: unknown): Promise<T> {
 }
 
 export function ComponentsView() {
-  const { tr } = useCmsLanguage();
+  const { tr, locale } = useCmsLanguage();
   const [cards, setCards] = useState<Card[] | null>(null), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [filter, setFilter] = useState<Place | 'all'>('all'), [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [remove, setRemove] = useState<Card | null>(null);
-  async function load() { try { setCards((await request<{ cards: Card[] }>('collections')).cards); setError(''); } catch (e) { setError((e as Error).message); } }
+  const [groups, setGroups] = useState<CatalogGroup[]>([]), [addingGroup, setAddingGroup] = useState(false);
+  async function load() { try { setCards((await request<{ cards: Card[] }>('collections')).cards); setGroups(await loadGroups()); setError(''); } catch (e) { setError((e as Error).message); } }
   useEffect(() => { void load(); }, []);
   const ordered = [...(cards ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
   const shown = ordered.filter(card => filter === 'all' || card.place === filter || card.place === 'both');
   function open(card?: Card) {
     setError(''); setNotice('');
+    setAddingGroup(false);
     if (!card) { setDraft(empty()); return; }
     const pos = posOf(card.imagePos);
     setDraft({ id: card.id, titleEn: card.titleEn, titleMy: card.titleMy, imageUrl: card.imageUrl, x: pos.x, y: pos.y, minutes: (MINUTES as readonly number[]).includes(card.minutes) ? card.minutes as Draft['minutes'] : 15, place: card.place === 'both' ? '' : card.place, showOnToday: card.showOnToday, status: card.status, focus: card.focus ?? '', seed: card.seed });
@@ -153,7 +156,8 @@ export function ComponentsView() {
           <label>{tr("Phút")}<select value={draft.minutes} onChange={e => setDraft({ ...draft, minutes: Number(e.target.value) as Draft['minutes'] })}>{MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
           <label>{tr("Nơi tập")}<select required value={draft.place} onChange={e => setDraft({ ...draft, place: e.target.value as Place })}>{draft.place === '' && <option value="">{tr("Chọn nơi tập")}</option>}{PLACES.map(place => <option key={place} value={place}>{tr(PLACE_LABEL[place])}</option>)}</select></label>
         </div>
-        <label>{tr("Nhóm cơ")}<select required={!draft.id} value={draft.focus} disabled={!!draft.id} onChange={e => setDraft({ ...draft, focus: e.target.value })}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}</select></label>
+        <label>{tr("Nhóm cơ")}<select required={!draft.id} value={draft.focus} disabled={!!draft.id} onChange={e => { if (e.target.value === '__add__') { setAddingGroup(true); return; } setAddingGroup(false); setDraft({ ...draft, focus: e.target.value }); }}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}{groups.filter(group => group.status === 'published' || `group:${group.slug}` === draft.focus).map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</option>)}{!draft.id && <option value="__add__">{tr("+ Thêm nhóm mới")}</option>}</select></label>
+        {addingGroup && !draft.id && <GroupFields onDone={(next, slug) => { setGroups(next); setDraft(current => current ? { ...current, focus: `group:${slug}` } : current); setAddingGroup(false); }}/>}
         <label className="ds-check"><input type="checkbox" checked={draft.showOnToday} onChange={e => setDraft({ ...draft, showOnToday: e.target.checked })}/>{tr("Hiện trên Today")}</label>
         <p className="ds-support">{tr("Workouts vẫn hiện thẻ đã xuất bản.")}</p>
         <label>{tr("Trạng thái")}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as Draft['status'] })}><option value="published">{tr("Đang sử dụng")}</option><option value="draft">{tr("Đã ẩn")}</option></select></label>

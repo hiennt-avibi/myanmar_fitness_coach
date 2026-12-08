@@ -6,6 +6,7 @@ import { ApiError } from './validation';
 import { CMS_MUSCLES } from '@/shared/catalog-muscles';
 import { HOME_EQUIPMENT } from '@/shared/exercise-place';
 import { deleteUploadedMedia } from './catalog-media';
+import { GROUP_FOCUS } from './catalog-groups';
 
 // Global, owner-curated content; access to mutations is exclusively through authenticated CMS routes.
 export const activeCatalog = { OR: [{ cmsManaged: false }, { catalogVideos: { some: { status: 'published' } } }] } satisfies Prisma.ExerciseWhereInput;
@@ -82,8 +83,8 @@ export async function saveTrainer(raw: unknown) {
   return id ? prisma.trainer.update({ where: { id }, data }) : prisma.trainer.create({ data });
 }
 // Basic exercise facts the owner sets in the CMS; the LLM reads them (with the name) to place and order moves.
-// the CMS sets only these two movement tags (jumping: safety filters for knees / 65+ / health answers; cardio: Cardio group);
-// other tags of existing moves (knee-loaded, warmup, floor…) are kept as they are
+// the CMS sets these movement tags (jumping: safety filters for knees / 65+ / health answers; cardio: Cardio group)
+// plus group:<slug> for a custom group that exists; other tags of existing moves (knee-loaded, floor…) are kept
 export const CMS_FLAGS = ['jumping','cardio','premium','warmup','cooldown'] as const; // premium: needs the package's full exercise library
 const exerciseInput = z.object({ id: z.string().min(1).max(150).optional(),
   name: z.string().trim().min(1).max(160), // instructions are no longer edited in the CMS (owner decision); existing text is kept, new moves start empty
@@ -94,7 +95,7 @@ const exerciseInput = z.object({ id: z.string().min(1).max(150).optional(),
   // level and tracking are chosen again in the CMS with one tap each (owner request 2026-12-03); optional, existing values are kept
   difficulty: z.enum(['beginner','intermediate','advanced']).optional(), tracking: z.enum(['timed','reps']).optional(),
   perSide: z.boolean().default(false),
-  tags: z.array(z.enum(CMS_FLAGS)).max(4).optional(),
+  tags: z.array(z.union([z.enum(CMS_FLAGS), z.string().regex(GROUP_FOCUS)])).max(24).optional(),
 }).strict();
 /** Creates an exercise or updates an existing one (seed or CMS). Saved exercises become CMS-managed, so release seeds
  *  no longer overwrite them; fields the CMS does not send (instructions, level, tracking, tags) are kept. */
@@ -102,18 +103,27 @@ export async function saveCatalogExercise(raw: unknown) {
   const { id: existingId, places, ...data } = exerciseInput.parse(raw);
   if (places.includes('home') && data.equipment.some(e => !HOME_EQUIPMENT.includes(e))) throw new ApiError(400, 'HOME_EQUIPMENT_ONLY');
   const muscles = [...new Set(data.primaryMuscles)], placeTags = places.map(p => `catalog:${p}`);
+  const replacing = data.tags !== undefined;
+  const flagTags = (data.tags ?? []).filter((tag): tag is typeof CMS_FLAGS[number] => (CMS_FLAGS as readonly string[]).includes(tag));
+  const groupTags = [...new Set((data.tags ?? []).filter(tag => tag.startsWith('group:')))];
+  if (groupTags.length) {
+    const slugs = groupTags.map(tag => tag.slice(6));
+    const found = await prisma.catalogGroup.findMany({ where: { slug: { in: slugs } }, select: { slug: true } });
+    if (found.length !== slugs.length) throw new ApiError(400, 'GROUP_UNKNOWN');
+  }
+  const submittedTags = replacing ? [...flagTags, ...groupTags] : [];
   if (existingId) {
     const old = await prisma.exercise.findUnique({ where: { id: existingId } });
     if (!old) throw new ApiError(404, 'NOT_FOUND');
-    const kept = ((old.tags as string[]) ?? []).filter(t => !t.startsWith('catalog:') && !(data.tags && (CMS_FLAGS as readonly string[]).includes(t)));
+    const kept = ((old.tags as string[]) ?? []).filter(tag => !tag.startsWith('catalog:') && !(replacing && (tag.startsWith('group:') || (CMS_FLAGS as readonly string[]).includes(tag))));
     return prisma.exercise.update({ where: { id: existingId }, data: { name: data.name, ...(data.instructions !== undefined ? { instructions: data.instructions } : {}), muscles, primaryMuscles: muscles,
-      equipment: data.equipment, ...(data.difficulty ? { difficulty: data.difficulty } : {}), ...(data.tracking ? { tracking: data.tracking } : {}), tags: [...new Set([...placeTags, ...kept, ...(data.tags ?? [])])],
+      equipment: data.equipment, ...(data.difficulty ? { difficulty: data.difficulty } : {}), ...(data.tracking ? { tracking: data.tracking } : {}), tags: [...new Set([...placeTags, ...kept, ...submittedTags])],
       guidance: { ...((old.guidance as object | null) ?? {}), perSide: data.perSide }, cmsManaged: true } });
   }
   const id = `cms-${randomUUID()}`;
   return prisma.exercise.create({ data: { id, name: data.name, normalizedName: `${data.name.toLowerCase()}-${id}`, instructions: data.instructions ?? '',
     muscles, primaryMuscles: muscles, equipment: data.equipment, difficulty: data.difficulty ?? 'beginner',
-    tracking: data.tracking ?? (places.includes('home') ? 'timed' : 'reps'), tags: [...placeTags, ...(data.tags ?? [])], guidance: { perSide: data.perSide },
+    tracking: data.tracking ?? (places.includes('home') ? 'timed' : 'reps'), tags: [...placeTags, ...submittedTags], guidance: { perSide: data.perSide },
     source: 'owner-cms', sourceId: id, sourceUrl: '', dataLicense: 'owner-managed', attribution: 'Owner supplied', cmsManaged: true,
   } });
 }
