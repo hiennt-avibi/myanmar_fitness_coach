@@ -15,6 +15,7 @@ const prefix = `phone-admin-${Date.now()}`, admin = prefix + '-admin', normal = 
 const phone = '0989403965';
 beforeAll(async () => {
   vi.stubEnv('DEMO_PHONE_LOGIN', '1');
+  vi.stubEnv('DEMO_PHONE_ADMIN', '1');
   await prisma.user.create({ data: { id: admin, name: `Demo ${phone}`, email: demoPhoneEmail(phone) } });
   await prisma.user.create({ data: { id: normal, name: 'Regular', email: normal + '@example.test' } });
 });
@@ -33,6 +34,41 @@ test('only designated authenticated demo identities are admins; disabling demo r
   await grantAdmin({ email: '+84 977 654 321' });
   expect(await prisma.adminGrant.findUnique({ where: { email: demoPhoneEmail('0977654321') } })).not.toBeNull();
   await revokeAdmin({ email: '0977654321' });
+});
+
+test('DEMO_PHONE_ADMIN off leaves the demo phone a normal user; on restores admin access', async () => {
+  const nodeEnv = process.env.NODE_ENV;
+  try {
+    vi.stubEnv('DEMO_PHONE_LOGIN', '1');
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('DEMO_PHONE_ADMIN', '');
+    expect(isPhoneAdmin(demoPhoneEmail(phone))).toBe(false);
+    expect(isPhoneAdmin(demoPhoneEmail('0963948901'))).toBe(false);
+    vi.stubEnv('DEMO_PHONE_ADMIN', '0');
+    expect(await isAdminUser(admin)).toBe(false);
+    const grants = await prisma.creditLedger.count({ where: { userId: admin, action: 'admin_trial' } });
+    expect(await provisionPhoneAdminTrial(admin)).toBe(false);
+    expect(await prisma.creditLedger.count({ where: { userId: admin, action: 'admin_trial' } })).toBe(grants);
+    expect((await billingFor(admin)).credits.topup).toBe(0);
+    expect((await billingFor(admin)).features).toEqual((await billingFor(normal)).features);
+    expect((await billingFor(admin)).locked).toEqual((await billingFor(normal)).locked);
+    expect((await planAccess(admin)).allowed({ tags: ['premium'] })).toBe((await planAccess(normal)).allowed({ tags: ['premium'] }));
+    expect(await planMovesFor(admin)).toBe(await planMovesFor(normal));
+    expect((await gameSummary(admin)).adminPreview).toBe(false);
+    vi.stubEnv('DEMO_PHONE_ADMIN', 'true');
+    expect(isPhoneAdmin(demoPhoneEmail('0963948901'))).toBe(true);
+    expect(await isAdminUser(admin)).toBe(true);
+    expect((await billingFor(admin)).locked).toEqual([]);
+    expect((await billingFor(admin)).features).toEqual([...FEATURES]);
+    expect((await planAccess(admin)).allowed({ tags: ['premium'] })).toBe(true);
+    expect((await gameSummary(admin)).adminPreview).toBe(true);
+    vi.stubEnv('DEMO_PHONE_ADMIN', '1');
+    expect(isPhoneAdmin(demoPhoneEmail(phone))).toBe(true);
+  } finally {
+    vi.stubEnv('NODE_ENV', nodeEnv ?? 'test');
+    vi.stubEnv('DEMO_PHONE_LOGIN', '1');
+    vi.stubEnv('DEMO_PHONE_ADMIN', '1');
+  }
 });
 
 test('all package features and exercise limits open for admins, trial credit granted once and still spent', async () => {

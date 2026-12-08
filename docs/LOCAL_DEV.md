@@ -11,6 +11,8 @@ $env:DATABASE_URL = "file:D:/myanmar_fitness_coach/output/local-dev.db"
 $env:BETTER_AUTH_URL = "http://localhost:3000"
 $env:BETTER_AUTH_SECRET = "<chuỗi ngẫu nhiên >= 32 ký tự>"
 $env:DEMO_PHONE_LOGIN = "1"
+# Optional. Unset is off, including production. 1 (or true) gives the designated demo phones product-admin access.
+# $env:DEMO_PHONE_ADMIN = "1"
 $env:PERSISTENCE_MODE = "test"
 $env:VOICE_WARMUP = "0"
 $env:LLM_BASE_URL = ""
@@ -32,6 +34,8 @@ Cùng các biến có thể ghi trong `.env.local`. Next đọc file đó. `.git
 
 - `0123456789`: không cần OTP.
 - `0989403965` hoặc `0963948901`: bước OTP, mã `332004`.
+
+`DEMO_PHONE_LOGIN=1` chỉ mở đăng nhập demo. Hai số OTP không còn quyền admin hay khoản credit thử, trừ khi `DEMO_PHONE_ADMIN` là `1` hoặc `true`. Bỏ trống là tắt, kể cả khi `NODE_ENV=production`. Không ghi cờ này vào repo; trên server đặt trong `runtime.env` nếu vẫn cần thử bằng số đó.
 
 ## Đọc lỗi của `POST /api/auth/sign-in/demo-phone`
 
