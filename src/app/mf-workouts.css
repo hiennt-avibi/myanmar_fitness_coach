@@ -1,5 +1,5 @@
-/* Quick workout detail (owner v3 design w3/w4, 2026-12-03): photo hero, duration/intensity row + bottom sheet,
-   chips, numbered exercise rows, music + Start bar. Scoped to .mf-qw (WorkoutIntro) and .mf-qw-sheet. */
+/* Quick workout detail (owner v3 design w3/w4, 2026-12-03): photo hero, chips, numbered exercise rows,
+   music + Start bar. Scoped to .mf-qw (WorkoutIntro). .mf-qw-sheet still styles the library filter and quit sheets. */
 .mf-qw{max-width:760px;margin:0 auto;padding-bottom:24px;font-family:var(--ds-font);color:var(--ds-ink)}
 
 /* hero */
@@ -13,17 +13,8 @@
 :lang(my) .mf-qw-head h1{font-size:22px;line-height:1.7}
 :lang(my) .mf-qw-head p{line-height:1.7}
 
-/* duration / intensity row card */
-.mf-qw-set{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0 0 12px;padding:8px 16px 8px 8px;border:0;border-radius:999px;
-  background:var(--ds-surface);color:var(--ds-ink);text-align:left;cursor:pointer;font:inherit}
-.mf-qw-set-ico{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-ink)}
-.mf-qw-set-tx{display:grid;flex:1;min-width:0}
-.mf-qw .mf-qw-set-tx small{color:var(--ds-muted);font:400 13px/1.45 var(--ds-font)}
-.mf-qw-set-tx strong{font:500 16px/1.45 var(--ds-font)}
-.mf-qw-set em{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--mf-link);font:500 15px/1.4 var(--ds-font);font-style:normal}
-.mf-qw-set:focus-visible{outline:2px solid var(--ds-primary);outline-offset:2px}
 .mf-qw-lead{margin:0 0 12px;color:var(--ds-muted);font:400 14px/1.55 var(--ds-font)}
-:lang(my) .mf-qw-lead,:lang(my) .mf-qw-set-tx small,:lang(my) .mf-qw-set-tx strong{line-height:1.7}
+:lang(my) .mf-qw-lead{line-height:1.7}
 .mf-qw .ds-note{margin:0 0 12px}
 
 /* chips */
@@ -72,11 +63,6 @@
 .mf-qw-sheet-t{margin:0 0 16px;font:500 20px/1.4 var(--ds-head)!important;color:var(--ds-ink)}
 .mf-qw-sheet h3{margin:0 0 8px;font:500 15px/1.5 var(--ds-font);color:var(--ds-ink)}
 :lang(my) .mf-qw-sheet-t,:lang(my) .mf-qw-sheet h3{line-height:1.7}
-.mf-qw-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 20px;padding:4px;border-radius:999px;background:var(--ds-surface-2)}
-.mf-qw-seg button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--ds-muted);font:400 15px/1.4 var(--ds-font);cursor:pointer}
-.mf-qw-seg button.on{background:var(--ds-surface);color:var(--ds-ink);font-weight:500;box-shadow:0 1px 3px rgb(16 24 40/.12)}
-:root[data-theme=dark] .mf-qw-seg button.on{background:rgb(255 255 255/.12);box-shadow:none}
-.mf-qw-seg button:focus-visible{outline:2px solid var(--ds-primary);outline-offset:1px}
 .mf-qw-apply{width:100%;min-height:48px;margin:4px 0 0;border:0;border-radius:999px;background:var(--mf-cta);color:var(--mf-on-cta);font:500 16px/1.4 var(--ds-font);cursor:pointer}
 .mf-qw-apply:hover{background:var(--mf-cta-hover)}
 .mf-qw-apply:focus-visible{outline:2px solid var(--ds-ink);outline-offset:2px}

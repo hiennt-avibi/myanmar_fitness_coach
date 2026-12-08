@@ -76,14 +76,14 @@ export const coachLoad = {
 // Session length picker on workout intro screens + coach note when it is longer than the plan's safe start.
 // "Workouts for you" choices on the intro screen (Burmese provisional)
 export const freeChoice = {
-  en: { level: 'Intensity', light: 'Light', medium: 'Medium', hard: 'Hard', shuffle: 'Change moves', shuffleDone: 'No more changes today', ai: 'Moves arranged by the AI coach', planOverlap: 'You already trained these muscles in your plan today. These are extra, different moves, so go easy.' },
-  my: { level: 'ပြင်းအား', light: 'ပေါ့', medium: 'အလယ်အလတ်', hard: 'ပြင်း', shuffle: 'လေ့ကျင့်ခန်း ပြောင်းရန်', shuffleDone: 'ယနေ့ ထပ်ပြောင်း၍ မရတော့ပါ', ai: 'AI နည်းပြက စီစဉ်ပေးထားသည်', planOverlap: 'ယနေ့ သင့်အစီအစဉ်တွင် ဤကြွက်သားများကို လေ့ကျင့်ပြီးပါပြီ။ ဤသည်မှာ အပိုနှင့် မတူသော လေ့ကျင့်ခန်းများ ဖြစ်၍ ဖြည်းဖြည်း လုပ်ပါ။' },
+  en: { shuffle: 'Change moves', shuffleDone: 'No more changes today', ai: 'Moves arranged by the AI coach', planOverlap: 'You already trained these muscles in your plan today. These are extra, different moves, so go easy.' },
+  my: { shuffle: 'လေ့ကျင့်ခန်း ပြောင်းရန်', shuffleDone: 'ယနေ့ ထပ်ပြောင်း၍ မရတော့ပါ', ai: 'AI နည်းပြက စီစဉ်ပေးထားသည်', planOverlap: 'ယနေ့ သင့်အစီအစဉ်တွင် ဤကြွက်သားများကို လေ့ကျင့်ပြီးပါပြီ။ ဤသည်မှာ အပိုနှင့် မတူသော လေ့ကျင့်ခန်းများ ဖြစ်၍ ဖြည်းဖြည်း လုပ်ပါ။' },
 } as const;
 
 // Quick workout detail (v3 design w3/w4). Burmese provisional.
 export const quickDetail = {
-  en: { quick: 'Quick workout', setting: 'Duration · Intensity', change: 'Change', forLevel: 'Sets and reps for your fitness level.', sheetTitle: 'Duration & intensity', duration: 'Duration', apply: 'Apply', more: 'See {n} more moves', arranging: 'The AI coach is picking new moves…' },
-  my: { quick: 'အမြန် လေ့ကျင့်ခန်း', setting: 'ကြာချိန် · ပြင်းအား', change: 'ပြောင်းရန်', forLevel: 'သင့်ကြံ့ခိုင်မှုအဆင့်အတွက် အစုံနှင့် အကြိမ်ရေ။', sheetTitle: 'ကြာချိန်နှင့် ပြင်းအား', duration: 'ကြာချိန်', apply: 'အတည်ပြုရန်', more: 'နောက်ထပ် လှုပ်ရှားမှု {n} ခု ကြည့်ရန်', arranging: 'AI နည်းပြက လှုပ်ရှားမှုအသစ်များ ရွေးနေပါသည်…' },
+  en: { quick: 'Quick workout', forLevel: 'Sets and reps for your fitness level.', more: 'See {n} more moves', arranging: 'The AI coach is picking new moves…' },
+  my: { quick: 'အမြန် လေ့ကျင့်ခန်း', forLevel: 'သင့်ကြံ့ခိုင်မှုအဆင့်အတွက် အစုံနှင့် အကြိမ်ရေ။', more: 'နောက်ထပ် လှုပ်ရှားမှု {n} ခု ကြည့်ရန်', arranging: 'AI နည်းပြက လှုပ်ရှားမှုအသစ်များ ရွေးနေပါသည်…' },
 } as const;
 
 export const lengthPick = {
