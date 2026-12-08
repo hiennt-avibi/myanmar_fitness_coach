@@ -599,7 +599,7 @@ div.ds-stat{cursor:default}
 .hc-card-form input[type=range]{display:block;width:100%;min-width:0;max-width:100%;margin:0}
 .hc-card-form select{appearance:none;-webkit-appearance:none;border-radius:10px;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--ds-muted) 50%),linear-gradient(135deg,var(--ds-muted) 50%,transparent 50%);background-position:calc(100% - 18px) calc(50% - 2px),calc(100% - 13px) calc(50% - 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .hc-card-form .ds-check{align-items:center;min-height:0;gap:8px;margin-top:8px}
-.hc-card-form .ds-check + .ds-support{margin-top:12px}
+.hc-card-form .ds-check + label,.hc-card-form .ds-check + .ds-support{margin-top:12px}
 .hc-card-form .ds-check input{width:18px;height:18px;min-width:18px;min-height:18px;max-height:18px;padding:0;margin:0;flex:none}
 .hc-card-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
 .hc-group-add,.hc-group-row{display:grid;gap:8px;min-width:0;margin-top:8px;padding:12px;border:1px solid var(--ds-line);border-radius:12px}
