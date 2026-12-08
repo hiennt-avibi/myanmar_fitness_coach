@@ -1,31 +1,26 @@
 'use client';
 import { Dumbbell, Home } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronLeft, Clock, Crown, Dumbbell as Weights, Lock, PlayCircle } from 'lucide-react';
+import { ChevronLeft, Clock, Crown, Dumbbell as Weights } from 'lucide-react';
 import { workoutsUi } from '@/locales/workouts-ui';
 import { dsUi } from '@/locales/ds-ui';
 import { bannerLabel, type Area, type Banner } from '../home/workout-catalog';
 import { useHomeCollections } from '../home/use-home-collections';
 import { WorkoutIntro } from '../plan/workout-intro';
 import { useBilling, openPlans, guardPlace } from '../billing/use-billing';
-import { PremiumTag } from '../billing/plans-sheet';
-import { FREE_FOCUS, isPremiumMove } from '@/shared/billing';
+import { FREE_FOCUS } from '@/shared/billing';
 import type { Level } from '@/shared/dose';
 import { useApp } from '@/shared/app-context';
-import { localExercise, trainingApi } from '@/shared/client';
+import { trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import type { Exercise } from '@/shared/types';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { enabledPlaces } from '@/shared/training-modes';
 import { getLocation } from '../plan/plan-view';
-import { groupOf, groupsOf, placeOf } from '@/shared/plan';
+import { groupOf, groupsOf } from '@/shared/plan';
 import { suggestWorkout } from '@/shared/suggest';
 import { useHideNav } from '@/shared/hide-nav';
-
-// Gym-beginner machines first (simple, guided path), then cables and basic free weights.
-const GYM_GUIDE = ['gym-leg-press', 'gym-machine-chest-press', 'gym-lat-pulldown', 'gym-seated-cable-row', 'gym-machine-shoulder-press', 'gym-lying-leg-curl', 'gym-leg-extension',
-  'gym-lying-leg-curl-machine', 'gym-hip-adduction', 'gym-seated-calf-raise', 'gym-assisted-pullup', 'gym-pec-deck', 'gym-smith-squat', 'gym-hack-squat', 'gym-triceps-pushdown', 'gym-cable-biceps-curl', 'core-163', 'gym-cable-crossover'];
 
 type View = { k: 'main' } | { k: 'area'; a: Area } | { k: 'muscle'; g: (typeof MUSCLE_ORDER)[number] };
 type PickedWorkout = { focus: string; minutes: number; title: string; image: string; shuffle: number };
@@ -37,8 +32,8 @@ const FOCUS_GROUPS: Record<string, ('chest' | 'back' | 'legs' | 'arms' | 'core' 
   chest: ['chest'], back: ['back'], shoulders: ['shoulders'], arms: ['arms'], legs: ['legs'], core: ['core'] };
 
 export function DiscoverView() {
-  const { data, go, openExercise } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
-  const [library, setLibrary] = useState<Exercise[]>([]); const [gym, setGym] = useState(false); const [place, setPlace] = useState<'home' | 'gym'>(()=>getLocation(data.profile?.trainingLocation, data.trainingModes));
+  const { data } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
+  const [library, setLibrary] = useState<Exercise[]>([]); const [place, setPlace] = useState<'home' | 'gym'>(()=>getLocation(data.profile?.trainingLocation, data.trainingModes));
   const [view, setView] = useState<View>({ k: 'main' });
   useEffect(() => { trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
   useEffect(() => { window.scrollTo({ top: 0 }); document.querySelector('.main-column')?.scrollTo?.({ top: 0 }); }, [view]); // each page opens at its top
@@ -47,23 +42,7 @@ export function DiscoverView() {
   useEffect(() => { if (place === 'gym' && gymLocked) setPlace('home'); }, [place, gymLocked]); // a locked gym never stays selected
   const level = (data.profile?.experience as Level) ?? 'beginner'; const [picked, setPicked] = useState<PickedWorkout | null>(null);
   const banners = useHomeCollections(place, false);
-  const name = (e: Exercise) => localExercise(e, locale).name.split('—')[0].trim();
-  const moveLocked = (e: Exercise) => premium.locked('full_library') && isPremiumMove(e); // CMS: Premium move + limited library
-  const card = (e: Exercise) => <button key={e.id} data-exercise={e.id} type="button" className={`media-card ${moveLocked(e) ? 'locked' : ''}`} onClick={() => moveLocked(e) ? openPlans('full_library') : openExercise(e.id)}>
-    <span className="media-card-img" style={e.thumbnailUrl ? { backgroundImage: `url(${e.thumbnailUrl})` } : undefined}>{moveLocked(e) ? <span className="ds-lock-badge" aria-label="Premium"><Lock size={18}/></span> : e.videoUrl && <PlayCircle size={22}/>}<em className={`place-badge ${placeOf(e)}`}>{placeOf(e) === 'gym' ? u.placeGym : u.placeHome}</em></span>
-    <span className="media-card-text"><strong>{name(e)}</strong><small>{(e.primaryMuscles ?? []).map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m).join(' · ')}</small>{moveLocked(e) && <PremiumTag/>}</span></button>;
-  useHideNav(gym || !!picked || view.k !== 'main');
-  if (gym) {
-    const machines = GYM_GUIDE.map(id => library.find(e => e.id === id)).filter((e): e is Exercise => !!e && availableAt(e,'gym') && hasCollectionVideo(e));
-    return <section className="discover-view">
-      <button type="button" className="text-button back-link" onClick={() => setGym(false)}><ArrowLeft size={16}/>{u.back}</button>
-      <div className="page-heading"><span className="overline"><Dumbbell size={14}/> {u.gymGuide}</span><h1>{u.gymTitle}</h1><p>{u.gymIntro}</p></div>
-      <section className="panel gym-tips"><h2>{u.firstVisit}</h2><ol>{u.gymTips.map(tip => <li key={tip}>{tip}</li>)}</ol></section>
-      <button type="button" className="button primary big-start" onClick={async () => { await trainingApi('program', { program: 'gym_beginner' }); try { localStorage.setItem('mingalar-location', 'gym'); } catch { /* optional */ } go('home'); }}>{u.startGymProgram}</button>
-      <h2 className="section-title">{u.machines}</h2><p className="muted small">{u.machinesHint}</p>
-      <div className="media-grid">{machines.map(card)}</div>
-    </section>;
-  }
+  useHideNav(!!picked || view.k !== 'main');
   if (picked) return <WorkoutIntro focus={picked.focus} minutes={picked.minutes} title={picked.title} image={picked.image} location={place} shuffle={picked.shuffle} startIntensity="medium" back={() => setPicked(null)}/>;
   const inPlace = library.filter(e => availableAt(e,place) && hasCollectionVideo(e));
   const groups = (['chest', 'back', 'legs', 'arms', 'core', 'shoulders'] as const).filter(g => inPlace.some(e => groupsOf(e).includes(g)));
