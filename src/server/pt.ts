@@ -43,7 +43,7 @@ export async function todaySession(userId: string, location: 'home' | 'gym', now
   const suggestedRecovery = signal.kind === 'recovery' || !planned || (score !== null && score <= 1.7);
   const override = anyway && suggestedRecovery && !pain;
   const recovery = suggestedRecovery && !override;
-  const split: Split | null = recovery ? null : (planned ?? nextSplit) as Split;
+  const wanted: Split | null = recovery ? null : (planned ?? nextSplit) as Split;
   // 4 build weeks + 1 lighter (deload) week, counted from the first completed workout (RP / Alpha-style blocks).
   const first = await prisma.workoutSession.findFirst({ where: { userId, status: 'completed' }, orderBy: { endedAt: 'asc' }, select: { endedAt: true } });
   const weekInBlock = first?.endedAt ? Math.floor((now.getTime() - first.endedAt.getTime()) / (7 * 86400000)) % 5 + 1 : 1;
@@ -51,7 +51,11 @@ export async function todaySession(userId: string, location: 'home' | 'gym', now
   // Any "yes" in the pre-exercise screening keeps sessions at beginner level until a professional clears the user.
   const screened = Object.values((profile.screening ?? {}) as Record<string, boolean>).some(Boolean);
   const effectiveLevel: Level = screened ? 'beginner' : signal.difficulty === 'beginner' && level !== 'beginner' ? 'beginner' : level;
-  const exercises = split ? pickSession(split, lib.filter(e => !screened || !e.tags.includes('jumping')), location, effectiveLevel) : [];
+  const usable = lib.filter(e => !screened || !e.tags.includes('jumping'));
+  // A split can have no moves at this place (Pull at home with body weight only): fall back to Full body instead of an
+  // empty session, and report the split that was actually used.
+  let split = wanted, exercises = wanted ? pickSession(wanted, usable, location, effectiveLevel) : [];
+  if (wanted && !exercises.length && wanted !== 'full') { split = 'full'; exercises = pickSession('full', usable, location, effectiveLevel); }
   return {
     weekday: today, split, recovery, anyway: override, canTrainAnyway: suggestedRecovery && !pain, scheduleChosen: game?.scheduleChosen ?? false, weekdays: (game?.weekdays as number[] | undefined) ?? [], reasons: [...signal.reasons, ...(score !== null && score <= 2.4 ? [{ code: 'LOW_READINESS' }] : []), ...(deload ? [{ code: 'DELOAD_WEEK' }] : []), ...(screened ? [{ code: 'SCREENING_CAUTION' }] : [])], level: effectiveLevel, weekInBlock, deload, readiness: check ? { ...check, score } : null,
     exercises: exercises.map(x => ({ id: x.exercise.id, name: (x.exercise as unknown as { name: string }).name, sets: (score !== null && score <= 2.4) || deload || override ? String(Math.max(1, Number(x.dose.sets) - 1)) : x.dose.sets, target: x.dose.target, unit: x.dose.unit, restSeconds: x.dose.restSeconds, perSide: x.dose.perSide })),
