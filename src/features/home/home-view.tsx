@@ -26,7 +26,8 @@ import { FREE_FOCUS } from '@/shared/billing';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
 // Categories live in ./workout-catalog (shared with the Workouts tab).
-import { todayBanners, type Banner } from './workout-catalog';
+import { bannerLabel, type Banner } from './workout-catalog';
+import { useHomeCollections } from './use-home-collections';
 import { dsUi } from '@/locales/ds-ui';
 
 export function HomeView() {
@@ -66,11 +67,12 @@ export function HomeView() {
   // numbers count up and rings draw in (DESIGN.md section 5); hooks stay above the early return
   const waterShown = useCountUp(water?.totalMl ?? 0), streakShown = useCountUp(data.stats.streak), weekShown = useCountUp(plan?.completed ?? 0);
   const [splash, setSplash] = useState(false);
-  if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={h.banners[selectedWorkout.key]} image={selectedWorkout.img} back={()=>setSelectedWorkout(null)}/>;
+  const cardLang = locale === 'my-MM' ? 'my' : 'en';
+  const banners = useHomeCollections(getLocation(data.profile?.trainingLocation, data.trainingModes), true);
+  if (selectedWorkout) return <WorkoutIntro focus={selectedWorkout.focus} minutes={selectedWorkout.minutes} title={bannerLabel(selectedWorkout, cardLang, h.banners)} image={selectedWorkout.img} back={()=>setSelectedWorkout(null)}/>;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'], locked = !!(plan?.lockedToday && next);
   // Owner design "Home" (2026-12-03 v3): flat dark page, photo plan card with a ring and three numbers, a row of three
   // glass health cards (water bar, streak dots, week segments) and 4:3 workout cards. Same data and actions as before.
-  const banners = todayBanners(getLocation(data.profile?.trainingLocation, data.trainingModes));
   const weekPct = plan?.total ? Math.round(plan.completed / plan.total * 100) : 0, num = (n: number) => new Intl.NumberFormat('en-US').format(Math.round(n));
   const lit = Math.min(7, data.stats.streak);
   return <section className="ds-today mf-hc">
@@ -131,7 +133,7 @@ export function HomeView() {
     <div className="mf-wk-list">{banners.map(b => <button key={b.key} type="button" className={`mf-wk ${groupLocked(b.focus) ? 'locked' : ''}`} onClick={() => groupLocked(b.focus) ? openPlans('workout_groups') : setSelectedWorkout(b)}>
       <i className="mf-wk-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
       <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{b.minutes} {ds.min}</span>{groupLocked(b.focus) && <PremiumTag/>}</span>
-      <strong className="mf-wk-title">{h.banners[b.key]}</strong>
+      <strong className="mf-wk-title">{bannerLabel(b, cardLang, h.banners)}</strong>
       <b className="mf-wk-play" aria-hidden="true">{groupLocked(b.focus) ? <Lock size={18}/> : <Play size={18}/>}</b>
     </button>)}</div>
     {cheerView}

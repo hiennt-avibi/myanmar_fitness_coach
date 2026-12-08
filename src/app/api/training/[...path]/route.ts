@@ -5,7 +5,7 @@ import {saveIntake} from '@/server/intake';
 import {markJobSeen,startPlanJob} from '@/server/ai-plan';
 import {readJob} from '@/server/ai-plan-store';
 import {previewQuickWorkout} from '@/server/quick-workout';
-import {requiredUser} from '@/server/auth';
+import {optionalMember,requiredUser} from '@/server/auth';
 import {prisma} from '@/shared/lib/prisma';
 import {createTraining,previewRoutine,trainingAction} from '@/server/training';
 import {recommendTrainingFocus,saveFeedback} from '@/server/recommendation';
@@ -24,12 +24,20 @@ import {logRouteError} from '@/server/support-log';
 import {prizeFor} from '@/server/prize';
 import {saveTodayChoice,saveWeekReview} from '@/server/adaptation';
 import {saveProfileBody} from '@/server/profile-body';
+import {listHomeCollections} from '@/server/home-collections';
 export const runtime='nodejs';import { modeExerciseFilter } from '@/server/training-modes';
 export const dynamic='force-dynamic';
 async function handler(request:Request,context:{params:Promise<{path:string[]}>}){
  let uid:string|null=null,route='';
  try{
-  const user=await requiredUser(request),path=(await context.params).path,key=path.join('/'),write=request.method==='POST';uid=user.id;route=key;
+  const path=(await context.params).path,key=path.join('/'),write=request.method==='POST';route=key;
+  if(!write&&key==='collections'){
+    const requested=new URL(request.url).searchParams.get('place');
+    if(requested!=='home'&&requested!=='gym')throw new ApiError(400,'INVALID_INPUT');
+    const member=await optionalMember(request);uid=member?.id??null;
+    return Response.json(await listHomeCollections(uid,requested),{headers:{'Cache-Control':'private, no-store'}});
+  }
+  const user=await requiredUser(request);uid=user.id;
   if(write&&!allowedAppOrigin(request.headers.get('origin')))throw new ApiError(403,'INVALID_ORIGIN');
   let body:unknown;
   if(write){const raw=await request.text();if(raw.length>(key==='energy/photo'?1_500_000:65536))throw new ApiError(413,'REQUEST_TOO_LARGE');try{body=JSON.parse(raw);}catch{throw new ApiError(400,'INVALID_INPUT');}}

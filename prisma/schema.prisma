@@ -179,6 +179,7 @@ model Exercise {
   sets           WorkoutSet[]
   sessionExercises SessionExercise[]
   favorites FavoriteExercise[]
+  homeCollectionItems HomeCollectionItem[]
   @@unique([source, sourceId])
 }
 
@@ -207,6 +208,7 @@ model CatalogVideo {
   createdAt DateTime @default(now())
   exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
   trainer Trainer? @relation(fields: [trainerId], references: [id], onDelete: Restrict)
+  homeCollectionItems HomeCollectionItem[]
   @@index([exerciseId, status])
   @@index([trainerId, status])
 }
@@ -707,4 +709,43 @@ model SupportLog {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, createdAt])
+}
+
+// Today and Workouts cards. slug is the old banner key so premium gating and the banner-llm cache stay on that key.
+// Home and gym differ in order and, for legs, minutes, so one key may have a home row and a gym row.
+// place "both" is one row shown in each enabled place. An empty table falls back to the static banners.
+model HomeCollection {
+  id          String   @id @default(cuid())
+  slug        String
+  title       Json
+  imageUrl    String?
+  imagePos    String   @default("50% 40%")
+  minutes     Int
+  place       String
+  mode        String   @default("auto")
+  focus       String?
+  access      String   @default("premium")
+  showOnToday Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  status      String   @default("draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  items       HomeCollectionItem[]
+  @@unique([slug, place])
+  @@index([status, place, sortOrder])
+}
+
+// Ordered moves for a curated card. A later write accepts only a published video with rights confirmed.
+model HomeCollectionItem {
+  id             String         @id @default(cuid())
+  collectionId   String
+  exerciseId     String
+  catalogVideoId String?
+  position       Int
+  collection     HomeCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  exercise       Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  catalogVideo   CatalogVideo?  @relation(fields: [catalogVideoId], references: [id], onDelete: Restrict)
+  @@unique([collectionId, position])
+  @@index([exerciseId])
+  @@index([catalogVideoId])
 }

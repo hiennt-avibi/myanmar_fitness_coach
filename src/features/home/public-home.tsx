@@ -10,7 +10,8 @@ import type { View } from '@/shared/app-context';
 import { MEMBER_DESTINATIONS, SIGN_IN_DESTINATION } from '@/shared/member-access';
 import { AuthView } from '../authentication/auth-view';
 import { GuestMe, GuestSettings } from './guest-me';
-import { HOME_BANNERS } from './workout-catalog';
+import { bannerLabel } from './workout-catalog';
+import { useHomeCollections } from './use-home-collections';
 import { MfGauge, MfStat } from './home-view';
 import { dsUi } from '@/locales/ds-ui';
 import { openPlans } from '../billing/use-billing';
@@ -21,6 +22,8 @@ import { CoachCard } from './coach-card';
 export function PublicHome({ open }: { open: (view: View) => void }) {
   const { locale } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'], u = useTrainingLanguage().ux;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
+  const cardLang = locale === 'my-MM' ? 'my' : 'en';
+  const banners = useHomeCollections('home', true);
   return <section className="ds-today mf-hc public-home">
     <header className="mf-top">
       <button type="button" className="mf-who" onClick={() => open('profile')}>
@@ -57,11 +60,11 @@ export function PublicHome({ open }: { open: (view: View) => void }) {
         <span className="mf-segs" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <i key={i}/>)}</span>
       </button>
     </div>
-    <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({HOME_BANNERS.length})</span></h2><button type="button" className="mf-link" onClick={() => open('discover')}>{ds.viewAll}</button></div>
-    <div className="mf-wk-list">{HOME_BANNERS.map(b => <button key={b.key} type="button" className="mf-wk" onClick={() => open('discover')}>
+    <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({banners.length})</span></h2><button type="button" className="mf-link" onClick={() => open('discover')}>{ds.viewAll}</button></div>
+    <div className="mf-wk-list">{banners.map(b => <button key={b.key} type="button" className="mf-wk" onClick={() => open('discover')}>
       <i className="mf-wk-img" style={{ backgroundImage: `url(${b.img})`, backgroundPosition: b.pos }} aria-hidden="true"/>
       <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{b.minutes} {ds.min}</span></span>
-      <strong className="mf-wk-title">{u.home.banners[b.key]}</strong>
+      <strong className="mf-wk-title">{bannerLabel(b, cardLang, u.home.banners)}</strong>
       <b className="mf-wk-play" aria-hidden="true"><Play size={18}/></b>
     </button>)}</div>
   </section>;

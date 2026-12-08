@@ -30,3 +30,12 @@ export async function requiredUser(request?: Request) {
   if (isDemoPhoneEmail(session.user.email) && !demoPhoneEnabled()) throw new ApiError(401, 'UNAUTHORIZED');
   return session.user;
 }
+/** Signed-in member, or null for a guest. Never a caller-supplied user id. */
+export async function optionalMember(request: Request) {
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session?.user || !isMember(session.user)) return null;
+    if (isDemoPhoneEmail(session.user.email) && !demoPhoneEnabled()) return null;
+    return session.user;
+  } catch { return null; }
+}

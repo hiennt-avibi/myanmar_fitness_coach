@@ -4,7 +4,7 @@
 // moves without equipment yet (owner will film them): home offers chest + shoulders + core, legs, core and cardio.
 // The moves inside change every day and moves done lately come later (server quick-plan).
 export type Area = 'stretch' | 'full' | 'upper' | 'lower' | 'core' | 'cardio';
-export type Banner = { key: 'stretch' | 'all' | 'push' | 'pull' | 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core' | 'cardio' | 'upperCore'; img: string; focus: string; minutes: number; pos: string; area: Area };
+export type Banner = { key: 'stretch' | 'all' | 'push' | 'pull' | 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core' | 'cardio' | 'upperCore'; img: string; focus: string; minutes: number; pos: string; area: Area; title?: { en: string; my: string } };
 const B = '/images/banners/', P = '/images/poster/'; // poster/: owner-supplied artwork (2026-12-03)
 /** Stretching (owner 2026-12-04): first card everywhere; its moves are the CMS "Giãn cơ" videos the package opens. */
 export const STRETCH_BANNER: Banner = { key: 'stretch', img: P + 'home.webp', focus: 'stretch', minutes: 10, pos: '50% 40%', area: 'stretch' };
@@ -34,3 +34,14 @@ export const bannersFor = (place: 'home' | 'gym') => (place === 'gym' ? GYM_BANN
 const TODAY_GYM: Banner['key'][] = ['stretch', 'push', 'legs', 'core', 'cardio', 'all'];
 export const todayBanners = (place: 'home' | 'gym') => (place === 'gym' ? GYM_BANNERS.filter(b => TODAY_GYM.includes(b.key)) : HOME_BANNERS);
 export const AREAS: Area[] = ['stretch', 'full', 'upper', 'lower', 'core', 'cardio'];
+const AREA_BY_FOCUS: Record<string, Area> = {
+  stretch: 'stretch', all: 'full', upper: 'upper', upperCore: 'upper', push: 'upper', pull: 'upper',
+  chest: 'upper', back: 'upper', shoulders: 'upper', arms: 'upper', legs: 'lower', core: 'core', cardio: 'cardio',
+};
+export function areaForFocus(focus: string): Area { return AREA_BY_FOCUS[focus] ?? 'full'; }
+/** Card title from the collection when it has one, otherwise the existing banner copy. */
+export function bannerLabel(b: { key: string; title?: { en: string; my: string } }, lang: 'en' | 'my', names: object) {
+  const fromCard = b.title?.[lang]?.trim();
+  if (fromCard) return fromCard;
+  return (names as Record<string, string>)[b.key] ?? '';
+}
