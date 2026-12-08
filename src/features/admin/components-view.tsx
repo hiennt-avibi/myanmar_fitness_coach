@@ -1,6 +1,6 @@
 'use client';
 import { useCmsLanguage } from '@/shared/cms-language';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Check, ChevronDown, ChevronUp, Clock, Dumbbell, Home, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { loadGroups, type CatalogGroup } from './catalog-group-ui';
@@ -31,6 +31,8 @@ export function ComponentsView() {
   const [workoutForm, setWorkoutForm] = useState<WorkoutDraft | null>(null);
   const [remove, setRemove] = useState<RemoveTarget | null>(null);
   const [menu, setMenu] = useState('');
+  const [drag, setDrag] = useState<{ sectionId: string; id: string; ids: string[] } | null>(null);
+  const dragged = useRef(false);
   async function load(next = place) {
     try {
       const [body, catalog] = await Promise.all([
@@ -62,16 +64,48 @@ export function ComponentsView() {
     ids.splice(next, 0, item);
     await reorder(ids, byToday(ordered).map(section => section.id));
   }
-  async function moveWorkout(section: AdminSection, id: string, dir: -1 | 1) {
-    const ids = [...section.workouts].sort((a, b) => a.position - b.position).map(workout => workout.id);
-    const index = ids.indexOf(id), next = index + dir;
-    if (index < 0 || next < 0 || next >= ids.length || busy) return;
-    const [item] = ids.splice(index, 1);
-    ids.splice(next, 0, item);
+  async function saveWorkoutOrder(sectionId: string, ids: string[]) {
     setBusy(true); setError('');
-    try { setSections((await adminRequest<{ sections: AdminSection[] }>('workouts/reorder', { sectionId: section.id, ids })).sections); }
+    try { setSections((await adminRequest<{ sections: AdminSection[] }>('workouts/reorder', { sectionId, ids })).sections); }
     catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setDrag(null); }
+  }
+  function grip(event: PointerEvent<HTMLButtonElement>, section: AdminSection, workoutId: string) {
+    if (event.button !== 0 || busy) return;
+    const startX = event.clientX, pointerId = event.pointerId;
+    const origin = [...section.workouts].sort((a, b) => a.position - b.position).map(workout => workout.id);
+    let ids = origin.slice();
+    dragged.current = false;
+    const row = event.currentTarget.closest('.hc-wk-row');
+    const onMove = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      if (!dragged.current && Math.abs(ev.clientX - startX) < 8) return;
+      dragged.current = true;
+      ev.preventDefault();
+      const cards = [...(row?.querySelectorAll<HTMLElement>('[data-workout]') ?? [])];
+      const hit = cards.find(card => { const box = card.getBoundingClientRect(); return ev.clientX >= box.left && ev.clientX < box.right; });
+      const over = hit?.dataset.workout;
+      if (!over) return;
+      const from = ids.indexOf(workoutId), to = ids.indexOf(over);
+      if (from < 0 || to < 0 || from === to) return;
+      const next = ids.slice();
+      next.splice(from, 1);
+      next.splice(to, 0, workoutId);
+      ids = next;
+      setDrag({ sectionId: section.id, id: workoutId, ids: next });
+    };
+    const onUp = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      if (!dragged.current) return;
+      window.setTimeout(() => { dragged.current = false; }, 0);
+      const same = ids.length === origin.length && ids.every((id, index) => id === origin[index]);
+      if (same) setDrag(null);
+      else void saveWorkoutOrder(section.id, ids);
+    };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
   }
   async function saveSection(draft: SectionDraft, status: 'draft' | 'published') {
     if (!draft.focus || (draft.showOnToday && !draft.imageUrl)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
@@ -81,7 +115,7 @@ export function ComponentsView() {
       const saved = await adminRequest<{ sections: AdminSection[] }>('sections/save', {
         ...(draft.id ? { id: draft.id } : {}), titleEn: draft.titleEn, titleMy: draft.titleMy,
         todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, focus: draft.focus,
-        showOnToday: draft.showOnToday, showOnWorkouts: draft.showOnWorkouts, status, place,
+        showOnToday: draft.showOnToday, showOnWorkouts: true, status, place,
       });
       const id = draft.id ?? saved.sections.find(section => !before.has(section.id))?.id;
       let rows = saved.sections;
@@ -137,17 +171,18 @@ export function ComponentsView() {
     {error && !sectionForm && !workoutForm && !remove && <div className="ds-empty" role="alert">{tr(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
     {!sections && !error ? <p role="status">{tr("Đang tải nhóm…")}</p> : shown.map(section => {
       const hidden = section.status !== 'published';
-      const workouts = [...section.workouts].sort((a, b) => a.position - b.position);
+      const sorted = [...section.workouts].sort((a, b) => a.position - b.position);
+      const workouts = drag?.sectionId === section.id ? drag.ids.flatMap(id => { const workout = sorted.find(item => item.id === id); return workout ? [workout] : []; }) : sorted;
       return <section key={section.id} className={`hc-sec ${hidden ? 'is-hidden' : ''}`}>
         <header className="hc-sec-hd">
           <div><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
-          <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trên Today")}</em>}{section.showOnWorkouts && <em>{tr("Hiện trên Workouts")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
+          <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trong Today")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
           <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
           <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
           <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
         </header>
-        <div className="hc-wk-row">{workouts.map((workout, index) => <div key={workout.id} className="hc-wk">
-          <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
+        <div className="hc-wk-row">{workouts.map(workout => <div key={workout.id} className={`hc-wk ${drag?.sectionId === section.id && drag.id === workout.id ? 'is-dragging' : ''}`} data-workout={workout.id}>
+          <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onPointerDown={event => grip(event, section, workout.id)} onClick={() => { if (dragged.current) { dragged.current = false; return; } setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
             <i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/>
             <span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span>{workout.mode === 'curated' && <span>{tr("{0} bài tập").replaceAll('{0}', String(workout.items.length))}</span>}</span>
             <span className="mf-qc-tx"><strong>{workout.titleEn}</strong></span>
@@ -155,9 +190,7 @@ export function ComponentsView() {
           <div className="hc-wk-bar">
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>{tr("Sửa")}</button>
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout, true)); }}>{tr("Video ({0})").replaceAll('{0}', String(workout.mode === 'curated' ? workout.items.length : 0))}</button>
-            <button type="button" aria-label={tr("Đưa lên")} disabled={busy || index === 0} onClick={() => void moveWorkout(section, workout.id, -1)}><ChevronUp size={14}/></button>
-            <button type="button" aria-label={tr("Đưa xuống")} disabled={busy || index === workouts.length - 1} onClick={() => void moveWorkout(section, workout.id, 1)}><ChevronDown size={14}/></button>
-            <button type="button" aria-pressed={workout.status === 'published'} disabled={busy} onClick={() => void toggleWorkout(section, workout)}>{tr(workout.status === 'published' ? 'Hiện' : 'Ẩn')}</button>
+            <button type="button" disabled={busy} onClick={() => void toggleWorkout(section, workout)}>{tr(workout.status === 'published' ? 'Ẩn' : 'Hiện')}</button>
             {!workout.seed && <span className="hc-menu"><button type="button" aria-expanded={menu === workout.id} aria-label={tr("Thêm thao tác")} onClick={() => setMenu(menu === workout.id ? '' : workout.id)}><MoreHorizontal size={16}/></button>{menu === workout.id && <button type="button" onClick={() => { setMenu(''); setError(''); setRemove({ kind: 'workout', id: workout.id, title: workout.titleEn }); }}>{tr("Xóa")}</button>}</span>}
           </div>
         </div>)}

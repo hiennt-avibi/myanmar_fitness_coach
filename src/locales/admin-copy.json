@@ -1242,7 +1242,7 @@
     "en": "The Free package cannot be deleted; it can be edited.",
     "my-MM": "အခမဲ့ပက်ကေ့ချ်ကို မဖျက်နိုင်သော်လည်း ပြင်နိုင်ပါသည်။"
   },
-  "Đang có khách dùng gói này. Hãy bỏ tick “Hiện trên ứng dụng” để ẩn, không xoá.": {
+  "Đang có khách dùng gói này. Hãy bỏ tick “Hiện trong ứng dụng” để ẩn, không xoá.": {
     "en": "Customers use this package. Disable its visibility instead of deleting it.",
     "my-MM": "ဤပက်ကေ့ချ်ကို အသုံးပြုသူရှိသည်။ မဖျက်ဘဲ ပြသမှုကို ပိတ်ပါ။"
   },
@@ -1510,7 +1510,7 @@
     "en": "Recommended package (one only)",
     "my-MM": "အကြံပြုပက်ကေ့ချ် (တစ်ခုသာ)"
   },
-  "Hiện trên ứng dụng": {
+  "Hiện trong ứng dụng": {
     "en": "Show in app",
     "my-MM": "အက်ပ်တွင်ပြရန်"
   },
@@ -1526,7 +1526,7 @@
     "en": "Delete package?",
     "my-MM": "ပက်ကေ့ချ်ဖျက်မလား။"
   },
-  "Gói sẽ biến mất khỏi ứng dụng. Người đang dùng gói này mất quyền lợi của gói. Muốn tạm ẩn thì bỏ tick “Hiện trên ứng dụng”.": {
+  "Gói sẽ biến mất khỏi ứng dụng. Người đang dùng gói này mất quyền lợi của gói. Muốn tạm ẩn thì bỏ tick “Hiện trong ứng dụng”.": {
     "en": "The package will disappear from the app. To hide it temporarily, turn off Show in app. Packages in use cannot be deleted.",
     "my-MM": "ပက်ကေ့ချ်သည် အက်ပ်မှ ပျောက်မည်။ ခဏဖျောက်လိုလျှင် အက်ပ်တွင်ပြရန်ကို ပိတ်ပါ။ အသုံးပြုနေသောပက်ကေ့ချ်ကို မဖျက်နိုင်ပါ။"
   },
@@ -2542,7 +2542,7 @@
   "JPG, PNG hoặc WebP.": { "en": "JPG, PNG or WebP.", "my-MM": "JPG၊ PNG သို့မဟုတ် WebP။" },
   "Điểm lấy nét ngang": { "en": "Horizontal focus", "my-MM": "အလျားလိုက် အာရုံစိုက်ချက်" },
   "Điểm lấy nét dọc": { "en": "Vertical focus", "my-MM": "ဒေါင်လိုက် အာရုံစိုက်ချက်" },
-  "Hiện trên Today": { "en": "Show on Today", "my-MM": "Today တွင် ပြရန်" },
+  "Hiện trong Today": { "en": "Show in Today", "my-MM": "Today ထဲတွင် ပြရန်" },
   "Workouts vẫn hiện thẻ đã xuất bản.": {
     "en": "Workouts still shows a published card.",
     "my-MM": "Workouts တွင် ထုတ်ဝေထားသော ကတ်ကို ဆက်ပြသည်။"
@@ -2614,7 +2614,6 @@
   "Ảnh Today": { "en": "Today image", "my-MM": "Today ပုံ" },
   "Tải ảnh Today": { "en": "Upload Today image", "my-MM": "Today ပုံ တင်ရန်" },
   "Ảnh Today khác ảnh từng bài. JPG, PNG hoặc WebP.": { "en": "The Today image is separate from each workout image. JPG, PNG or WebP.", "my-MM": "Today ပုံသည် ဘေတစ်ခုချင်း၏ ပုံနှင့် မတူပါ။ JPG၊ PNG သို့မဟုတ် WebP။" },
-  "Hiện trên Workouts": { "en": "Show on Workouts", "my-MM": "Workouts တွင် ပြရန်" },
   "Thứ tự Today": { "en": "Today order", "my-MM": "Today အစဉ်" },
   "Nhóm gốc chỉ được ẩn, không xóa.": { "en": "A seeded group can be hidden, not deleted.", "my-MM": "မူလအုပ်စုကို ဖျောက်ရုံသာ လုပ်နိုင်ပြီး မဖျက်နိုင်ပါ။" },
   "Trang Workouts": { "en": "Workouts page", "my-MM": "Workouts စာမျက်နှာ" },

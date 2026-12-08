@@ -16,7 +16,7 @@ export const FEATURE_VI: Record<FeatureKey, string> = {
 };
 const ACTION_VI: Record<CreditAction, string> = { ai_coach: 'Mỗi câu trả lời của AI Coach', ai_plan: 'Mỗi lần AI cập nhật plan tuần', progress_review: 'Mỗi lần AI đánh giá tiến độ tuần', meal_photo: 'Mỗi lần AI đọc ảnh món ăn', food_parse: 'Mỗi lần AI ghi món ăn từ chữ', sets_parse: 'Mỗi lần AI ghi set tập từ chữ', workout_pick: 'Mỗi lần bấm "Đổi bài" (AI coach chọn bộ bài mới)' };
 const KIND_VI: Record<PackageKind, string> = { free: 'Miễn phí', subscription: 'Thuê bao', topup: 'Mua thêm credit' };
-const ERRORS: Record<string, string> = { CODE_TAKEN: 'Mã gói đã tồn tại.', SUBSCRIPTION_NEEDS_PRICE_AND_DAYS: 'Gói thuê bao cần giá và số ngày lớn hơn 0.', TOPUP_NEEDS_PRICE_AND_CREDITS: 'Gói mua thêm cần giá và số credit lớn hơn 0.', FREE_REQUIRED: 'Không xoá được gói Miễn phí (có thể sửa).', PACKAGE_IN_USE: 'Đang có khách dùng gói này. Hãy bỏ tick “Hiện trên ứng dụng” để ẩn, không xoá.', ONE_FREE_PACKAGE: 'Chỉ có một gói Miễn phí đang hiện.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.' };
+const ERRORS: Record<string, string> = { CODE_TAKEN: 'Mã gói đã tồn tại.', SUBSCRIPTION_NEEDS_PRICE_AND_DAYS: 'Gói thuê bao cần giá và số ngày lớn hơn 0.', TOPUP_NEEDS_PRICE_AND_CREDITS: 'Gói mua thêm cần giá và số credit lớn hơn 0.', FREE_REQUIRED: 'Không xoá được gói Miễn phí (có thể sửa).', PACKAGE_IN_USE: 'Đang có khách dùng gói này. Hãy bỏ tick “Hiện trong ứng dụng” để ẩn, không xoá.', ONE_FREE_PACKAGE: 'Chỉ có một gói Miễn phí đang hiện.', ADMIN_LOGIN_REQUIRED: 'Phiên quản trị đã hết. Hãy đăng nhập lại.' };
 async function request<T>(route: string, data?: unknown): Promise<T> {
   const r = await fetch(`/api/admin/${route}`, { method: data === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store' });
   const body = await r.json(); if (!r.ok) throw new Error(ERRORS[body.error] ?? 'Không lưu được. Kiểm tra nội dung và thử lại.'); return body;
@@ -122,12 +122,12 @@ export function BillingView() {
         </fieldset>}
         {edit.kind === 'subscription' && <label className="ds-check"><input type="checkbox" checked={edit.autoRenew} onChange={e => setEdit({ ...edit, autoRenew: e.target.checked })}/>{tr("Tự gia hạn")}</label>}
         {edit.kind === 'subscription' && <label className="ds-check"><input type="checkbox" checked={edit.recommended} onChange={e => setEdit({ ...edit, recommended: e.target.checked })}/>{tr("Gói đề xuất (chỉ một gói)")}</label>}
-        <label className="ds-check"><input type="checkbox" checked={edit.active} onChange={e => setEdit({ ...edit, active: e.target.checked })}/>{tr("Hiện trên ứng dụng")}</label>
+        <label className="ds-check"><input type="checkbox" checked={edit.active} onChange={e => setEdit({ ...edit, active: e.target.checked })}/>{tr("Hiện trong ứng dụng")}</label>
         {error && <p role="alert" className="ds-error">{tr(error)}</p>}
         <div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy}>{tr(busy ? 'Đang lưu…' : 'Lưu gói')}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setEdit(null)}>{tr("Huỷ")}</button></div>
       </form>
     </Modal>}
-    {remove && <Modal title={tr("Xoá gói?")} close={() => { if (!busy) setRemove(null); }}><div className="ds-cms-form"><p><strong>{remove.nameEn} · {remove.nameMy}</strong></p><p>{tr("Gói sẽ biến mất khỏi ứng dụng. Người đang dùng gói này mất quyền lợi của gói. Muốn tạm ẩn thì bỏ tick “Hiện trên ứng dụng”.")}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}
+    {remove && <Modal title={tr("Xoá gói?")} close={() => { if (!busy) setRemove(null); }}><div className="ds-cms-form"><p><strong>{remove.nameEn} · {remove.nameMy}</strong></p><p>{tr("Gói sẽ biến mất khỏi ứng dụng. Người đang dùng gói này mất quyền lợi của gói. Muốn tạm ẩn thì bỏ tick “Hiện trong ứng dụng”.")}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}
       <div className="ds-cms-actions"><button className="ds-btn ds-btn-primary" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { await request('billing/package/delete', { id: remove.id, confirm: true }); setRemove(null); setNotice('Đã xoá gói.'); await load(); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }}>{tr("Xoá gói")}</button><button className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
   </section>;
 }

@@ -133,7 +133,7 @@ export async function listHomeSections(userId: string | null, place: 'home' | 'g
     cards.push({
       id: row.id, slug: row.slug, title, focus, area: areaForFocus(focus),
       todayImg: row.todayImageUrl?.trim() || '', todayPos: row.todayImagePos || '50% 40%', todayMinutes: row.todayMinutes,
-      showOnToday: row.showOnToday, showOnWorkouts: row.showOnWorkouts,
+      showOnToday: row.showOnToday, showOnWorkouts: true,
       workoutsOrder: row.workoutsOrder, todayOrder: row.todayOrder, access,
       locked: collectionLocked(access, focus, groupsOpen),
       todayWorkoutId: pickTodayWorkout(workouts, done),

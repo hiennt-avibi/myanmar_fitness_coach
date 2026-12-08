@@ -139,7 +139,7 @@ export async function saveHomeSection(raw: unknown) {
   const data = {
     title: { en: input.titleEn, my: input.titleMy },
     todayImageUrl: image, todayImagePos: input.todayImagePos ?? existing?.todayImagePos ?? '50% 40%',
-    focus, showOnToday: input.showOnToday, showOnWorkouts: input.showOnWorkouts, status: input.status, place: input.place,
+    focus, showOnToday: input.showOnToday, showOnWorkouts: true, status: input.status, place: input.place,
     todayMinutes: input.todayMinutes === undefined ? existing?.todayMinutes ?? null : input.todayMinutes,
     access: (FREE_FOCUS as readonly string[]).includes(focus) ? 'free' : 'premium',
   };
@@ -260,6 +260,9 @@ export async function reorderHomeWorkouts(raw: unknown) {
   if (!section || (section.place !== 'home' && section.place !== 'gym')) throw new ApiError(404, 'NOT_FOUND');
   const have = new Set(section.workouts.map(workout => workout.id));
   if (input.ids.length !== section.workouts.length || new Set(input.ids).size !== input.ids.length || input.ids.some(id => !have.has(id))) throw new ApiError(400, 'INVALID_INPUT');
-  await prisma.$transaction(input.ids.map((id, position) => prisma.homeWorkout.update({ where: { id }, data: { position } })));
+  await prisma.$transaction([
+    ...input.ids.map((id, index) => prisma.homeWorkout.update({ where: { id }, data: { position: -1 - index } })),
+    ...input.ids.map((id, position) => prisma.homeWorkout.update({ where: { id }, data: { position } })),
+  ]);
   return listAdminSections(section.place);
 }
