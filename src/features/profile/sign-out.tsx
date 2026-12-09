@@ -1,5 +1,5 @@
 'use client';
-// Sign-out row (Settings pill since 2026-12-03 m4; the row style is kept for other callers) (owner request 2026-12-03): a clear full-width action with a confirmation dialog,
+// Sign-out row (Me pill; owner request 2026-12-03): a clear full-width action with a confirmation dialog,
 // so a stray tap on mobile does not end the session. Guest (anonymous) accounts never see it: signing out
 // would orphan their data.
 import { useState } from 'react';

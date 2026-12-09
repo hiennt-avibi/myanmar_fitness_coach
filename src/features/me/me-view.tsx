@@ -12,7 +12,7 @@ import { plansUi } from '@/locales/plans-ui';
 import { openPlanSchedule } from '../plan/plan-screen';
 
 // "Me" (owner design 2026-12-03 m0): centred avatar, name, "member since · workouts", and four destinations.
-// Progress numbers, streak and achievements live on the Progress tab; sign-out moved into Settings.
+// Progress numbers, streak and achievements live on the Progress tab; sign-out stays on Me.
 export function MeView() {
   const { data, go } = useApp(); const { locale } = useLanguage(); const m = meUi[locale === 'my-MM' ? 'my' : 'en'];
   const { name } = splitIdentity(data.user.name, data.user.email);
@@ -69,7 +69,7 @@ export function MeView() {
         <ChevronRight className="mf-lr-go" size={18} aria-hidden="true"/>
       </button>)}
     </div>
-    {/* owner request 2026-12-03: sign-out stays visible on Me (also in Settings) */}
+    {/* owner request: sign-out stays on Me only */}
     <SignOutRow pill/>
   </section>;
 }

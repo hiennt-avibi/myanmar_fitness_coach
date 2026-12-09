@@ -8,14 +8,13 @@ import { setThemeMode, useThemeMode, type ThemeMode } from '@/shared/theme';
 import { track } from '@/shared/analytics';
 import type { Locale } from '@/shared/types';
 import { meUi } from '@/locales/me-ui';
-import { SignOutRow } from '../profile/sign-out';
 import { GoogleLink } from '../profile/google-link';
 import { MeHeader, Segmented, Switch } from './me-screens';
 
 const EQUIPMENT = ['body weight', 'dumbbell', 'barbell', 'bench', 'cable', 'band', 'machine'] as const;
 
-// Settings (design 2026-12-03 m4): language, theme, data & privacy, Google sign-in, credits, sign out.
-// Units and equipment had no place in the design but were editable on the old profile page, so they live here too.
+// Settings (design 2026-12-03 m4): language, theme, data & privacy, Google sign-in, credits.
+// Sign out stays on Me. Units and equipment had no place in the design but were editable on the old profile page, so they live here too.
 export function SettingsScreen() {
   const { data, go } = useApp(); const { locale, setLocale } = useLanguage();
   const m = meUi[locale === 'my-MM' ? 'my' : 'en']; const theme = useThemeMode();
@@ -44,7 +43,6 @@ export function SettingsScreen() {
     <div className="me2-card me2-toggles"><LowDataSwitch label={m.lowData}/><UsageSwitch label={m.usage}/></div>
     <TrainingSetup/>
     <div className="me2-google"><GoogleLink/></div>
-    <SignOutRow pill/>
   </section>;
 }
 
