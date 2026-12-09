@@ -10,7 +10,7 @@ import { errorText, useLanguage } from '@/shared/language';
 import type { PlanInput } from '@/server/validation';
 import { CoachChat } from './coach-chat';
 import { fill, useTrainingLanguage } from '@/shared/training-language';
-import { BeeAvatar } from '../gamification/mascot';
+import { BeeFigure } from '../gamification/mascot';
 import { Modal } from '@/shared/ui';
 
 type CoachExtras = { proposals: { id: string; payload: PlanInput }[]; memories: { id: string; key: string; content: string }[] };
@@ -47,7 +47,7 @@ export function CoachView() {
   }
   const header = <header className="mf-ch-hd">
     <span><button type="button" className="mf-ch-ico" aria-label={t.backToday} onClick={() => go('home')}><ChevronLeft size={22}/></button></span>
-    <span className="mf-ch-bee"><h1 className="sr-only">{t.coach}</h1><BeeAvatar mood="happy" size={40} label=""/></span>
+    <span className="mf-ch-bee"><h1 className="sr-only">{t.coach}</h1><BeeFigure size={40} label=""/></span>
     <span className="mf-ch-ac">
       <button type="button" ref={insightsBtn} className="mf-ch-ico" aria-haspopup="dialog" aria-label={t.coachInsights} onClick={() => setSheet('insights')}><Lightbulb size={22}/></button>
       <button type="button" ref={settingsBtn} className="mf-ch-ico" aria-haspopup="dialog" aria-label={t.coachSettings} onClick={() => setSheet('settings')}><Settings size={22}/></button>
@@ -65,7 +65,7 @@ export function CoachView() {
       <div className="mf-ch-sh">
         <h2>{t.coachTitle}</h2>
         <p className="mf-ch-lead">{t.coachBody}</p>
-        <h3><BeeAvatar mood="happy" size={28} label=""/>{tt.insightsTitle}</h3>
+        <h3><BeeFigure size={28} label=""/>{tt.insightsTitle}</h3>
         {insights.length
           ? <ul className="cue-list">{insights.map(i => <li key={i.code}>{fill(tt.insights[i.code as keyof typeof tt.insights] ?? i.code, i.values ?? {})}</li>)}</ul>
           : <p className="mf-ch-empty">{tt.insightsEmpty}</p>}

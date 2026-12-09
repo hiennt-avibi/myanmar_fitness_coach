@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties, type ComponentType } from 'react';
-import { mascotManifest, beeAvatar, MASCOT_EVENTS, type MascotEvent, type MascotState } from './mascot-manifest';
+import { mascotManifest, beeAvatar, coachBeeFigure, MASCOT_EVENTS, type MascotEvent, type MascotState } from './mascot-manifest';
 import { useGameLanguage } from '@/shared/game-language';
 function useReducedMotion(){const [reduced,setReduced]=useState(false);useEffect(()=>{const query=matchMedia('(prefers-reduced-motion: reduce)');const update=()=>setReduced(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);return reduced;}
 // BeeMascot: full-body Bee for a state. Static image + gentle CSS motion (disabled for reduced motion); no fake frame cycling.
@@ -19,6 +19,10 @@ export const BeeMascot=Mascot;
 export function BeeAvatar({mood='idle',size=40,thinking=false,label}:{mood?:'idle'|'happy';size?:number;thinking?:boolean;label?:string}){
   const src=`${beeAvatar[mood]}-${size>96?192:96}.webp`;
   return <span className={`bee-avatar ${thinking?'thinking':''}`} style={{width:size,height:size}}><img src={src} alt={label??''} width={size} height={size} draggable={false}/></span>;
+}
+// Full-body coach bee (transparent, no crop). Paths stay in the mascot manifest.
+export function BeeFigure({ size = 40, label = '' }: { size?: number; label?: string }) {
+  return <img className="bee-figure" src={coachBeeFigure} alt={label} height={size} draggable={false} style={{ height: size, width: 'auto' }}/>;
 }
 // BeeMessage: small Bee + localized line, used beside contextual actions (never over videos or muscle maps).
 export function BeeMessage({state='pointing',text,size=64}:{state?:MascotState;text:string;size?:number}){

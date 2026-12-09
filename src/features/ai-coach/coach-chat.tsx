@@ -9,7 +9,7 @@ import { coachActions } from '@/locales/coach-actions';
 import type { CoachAction } from '@/server/agent';
 import { errorText, useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
-import { BeeAvatar } from '../gamification/mascot';
+import { BeeAvatar, BeeFigure } from '../gamification/mascot';
 import { loadBilling, openPlans } from '../billing/use-billing';
 import { CreditCost } from '../billing/plans-sheet';
 import { BillingCoachNotice } from '../billing/billing-notice';
@@ -83,7 +83,7 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, layo
       {!screen && item.role === 'assistant' && <BeeAvatar mood="happy" size={32}/>}
       <div className="bubble"><span className={screen ? 'sr-only' : 'message-label'}>{item.role === 'assistant' ? t.coach : t.you}</span>{item.role === 'assistant' ? <Markdown text={item.content}/> : <p>{item.content}</p>}{item.actions?.length ? <span className="coach-acts">{item.actions.map((x, n) => { const key = `${item.id}-${n}`, done = doneActs.includes(key);
         return <button key={key} type="button" className={`coach-act ${done ? 'done' : ''}`} disabled={done || actBusy === key} onClick={() => void runAction(key, x)}>{done ? ca.done : x.kind === 'swap' ? ca.swap.replace('{from}', x.fromName).replace('{to}', x.toName) : x.kind === 'minutes' ? ca.minutes.replace('{n}', String(x.minutes)) : ca.open[x.screen]}</button>; })}</span> : null}{item.role === 'assistant' && <button type="button" className="text-button speak-button" onClick={() => speak(item)} aria-label={speaking === item.id ? tt.stopVoice : tt.listenMessage}>{speaking === item.id ? <Square size={14}/> : <Volume2 size={14}/>}{speaking === item.id ? tt.stopVoice : tt.listenMessage}</button>}{item.failed && <small className="error-text">{tt.sendFailed}</small>}</div>
-    </div>) : <div className="chat-empty"><BeeAvatar mood="idle" size={compact ? 56 : 72}/><p>{exerciseId ? tt.coachExerciseHint : t.noMessages}</p></div>
+    </div>) : <div className="chat-empty">{screen ? <BeeFigure size={120} label=""/> : <BeeAvatar mood="idle" size={compact ? 56 : 72}/>}<p>{exerciseId ? tt.coachExerciseHint : t.noMessages}</p></div>
   );
   const thinking = busy ? <div className="message assistant thinking-row" role="status">{!screen && <BeeAvatar mood="idle" size={32} thinking/>}<span className="typing" aria-hidden="true"><i/><i/><i/></span><span className="sr-only">{t.thinking}</span>{!screen && <small>{t.thinking}</small>}</div> : null;
   const compose = <>
@@ -97,7 +97,7 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, layo
     </form>
   </>;
   return <div className={`coach-chat ${compact ? 'compact' : ''} ${screen ? 'is-screen' : ''}`}>
-    {state && !state.configured && <div className="connection-notice" role="status"><BeeAvatar mood="idle" size={36}/><p>{t.coachUnavailable}</p></div>}
+    {state && !state.configured && <div className="connection-notice" role="status">{screen ? <BeeFigure size={32} label=""/> : <BeeAvatar mood="idle" size={36}/>}<p>{t.coachUnavailable}</p></div>}
     <div className="messages" role={screen ? 'log' : undefined} aria-live="polite" aria-label={screen ? t.coachChatLog : undefined}>
       {rows}
       {children}
