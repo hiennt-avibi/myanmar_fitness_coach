@@ -58,3 +58,12 @@ test('workout intro opens one sheet instead of an inline video', () => {
   expect(source).not.toContain('mf-qw-video');
   expect(source).not.toContain('wi-video');
 });
+
+test('sheet video uses contain, not a 16:9 cover crop', () => {
+  const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
+  const block = css.slice(css.indexOf('.mf-ex-frame'));
+  expect(block).toContain('object-fit:contain');
+  expect(block).toMatch(/\.mf-ex-frame video,\s*\.mf-ex-frame img\{[^}]*max-width:100%/);
+  expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
+  expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:cover/);
+});
