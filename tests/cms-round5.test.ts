@@ -60,7 +60,7 @@ test('seeded sections keep muscles backfilled from focus', async () => {
 test('focus helpers map combos, multi lists, and reject empty', () => {
   expect(musclesFromFocus('chest')).toEqual(['chest']);
   expect(canonicalMuscles(['abs', 'core'])).toEqual(['core']);
-  expect(canonicalMuscles(['legs', 'glutes'])).toEqual(['legs']);
+  expect(canonicalMuscles(['legs', 'glutes'])).toEqual(['legs', 'glutes']);
   expect(musclesFromFocus('upperCore')).toEqual(['chest', 'shoulders', 'core']);
   expect(musclesFromFocus('push')).toEqual(['chest', 'shoulders', 'arms']);
   expect(musclesFromFocus('pull')).toEqual(['back', 'arms']);
@@ -75,11 +75,12 @@ test('focus helpers map combos, multi lists, and reject empty', () => {
 
 test('assertMuscles accepts 1–5 keys and rejects bad mixes', async () => {
   await expect(assertMuscles(['chest'])).resolves.toBeUndefined();
-  await expect(assertMuscles(['glutes'])).rejects.toMatchObject({ code: 'FOCUS_UNKNOWN' });
+  await expect(assertMuscles(['glutes'])).resolves.toBeUndefined();
+  await expect(assertMuscles(['warmup'])).resolves.toBeUndefined();
   await expect(assertMuscles(['abs'])).rejects.toMatchObject({ code: 'FOCUS_UNKNOWN' });
   await expect(assertMuscles(['chest', 'back', 'shoulders', 'arms', 'core'])).resolves.toBeUndefined();
   await expect(assertMuscles([])).rejects.toMatchObject({ code: 'INVALID_INPUT' });
-  await expect(assertMuscles(['chest', 'back', 'shoulders', 'arms', 'legs', 'core'])).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  await expect(assertMuscles(['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core'])).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   await expect(assertMuscles(['chest', 'chest'])).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   await expect(assertMuscles(['nope'])).rejects.toMatchObject({ code: 'FOCUS_UNKNOWN' });
   await expect(assertMuscles(['stretch', 'chest'])).rejects.toMatchObject({ code: 'INVALID_INPUT' });
@@ -119,16 +120,20 @@ test('sections/save derives focus, keeps premium lock, and rejects invalid muscl
   const abs = foldedAbs.sections.find(row => row.titleEn === 'Round5 abs')!;
   sectionIds.push(abs.id);
   expect(abs).toMatchObject({ focus: 'core', muscles: ['core'] });
-  const foldedGlutes = await saveHomeSection({ ...base, titleEn: 'Round5 glutes', muscles: ['glutes'] });
-  const glutes = foldedGlutes.sections.find(row => row.titleEn === 'Round5 glutes')!;
+  const savedGlutes = await saveHomeSection({ ...base, titleEn: 'Round5 glutes', muscles: ['glutes'] });
+  const glutes = savedGlutes.sections.find(row => row.titleEn === 'Round5 glutes')!;
   sectionIds.push(glutes.id);
-  expect(glutes).toMatchObject({ focus: 'legs', muscles: ['legs'] });
-  const foldedBoth = await saveHomeSection({ ...base, titleEn: 'Round5 legs glutes', muscles: ['legs', 'glutes'] });
-  const legs = foldedBoth.sections.find(row => row.titleEn === 'Round5 legs glutes')!;
+  expect(glutes).toMatchObject({ focus: 'glutes', muscles: ['glutes'] });
+  const savedBoth = await saveHomeSection({ ...base, titleEn: 'Round5 legs glutes', muscles: ['legs', 'glutes'] });
+  const legs = savedBoth.sections.find(row => row.titleEn === 'Round5 legs glutes')!;
   sectionIds.push(legs.id);
-  expect(legs).toMatchObject({ focus: 'legs', muscles: ['legs'] });
+  expect(legs).toMatchObject({ focus: 'multi:legs,glutes', muscles: ['legs', 'glutes'] });
+  const warmup = (await saveHomeSection({ ...base, titleEn: 'Round5 warmup', muscles: ['warmup'] })).sections.find(row => row.titleEn === 'Round5 warmup')!;
+  sectionIds.push(warmup.id);
+  expect(warmup).toMatchObject({ focus: 'warmup', muscles: ['warmup'], access: 'premium' });
   await expect(saveHomeSection({ ...base, titleEn: 'Round5 unknown', muscles: ['nope'] })).rejects.toMatchObject({ code: 'FOCUS_UNKNOWN' });
   await expect(saveHomeSection({ ...base, titleEn: 'Round5 special mix', muscles: ['cardio', 'chest'] })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  await expect(saveHomeSection({ ...base, titleEn: 'Round5 warmup mix', muscles: ['warmup', 'chest'] })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   await expect(saveHomeSection({ ...base, titleEn: 'Round5 extra', muscles: ['chest'], focus: 'chest' } as never)).rejects.toThrow();
 
   const hidden = await saveCatalogGroup({

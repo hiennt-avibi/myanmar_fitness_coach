@@ -125,7 +125,7 @@ export async function saveHomeSection(raw: unknown) {
   if (input.id && !existing) throw new ApiError(404, 'NOT_FOUND');
   const rawMuscles = [...new Set(input.muscles.map(key => key.trim()).filter(Boolean))];
   // A single combo key from the current select (upperCore/push/pull) expands to its muscle list.
-  // abs (the old Core chip) folds into core; glutes folds into legs. Stored rows are not rewritten until saved.
+  // abs (the old Core chip) folds into core. Stored rows are not rewritten until saved.
   const muscles = canonicalMuscles(rawMuscles.length === 1 ? musclesFromFocus(rawMuscles[0]) : rawMuscles);
   await assertMuscles(muscles);
   const focus = focusFromMuscles(muscles);

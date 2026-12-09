@@ -11,11 +11,17 @@ import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, 
 
 type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
-const FILTER_MUSCLES = SECTION_MUSCLE_KEYS;
-const FILTER_SPECIAL = ['all', 'stretch', 'cardio'] as const;
+/** Filter chips: legs stands for Chân · mông (legs OR glutes). Ticks keep Chân/Mông separate. */
+const FILTER_MUSCLES = SECTION_MUSCLE_KEYS.filter(key => key !== 'glutes');
+const FILTER_SPECIAL = ['all', 'stretch', 'warmup', 'cardio'] as const;
 const FILTER_LABEL: Record<string, string> = {
-  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
-  all: 'Toàn thân', stretch: 'Giãn cơ', cardio: 'Cardio',
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông', core: 'Bụng',
+  all: 'Toàn thân', stretch: 'Giãn cơ', warmup: 'Khởi động', cardio: 'Cardio',
+};
+const matchesFilter = (muscles: string[] | undefined, key: string) => {
+  const list = muscles ?? [];
+  if (key === 'legs') return list.includes('legs') || list.includes('glutes');
+  return list.includes(key);
 };
 
 function byWorkouts(rows: AdminSection[]) {
@@ -54,9 +60,9 @@ export function ComponentsView() {
   useEffect(() => { void load(place); }, [place]);
   const ordered = byWorkouts(sections ?? []);
   const needle = query.trim().toLocaleLowerCase();
-  const filtered = muscleFilter ? ordered.filter(section => (section.muscles ?? []).includes(muscleFilter)) : ordered;
+  const filtered = muscleFilter ? ordered.filter(section => matchesFilter(section.muscles, muscleFilter)) : ordered;
   const shown = filtered.filter(section => !needle || `${section.titleEn} ${section.titleMy} ${section.workouts.map(workout => `${workout.titleEn} ${workout.titleMy}`).join(' ')}`.toLocaleLowerCase().includes(needle));
-  const muscleCount = (key: string) => ordered.filter(section => (section.muscles ?? []).includes(key)).length;
+  const muscleCount = (key: string) => ordered.filter(section => matchesFilter(section.muscles, key)).length;
   const customRank = (slug: string) => (slug === 'yoga' ? 0 : slug === 'pilates' ? 1 : 10);
   const customFilters = groups
     .filter(group => group.status === 'published' || ordered.some(section => (section.muscles ?? []).includes(`group:${group.slug}`)))
@@ -173,7 +179,8 @@ export function ComponentsView() {
       <button type="button" aria-pressed={!muscleFilter} className={!muscleFilter ? 'on' : ''} onClick={() => setMuscleFilter('')} >{tr("Tất cả")}<span>{ordered.length}</span></button>
       {[...FILTER_MUSCLES, ...FILTER_SPECIAL].map(key => {
         const n = muscleCount(key);
-        return <button key={key} type="button" aria-pressed={muscleFilter === key} className={`${muscleFilter === key ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setMuscleFilter(key)}>{tr(FILTER_LABEL[key])}<span>{n}</span></button>;
+        const label = key === 'legs' ? 'Chân · mông' : FILTER_LABEL[key];
+        return <button key={key} type="button" aria-pressed={muscleFilter === key} className={`${muscleFilter === key ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setMuscleFilter(key)}>{tr(label)}<span>{n}</span></button>;
       })}
       {customFilters.map(group => {
         const key = `group:${group.slug}`;

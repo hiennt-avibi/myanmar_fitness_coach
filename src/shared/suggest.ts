@@ -6,7 +6,7 @@ import type { Exercise } from './types';
 // "Other choices" outside the personal plan: a few video moves for a focus (banner / quick / exercise detail),
 // with the standard starting dose for the user's level. The plan itself keeps its stricter rules; these
 // suggestions only exist so a user is never left with an empty screen and no way to start.
-export const FOCUS_GROUPS: Record<string, string[] | null> = { all: null, upper: ['chest', 'back', 'arms', 'shoulders'], legs: ['legs'], core: ['core'], abs: ['core'], glutes: ['legs'], cardio: null,
+export const FOCUS_GROUPS: Record<string, string[] | null> = { all: null, upper: ['chest', 'back', 'arms', 'shoulders'], legs: ['legs'], core: ['core'], abs: ['core'], glutes: ['legs'], cardio: null, warmup: null,
   push: ['chest', 'shoulders', 'arms'], pull: ['back', 'arms'], chest: ['chest'], back: ['back'], arms: ['arms'], shoulders: ['shoulders'], upperCore: ['chest', 'shoulders', 'core'] };
 const RANK = ['beginner', 'intermediate', 'advanced'];
 const isPrep = (e: Exercise) => (e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown');
@@ -17,10 +17,11 @@ export function focusParts(focus: string): { groups: string[] | null; tags: stri
   if (focus.startsWith('multi:')) {
     const keys = focus.slice('multi:'.length).split(',').map(part => part.trim()).filter(Boolean);
     const tags = keys.filter(key => key.startsWith('group:'));
-    const groups = keys.filter(key => !key.startsWith('group:') && key !== 'all' && key !== 'cardio' && key !== 'stretch');
+    const groups = keys.filter(key => !key.startsWith('group:') && key !== 'all' && key !== 'cardio' && key !== 'stretch' && key !== 'warmup');
     return { groups: groups.length ? groups : null, tags };
   }
   if (focus.startsWith('group:')) return { groups: null, tags: [focus] };
+  if (focus === 'warmup') return { groups: null, tags: ['warmup'] };
   return { groups: FOCUS_GROUPS[focus] === undefined ? null : FOCUS_GROUPS[focus], tags: [] };
 }
 
@@ -36,7 +37,9 @@ export function suggestWorkout(library: Exercise[], o: { focus: string; minutes:
   const parts = focusParts(o.focus);
   const groupOnly = o.focus.startsWith('group:') ? o.focus : '';
   const usable = library.filter(e => {
-    if (!(o.anyPlace || (availableAt(e, o.location) && hasCollectionVideo(e))) || isPrep(e) || e.id === o.anchor?.id) return false;
+    if (!(o.anyPlace || (availableAt(e, o.location) && hasCollectionVideo(e))) || e.id === o.anchor?.id) return false;
+    if (o.focus === 'warmup') return (e.tags ?? []).includes('warmup');
+    if (isPrep(e)) return false;
     if (groupOnly) return (e.tags ?? []).includes(groupOnly);
     if (parts.tags.length && parts.groups) {
       const tagged = parts.tags.some(tag => (e.tags ?? []).includes(tag));

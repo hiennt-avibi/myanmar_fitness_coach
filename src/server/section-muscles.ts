@@ -6,7 +6,7 @@ import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 export const MUSCLE_KEYS = SECTION_MUSCLE_KEYS;
 export { canonicalMuscles };
 /** Special focuses that stand alone (not mixed with muscle ticks). */
-export const SPECIAL_KEYS = ['all', 'stretch', 'cardio'] as const;
+export const SPECIAL_KEYS = ['all', 'stretch', 'warmup', 'cardio'] as const;
 const COMBO: Record<string, readonly string[]> = {
   upperCore: ['chest', 'shoulders', 'core'],
   push: ['chest', 'shoulders', 'arms'],

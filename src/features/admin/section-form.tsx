@@ -8,12 +8,12 @@ import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
 const MUSCLE_KEYS = SECTION_MUSCLE_KEYS;
-const SPECIAL_KEYS = ['all', 'stretch', 'cardio'] as const;
+const SPECIAL_KEYS = ['all', 'stretch', 'warmup', 'cardio'] as const;
 const MUSCLE_LABEL: Record<(typeof MUSCLE_KEYS)[number], string> = {
-  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông', core: 'Bụng',
 };
 const SPECIAL_LABEL: Record<(typeof SPECIAL_KEYS)[number], string> = {
-  all: 'Toàn thân', stretch: 'Giãn cơ', cardio: 'Cardio',
+  all: 'Toàn thân', stretch: 'Giãn cơ', warmup: 'Khởi động', cardio: 'Cardio',
 };
 const MAX_MUSCLES = 5;
 const isBuiltinSpecial = (key: string) => (SPECIAL_KEYS as readonly string[]).includes(key);

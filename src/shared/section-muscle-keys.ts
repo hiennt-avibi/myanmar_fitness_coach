@@ -1,9 +1,9 @@
-/** Muscle groups the video library uses. `abs` was the old Core chip for Bụng; glutes belong with legs (Chân · mông). */
-export const SECTION_MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+/** Muscle ticks for CMS sections. Filter row may combine legs+glutes as “Chân · mông”. */
+export const SECTION_MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core'] as const;
 
-const ALIAS: Record<string, string> = { abs: 'core', glutes: 'legs' };
+const ALIAS: Record<string, string> = { abs: 'core' };
 
-/** Map retired chips onto the video-library group. Does not write stored rows by itself. */
+/** Map retired chips onto current keys. Does not write stored rows by itself. */
 export function canonicalMuscles(muscles: string[]): string[] {
   const out: string[] = [];
   for (const raw of muscles) {

@@ -25,7 +25,7 @@ import { assertFocus } from './section-muscles';
 
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
 const MULTI_FOCUS = /^multi:(?:[a-z]+|group:[a-z0-9-]{1,30})(?:,(?:[a-z]+|group:[a-z0-9-]{1,30})){0,4}$/;
-const FOCUS = z.union([z.enum(['stretch','all','upper','legs','core','abs','glutes','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS), z.string().regex(MULTI_FOCUS)]);
+const FOCUS = z.union([z.enum(['stretch','warmup','all','upper','legs','core','abs','glutes','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS), z.string().regex(MULTI_FOCUS)]);
 const MINUTES = z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]);
 function asMove(row: { id: string; name: string; difficulty: string; tracking: string; equipment: unknown; primaryMuscles: unknown; secondaryMuscles: unknown; tags: unknown; guidance: unknown; cmsManaged: boolean; videoUrl: string | null }): Exercise {
   const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
