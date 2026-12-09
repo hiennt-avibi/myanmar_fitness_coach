@@ -80,7 +80,7 @@ test('sheet video keeps a custom overlay and native-aspect contain, including fu
   expect(block).toContain('max-height:100dvh!important');
   expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
   expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:cover/);
-  expect(block).not.toContain('56dvh');
+  expect(block).toMatch(/\.mf-ex-frame video,\s*\.mf-ex-frame img\{[^}]*max-height:50dvh/);
   expect(block).not.toContain('520px');
   expect(sheet).toContain('playbackSource(exercise.videoUrl, false)');
   expect(sheet).toContain(', 2000)');
