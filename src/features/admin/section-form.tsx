@@ -8,7 +8,7 @@ import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
 const MUSCLE_KEYS = SECTION_MUSCLE_KEYS;
-const SPECIAL_KEYS = ['all', 'stretch', 'warmup', 'cardio'] as const;
+const SPECIAL_KEYS = ['all', 'warmup', 'stretch', 'cardio'] as const;
 const MUSCLE_LABEL: Record<(typeof MUSCLE_KEYS)[number], string> = {
   chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông', core: 'Bụng',
 };

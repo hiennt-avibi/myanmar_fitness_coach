@@ -13,7 +13,7 @@ type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
 /** Filter chips: legs stands for Chân · mông (legs OR glutes). Ticks keep Chân/Mông separate. */
 const FILTER_MUSCLES = SECTION_MUSCLE_KEYS.filter(key => key !== 'glutes');
-const FILTER_SPECIAL = ['all', 'stretch', 'warmup', 'cardio'] as const;
+const FILTER_SPECIAL = ['all', 'warmup', 'stretch', 'cardio'] as const;
 const FILTER_LABEL: Record<string, string> = {
   chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông', core: 'Bụng',
   all: 'Toàn thân', stretch: 'Giãn cơ', warmup: 'Khởi động', cardio: 'Cardio',
