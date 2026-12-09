@@ -3,24 +3,32 @@ import { useCmsLanguage } from '@/shared/cms-language';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Check, ChevronDown, ChevronUp, Clock, Dumbbell, Home, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { Modal } from '@/shared/ui';
-import { loadGroups, type CatalogGroup } from './catalog-group-ui';
+import { groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 import { SectionForm, sectionDraft, type SectionDraft } from './section-form';
 import { WorkoutForm, workoutDraft, type WorkoutDraft } from './workout-form';
 import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, type Place } from './section-types';
 
 type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
+const FILTER_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+const FILTER_SPECIAL = ['stretch', 'cardio', 'all'] as const;
+const FILTER_LABEL: Record<string, string> = {
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
+  stretch: 'Giãn cơ', cardio: 'Cardio', all: 'Toàn thân',
+};
+
 function byWorkouts(rows: AdminSection[]) {
   return [...rows].sort((a, b) => a.workoutsOrder - b.workoutsOrder || a.slug.localeCompare(b.slug));
 }
 
 export function ComponentsView() {
-  const { tr } = useCmsLanguage();
+  const { tr, locale } = useCmsLanguage();
   const [place, setPlace] = useState<Place>('home');
   const [sections, setSections] = useState<AdminSection[] | null>(null);
   const [groups, setGroups] = useState<CatalogGroup[]>([]);
   const [videos, setVideos] = useState<LibraryVideo[]>([]);
   const [query, setQuery] = useState('');
+  const [muscleFilter, setMuscleFilter] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,7 +54,19 @@ export function ComponentsView() {
   useEffect(() => { void load(place); }, [place]);
   const ordered = byWorkouts(sections ?? []);
   const needle = query.trim().toLocaleLowerCase();
-  const shown = ordered.filter(section => !needle || `${section.titleEn} ${section.titleMy} ${section.workouts.map(workout => `${workout.titleEn} ${workout.titleMy}`).join(' ')}`.toLocaleLowerCase().includes(needle));
+  const filtered = muscleFilter ? ordered.filter(section => (section.muscles ?? []).includes(muscleFilter)) : ordered;
+  const shown = filtered.filter(section => !needle || `${section.titleEn} ${section.titleMy} ${section.workouts.map(workout => `${workout.titleEn} ${workout.titleMy}`).join(' ')}`.toLocaleLowerCase().includes(needle));
+  const muscleCount = (key: string) => ordered.filter(section => (section.muscles ?? []).includes(key)).length;
+  const customFilters = groups.filter(group => group.status === 'published' || ordered.some(section => (section.muscles ?? []).includes(`group:${group.slug}`)));
+  const muscleLabel = (key: string) => {
+    if (FILTER_LABEL[key]) return tr(FILTER_LABEL[key]);
+    if (key.startsWith('group:')) {
+      const row = groups.find(group => `group:${group.slug}` === key);
+      return row ? groupTitle(row, locale) : key.slice('group:'.length);
+    }
+    return key;
+  };
+  const filterLocked = !!needle || !!muscleFilter;
   async function reorder(workoutsOrder: string[], todayOrder: string[]) {
     setBusy(true); setError('');
     try { setSections((await adminRequest<{ sections: AdminSection[] }>('sections/reorder', { place, workoutsOrder, todayOrder })).sections); }
@@ -55,7 +75,7 @@ export function ComponentsView() {
   }
   async function moveSection(id: string, dir: -1 | 1) {
     const index = ordered.findIndex(section => section.id === id), next = index + dir;
-    if (index < 0 || next < 0 || next >= ordered.length || busy || needle) return;
+    if (index < 0 || next < 0 || next >= ordered.length || busy || filterLocked) return;
     const ids = ordered.map(section => section.id);
     const [item] = ids.splice(index, 1);
     ids.splice(next, 0, item);
@@ -145,7 +165,19 @@ export function ComponentsView() {
   }
   return <section className="ds-cms hc-board">
     <div className="ds-section-head"><div><span className="ds-eyebrow">{tr("Trang Workouts")}</span><h1>{tr("Thêm Component")}</h1><p className="ds-support">{tr("Sửa nhóm và bài đúng như trang Workouts. Today dùng ảnh riêng của nhóm.")}</p></div></div>
-    <div className="ds-segmented" role="radiogroup" aria-label={tr("Nơi tập")}>{(['home', 'gym'] as const).map(item => <button key={item} type="button" role="radio" aria-checked={place === item} className={place === item ? 'on' : ''} onClick={() => setPlace(item)}>{item === 'home' ? <Home size={16} aria-hidden="true"/> : <Dumbbell size={16} aria-hidden="true"/>}{tr(item === 'home' ? 'Nhà' : 'Phòng tập')}</button>)}</div>
+    <div className="ds-segmented" role="radiogroup" aria-label={tr("Nơi tập")}>{(['home', 'gym'] as const).map(item => <button key={item} type="button" role="radio" aria-checked={place === item} className={place === item ? 'on' : ''} onClick={() => { setPlace(item); setMuscleFilter(''); }}>{item === 'home' ? <Home size={16} aria-hidden="true"/> : <Dumbbell size={16} aria-hidden="true"/>}{tr(item === 'home' ? 'Nhà' : 'Phòng tập')}</button>)}</div>
+    <div className="ds-cms-groups" role="group" aria-label={tr("Nhóm cơ")}>
+      <button type="button" aria-pressed={!muscleFilter} className={!muscleFilter ? 'on' : ''} onClick={() => setMuscleFilter('')} >{tr("Tất cả")}<span>{ordered.length}</span></button>
+      {[...FILTER_MUSCLES, ...FILTER_SPECIAL].map(key => {
+        const n = muscleCount(key);
+        return <button key={key} type="button" aria-pressed={muscleFilter === key} className={`${muscleFilter === key ? 'on' : ''} ${n === 0 ? 'empty' : ''}`} onClick={() => setMuscleFilter(key)}>{tr(FILTER_LABEL[key])}<span>{n}</span></button>;
+      })}
+      {customFilters.map(group => {
+        const key = `group:${group.slug}`;
+        const n = muscleCount(key);
+        return <button key={group.id} type="button" aria-pressed={muscleFilter === key} className={`${muscleFilter === key ? 'on' : ''} ${n === 0 ? 'empty' : ''} ${group.status === 'hidden' ? 'is-hidden' : ''}`} onClick={() => setMuscleFilter(key)}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}<span>{n}</span></button>;
+      })}
+    </div>
     <div className="hc-toolbar">
       <label className="ds-search"><Search size={18}/><input type="search" aria-label={tr("Tìm nhóm hoặc bài")} placeholder={tr("Tìm nhóm hoặc bài")} value={query} onChange={e => setQuery(e.target.value)}/></label>
       <button type="button" className="ds-btn ds-btn-primary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setSectionForm(sectionDraft()); }}><Plus size={18}/>{tr("Thêm nhóm")}</button>
@@ -159,10 +191,14 @@ export function ComponentsView() {
       return <section key={section.id} className={`hc-sec ${hidden ? 'is-hidden' : ''}`}>
         <header className="hc-sec-hd">
           <div><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
-          <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trong Today")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
+          <span className="ds-cms-place-tags">
+            {(section.muscles ?? []).map(key => <em key={key} className="grp">{muscleLabel(key)}</em>)}
+            {section.showOnToday && <em>{tr("Hiện trong Today")}</em>}
+            {hidden && <em>{tr("Đã ẩn")}</em>}
+          </span>
           <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section)); }}>{tr("Sửa")}</button>
-          <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
-          <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
+          <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || filterLocked || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
+          <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || filterLocked || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
         </header>
         <div className="hc-wk-row">{workouts.map(workout => <div key={workout.id} className={`hc-wk ${drag?.sectionId === section.id && drag.id === workout.id ? 'is-dragging' : ''}`} data-workout={workout.id}>
           <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onPointerDown={event => grip(event, section, workout.id)} onClick={() => { if (dragged.current) { dragged.current = false; return; } setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
@@ -181,7 +217,7 @@ export function ComponentsView() {
         </div>
       </section>;
     })}
-    {sections && !shown.length && <div className="ds-empty"><h2>{tr(needle ? 'Không có nhóm phù hợp' : 'Chưa có nhóm')}</h2></div>}
+    {sections && !shown.length && <div className="ds-empty"><h2>{tr(needle ? 'Không có nhóm phù hợp' : muscleFilter ? 'Chưa có nhóm bài với nhóm cơ này' : 'Chưa có nhóm')}</h2>{muscleFilter && !needle && <button type="button" className="ds-link" onClick={() => setMuscleFilter('')}>{tr("Bỏ bộ lọc")}</button>}</div>}
     {sectionForm && <SectionForm key={sectionForm.id ?? 'new-section'} draft={sectionForm} groups={groups} busy={busy} error={error} onError={setError} onGroups={setGroups} onClose={() => { if (!busy) { setSectionForm(null); setError(''); } }} onSave={(draft, status) => void saveSection(draft, status)} onDelete={() => sectionForm.id && setRemove({ kind: 'section', id: sectionForm.id, title: sectionForm.titleEn })}/>}
     {workoutForm && <WorkoutForm key={`${workoutForm.id ?? 'new-workout'}-${workoutForm.showPicker}`} draft={workoutForm} videos={videos} groups={groups} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setWorkoutForm(null); setError(''); } }} onSave={(draft, status) => void saveWorkout(draft, status)} onDelete={() => workoutForm.id && setRemove({ kind: 'workout', id: workoutForm.id, title: workoutForm.titleEn })}/>}
     {remove && <Modal title={tr(remove.kind === 'section' ? 'Xóa nhóm này?' : 'Xóa bài này?')} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr(remove.kind === 'section' ? 'Nhóm và các bài của nó sẽ bị xóa khỏi CMS, không khôi phục được.' : 'Bài này sẽ bị xóa khỏi CMS, không khôi phục được.')}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button type="button" className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void destroy()}>{tr("Xoá")}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}

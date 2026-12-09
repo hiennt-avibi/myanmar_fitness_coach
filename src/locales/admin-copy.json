@@ -2643,6 +2643,7 @@
   "Tối đa 5 nhóm": { "en": "Up to 5 groups", "my-MM": "အများဆုံး အုပ်စု ၅ ခု" },
   "Loại đặc biệt": { "en": "Special type", "my-MM": "အထူးအမျိုးအစား" },
   "Bỏ chọn": { "en": "Clear", "my-MM": "ရွေးထားသည်ကို ဖျက်ရန်" },
+  "Chưa có nhóm bài với nhóm cơ này": { "en": "No workout groups use this muscle group yet.", "my-MM": "ဤကြွက်သားအုပ်စုဖြင့် ဘေအုပ်စု မရှိသေးပါ။" },
   "Bài chọn video cần ít nhất một video trước khi xuất bản.": { "en": "A picked-video workout needs at least one video before it is published.", "my-MM": "ဗီဒီယိုရွေးသော ဘေကို မထုတ်ဝေမီ ဗီဒီယို အနည်းဆုံး တစ်ခု လိုသည်။" },
   "Video chưa xuất bản hoặc chưa xác nhận quyền.": { "en": "The video is not published or the rights are not confirmed.", "my-MM": "ဗီဒီယိုကို မထုတ်ဝေရသေးပါ သို့မဟုတ် အသုံးပြုခွင့် မအတည်ပြုရသေးပါ။" },
   "Sửa bài": { "en": "Edit workout", "my-MM": "ဘေပြင်ရန်" },
