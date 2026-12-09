@@ -76,6 +76,9 @@ test('sheet video keeps a custom overlay and native-aspect contain, including fu
   expect(block).toContain('.mf-ex-bar');
   expect(block).toContain('.mf-ex-frame.is-idle');
   expect(block).toContain('.mf-ex-frame.is-wide');
+  expect(css).toContain('dialog[open]:has(.mf-ex-body)');
+  expect(css).not.toMatch(/\.mf-qw:has\(dialog\[open\]\) \.start-bar/);
+  expect(css).toContain('.dialog:has(.music-sheet){pointer-events:auto');
   expect(block).toMatch(/video:fullscreen[^}]*object-fit:contain\s*!important/);
   expect(block).toContain('max-height:100dvh!important');
   expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);

@@ -74,7 +74,8 @@
 @media(prefers-reduced-motion:reduce){.mf-qw-go{transition:none}}
 
 /* exercise preview sheet (reuses Coach Modal: grip, centred title, X, dim overlay) */
-.mf-qw:has(dialog[open]) .start-bar{visibility:hidden;pointer-events:none}
+.mf-qw:has(dialog[open]:has(.mf-ex-body)) .start-bar{visibility:hidden;pointer-events:none}
+.dialog:has(.music-sheet){pointer-events:auto;visibility:visible}
 .dialog:has(.mf-ex-body){width:min(420px,calc(100vw - 32px));max-height:90dvh;padding:8px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:20px;background:var(--ds-surface);color:var(--ds-ink);font-family:var(--ds-font)}
 .dialog:has(.mf-ex-body)::before{content:'';display:block;width:40px;height:4px;margin:0 auto 8px;border-radius:999px;background:var(--mf-track,rgb(255 255 255/.35))}
 .dialog:has(.mf-ex-body)::backdrop{background:rgb(0 0 0/.55)}
