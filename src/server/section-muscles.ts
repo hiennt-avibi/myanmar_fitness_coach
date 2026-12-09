@@ -2,9 +2,9 @@ import { ApiError } from './validation';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 
 /** Built-in muscle keys a section can tick. */
-export const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'glutes', 'abs'] as const;
+export const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
 /** Special focuses that stand alone (not mixed with muscle ticks). */
-export const SPECIAL_KEYS = ['stretch', 'cardio', 'all'] as const;
+export const SPECIAL_KEYS = ['all', 'stretch', 'cardio'] as const;
 const COMBO: Record<string, readonly string[]> = {
   upperCore: ['chest', 'shoulders', 'core'],
   push: ['chest', 'shoulders', 'arms'],

@@ -6,14 +6,14 @@ import { Modal } from '@/shared/ui';
 import { GroupFields, groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
-const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'glutes', 'abs'] as const;
-const SPECIAL_KEYS = ['stretch', 'cardio', 'all'] as const;
+const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
+const SPECIAL_KEYS = ['all', 'stretch', 'cardio'] as const;
 const MUSCLE_LABEL: Record<(typeof MUSCLE_KEYS)[number], string> = {
-  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
-  glutes: 'Mông', abs: 'Core',
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông',
+  core: 'Bụng', abs: 'Core',
 };
 const SPECIAL_LABEL: Record<(typeof SPECIAL_KEYS)[number], string> = {
-  stretch: 'Giãn cơ', cardio: 'Cardio', all: 'Toàn thân',
+  all: 'Toàn thân', stretch: 'Giãn cơ', cardio: 'Cardio',
 };
 const MAX_MUSCLES = 5;
 const isBuiltinSpecial = (key: string) => (SPECIAL_KEYS as readonly string[]).includes(key);
@@ -76,7 +76,10 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
     if (!form.muscles.length) { onError('Hãy chọn nhóm cơ.'); return; }
     onSave(form, status);
   }
-  const custom = groups.filter(group => group.status === 'published' || form.muscles.includes(`group:${group.slug}`));
+  const customRank = (slug: string) => (slug === 'yoga' ? 0 : slug === 'pilates' ? 1 : 10);
+  const custom = groups
+    .filter(group => group.status === 'published' || form.muscles.includes(`group:${group.slug}`))
+    .sort((a, b) => customRank(a.slug) - customRank(b.slug) || a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
   return <Modal title={tr(form.id ? 'Sửa nhóm' : 'Thêm nhóm')} close={() => { if (!busy && !uploading) onClose(); }}>
     <form className="ds-cms-form hc-card-form" onSubmit={submit}>
       <button type="button" className="hc-focal" onClick={point} aria-label={tr("Bấm lên ảnh để chọn điểm lấy nét")}>
@@ -86,8 +89,8 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
       <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
       <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
       <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("Ảnh Today khác ảnh từng bài. JPG, PNG hoặc WebP.")}</small></div>
-      <label>{tr("Điểm lấy nét ngang")}<input type="range" min={0} max={100} value={form.x} onChange={e => setForm({ ...form, x: Number(e.target.value) })}/></label>
-      <label>{tr("Điểm lấy nét dọc")}<input type="range" min={0} max={100} value={form.y} onChange={e => setForm({ ...form, y: Number(e.target.value) })}/></label>
+      <label className="hc-range"><span>{tr("Điểm lấy nét ngang")}</span><input type="range" min={0} max={100} value={form.x} onChange={e => setForm({ ...form, x: Number(e.target.value) })}/></label>
+      <label className="hc-range"><span>{tr("Điểm lấy nét dọc")}</span><input type="range" min={0} max={100} value={form.y} onChange={e => setForm({ ...form, y: Number(e.target.value) })}/></label>
       <label className="ds-check hc-today-toggle"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>
       <fieldset className="ds-metadata-tags"><legend>{tr("Nhóm cơ")}</legend>
         {MUSCLE_KEYS.map(key => {

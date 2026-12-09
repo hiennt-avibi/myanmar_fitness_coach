@@ -10,12 +10,12 @@ import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, 
 
 type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
-const FILTER_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'glutes', 'abs'] as const;
-const FILTER_SPECIAL = ['stretch', 'cardio', 'all'] as const;
+const FILTER_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
+const FILTER_SPECIAL = ['all', 'stretch', 'cardio'] as const;
 const FILTER_LABEL: Record<string, string> = {
-  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
-  glutes: 'Mông', abs: 'Core',
-  stretch: 'Giãn cơ', cardio: 'Cardio', all: 'Toàn thân',
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông',
+  core: 'Bụng', abs: 'Core',
+  all: 'Toàn thân', stretch: 'Giãn cơ', cardio: 'Cardio',
 };
 
 function byWorkouts(rows: AdminSection[]) {
@@ -58,7 +58,10 @@ export function ComponentsView() {
   const filtered = muscleFilter ? ordered.filter(section => (section.muscles ?? []).includes(muscleFilter)) : ordered;
   const shown = filtered.filter(section => !needle || `${section.titleEn} ${section.titleMy} ${section.workouts.map(workout => `${workout.titleEn} ${workout.titleMy}`).join(' ')}`.toLocaleLowerCase().includes(needle));
   const muscleCount = (key: string) => ordered.filter(section => (section.muscles ?? []).includes(key)).length;
-  const customFilters = groups.filter(group => group.status === 'published' || ordered.some(section => (section.muscles ?? []).includes(`group:${group.slug}`)));
+  const customRank = (slug: string) => (slug === 'yoga' ? 0 : slug === 'pilates' ? 1 : 10);
+  const customFilters = groups
+    .filter(group => group.status === 'published' || ordered.some(section => (section.muscles ?? []).includes(`group:${group.slug}`)))
+    .sort((a, b) => customRank(a.slug) - customRank(b.slug) || a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
   const muscleLabel = (key: string) => {
     if (FILTER_LABEL[key]) return tr(FILTER_LABEL[key]);
     if (key.startsWith('group:')) {

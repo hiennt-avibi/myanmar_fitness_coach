@@ -596,6 +596,8 @@ div.ds-stat{cursor:default}
 .dialog:has(.hc-card-form) .dialog-heading{flex:none;margin-bottom:8px}
 .hc-card-form{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;gap:10px;min-width:0}
 .hc-card-form label{min-width:0}
+.hc-card-form .hc-range{display:grid;gap:8px;min-width:0}
+.hc-card-form .hc-range>span{display:block;font:600 14px/1.6 var(--ds-font);color:var(--ds-ink)}
 .hc-card-form input[type=range]{display:block;width:100%;min-width:0;max-width:100%;margin:0}
 .hc-card-form select{appearance:none;-webkit-appearance:none;border-radius:10px;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--ds-muted) 50%),linear-gradient(135deg,var(--ds-muted) 50%,transparent 50%);background-position:calc(100% - 18px) calc(50% - 2px),calc(100% - 13px) calc(50% - 2px);background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .hc-card-form .ds-check{align-items:center;min-height:0;gap:8px;margin-top:8px}
