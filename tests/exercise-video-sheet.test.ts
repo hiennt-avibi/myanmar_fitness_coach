@@ -66,12 +66,13 @@ test('workout intro opens one sheet instead of an inline video', () => {
   expect(source).not.toContain('wi-video');
 });
 
-test('sheet video fills a 16:9 cover player with a custom overlay, not native chrome', () => {
+test('sheet video keeps a custom overlay and native-aspect contain, including fullscreen', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
   const block = css.slice(css.indexOf('.mf-ex-frame'));
-  expect(block).toMatch(/\.mf-ex-frame\{[^}]*aspect-ratio:16\/9/);
-  expect(block).toMatch(/\.mf-ex-frame video,\s*\.mf-ex-frame img\{[^}]*object-fit:cover/);
+  expect(block).toContain('object-fit:contain');
   expect(block).toContain('.mf-ex-hud');
   expect(block).toContain('.mf-ex-bar');
-  expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:contain/);
+  expect(block).toMatch(/:fullscreen video[^}]*object-fit:contain/);
+  expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
+  expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:cover/);
 });
