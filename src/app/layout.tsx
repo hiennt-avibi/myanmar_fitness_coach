@@ -35,6 +35,7 @@ import './mf-v3.css';
 import './mf-progress.css';
 import './mf-workouts.css';
 import './mf-personal.css';
+import './mf-coach-screen.css';
 import './mf-me2.css';
 export const metadata = { title: 'Mingalar Fit · Myanmar Fitness Coach', description: 'Your workouts, plans and progress in one place.', manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: 'Mingalar Fit' } };
 export const viewport = { themeColor: '#0d0d0e', viewportFit: 'cover', width: 'device-width', initialScale: 1 };

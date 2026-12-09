@@ -1,6 +1,6 @@
 'use client';
 import { useEnglishServerVoice } from '@/shared/voice';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUp, Square, Volume2 } from 'lucide-react';
 import { useRef as useAudioRef } from 'react';
 import { api, trainingApi } from '@/shared/client';
@@ -20,7 +20,7 @@ export type CoachState = { configured: boolean; messages: Message[] };
 
 // Optimistic chat: the user's message appears immediately, then the Bee "thinking" row,
 // then the answer. Enter sends, Shift+Enter adds a line, IME composition never sends.
-export function CoachChat({ exerciseId, quickActions = [], compact = false, onAnswered, initialMessage = '' }: { exerciseId?: string; quickActions?: string[]; compact?: boolean; onAnswered?: () => void; initialMessage?: string }) {
+export function CoachChat({ exerciseId, quickActions = [], compact = false, layout = 'default', onAnswered, initialMessage = '', children }: { exerciseId?: string; quickActions?: string[]; compact?: boolean; layout?: 'default' | 'screen'; onAnswered?: () => void; initialMessage?: string; children?: ReactNode }) {
   const { t, locale } = useLanguage(); const tt = useTrainingLanguage();
   const [noCredits, setNoCredits] = useState(false);
   const [state, setState] = useState<CoachState | null>(null); const [message, setMessage] = useState(initialMessage); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
@@ -53,7 +53,10 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
   const path = exerciseId ? `coach?exerciseId=${encodeURIComponent(exerciseId)}` : 'coach';
   const load = async () => { try { const value = await api<CoachState>(path); setState(value); } catch (e) { setError(errorText(e, t)); } };
   useEffect(() => { void load(); }, [exerciseId]);
-  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [state?.messages.length, busy]);
+  useEffect(() => {
+    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    end.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [state?.messages.length, busy]);
   async function send(text: string) {
     const content = text.trim(); if (busy || !state?.configured || !content) return;
     setBusy(true); setError(''); setNoCredits(false); setMessage('');
@@ -73,26 +76,36 @@ export function CoachChat({ exerciseId, quickActions = [], compact = false, onAn
     } finally { setBusy(false); }
   }
   const submit = (event: FormEvent) => { event.preventDefault(); void send(message); };
-  return <div className={`coach-chat ${compact ? 'compact' : ''}`}>
-    {state && !state.configured && <div className="connection-notice" role="status"><BeeAvatar mood="idle" size={36}/><p>{t.coachUnavailable}</p></div>}
-    <div className="messages" aria-live="polite">
-      {!state ? <p>{t.loading}</p> : state.messages.length ? state.messages.map(item => <div className={`message ${item.role} ${item.failed ? 'failed' : ''}`} key={item.id} data-pending={item.pending ? 'true' : undefined}>
-        {item.role === 'assistant' && <BeeAvatar mood="happy" size={32}/>}
-        <div className="bubble"><span className="message-label">{item.role === 'assistant' ? t.coach : t.you}</span>{item.role === 'assistant' ? <Markdown text={item.content}/> : <p>{item.content}</p>}{item.actions?.length ? <span className="coach-acts">{item.actions.map((x, n) => { const key = `${item.id}-${n}`, done = doneActs.includes(key);
-          return <button key={key} type="button" className={`coach-act ${done ? 'done' : ''}`} disabled={done || actBusy === key} onClick={() => void runAction(key, x)}>{done ? ca.done : x.kind === 'swap' ? ca.swap.replace('{from}', x.fromName).replace('{to}', x.toName) : x.kind === 'minutes' ? ca.minutes.replace('{n}', String(x.minutes)) : ca.open[x.screen]}</button>; })}</span> : null}{item.role === 'assistant' && <button type="button" className="text-button speak-button" onClick={() => speak(item)} aria-label={speaking === item.id ? tt.stopVoice : tt.listenMessage}>{speaking === item.id ? <Square size={14}/> : <Volume2 size={14}/>}{speaking === item.id ? tt.stopVoice : tt.listenMessage}</button>}{item.failed && <small className="error-text">{tt.sendFailed}</small>}</div>
-      </div>) : <div className="chat-empty"><BeeAvatar mood="idle" size={compact ? 56 : 72}/><p>{exerciseId ? tt.coachExerciseHint : t.noMessages}</p></div>}
-      {busy && <div className="message assistant thinking-row" role="status"><BeeAvatar mood="idle" size={32} thinking/><div className="bubble"><span className="typing" aria-hidden="true"><i/><i/><i/></span><span className="sr-only">{t.thinking}</span><small>{t.thinking}</small></div></div>}
-      <div ref={end}/>
-    </div>
-    {quickActions.length > 0 && state?.configured && <div className="quick-actions">{quickActions.map(q => <button key={q} type="button" className="filter" disabled={busy} onClick={() => void send(q)}>{q}</button>)}</div>}
+  const screen = layout === 'screen';
+  const placeholder = screen ? t.askCoach : t.chatPlaceholder;
+  const rows = (
+    !state ? <p>{t.loading}</p> : state.messages.length ? state.messages.map(item => <div className={`message ${item.role} ${item.failed ? 'failed' : ''}`} key={item.id} data-pending={item.pending ? 'true' : undefined}>
+      {!screen && item.role === 'assistant' && <BeeAvatar mood="happy" size={32}/>}
+      <div className="bubble"><span className={screen ? 'sr-only' : 'message-label'}>{item.role === 'assistant' ? t.coach : t.you}</span>{item.role === 'assistant' ? <Markdown text={item.content}/> : <p>{item.content}</p>}{item.actions?.length ? <span className="coach-acts">{item.actions.map((x, n) => { const key = `${item.id}-${n}`, done = doneActs.includes(key);
+        return <button key={key} type="button" className={`coach-act ${done ? 'done' : ''}`} disabled={done || actBusy === key} onClick={() => void runAction(key, x)}>{done ? ca.done : x.kind === 'swap' ? ca.swap.replace('{from}', x.fromName).replace('{to}', x.toName) : x.kind === 'minutes' ? ca.minutes.replace('{n}', String(x.minutes)) : ca.open[x.screen]}</button>; })}</span> : null}{item.role === 'assistant' && <button type="button" className="text-button speak-button" onClick={() => speak(item)} aria-label={speaking === item.id ? tt.stopVoice : tt.listenMessage}>{speaking === item.id ? <Square size={14}/> : <Volume2 size={14}/>}{speaking === item.id ? tt.stopVoice : tt.listenMessage}</button>}{item.failed && <small className="error-text">{tt.sendFailed}</small>}</div>
+    </div>) : <div className="chat-empty"><BeeAvatar mood="idle" size={compact ? 56 : 72}/><p>{exerciseId ? tt.coachExerciseHint : t.noMessages}</p></div>
+  );
+  const thinking = busy ? <div className="message assistant thinking-row" role="status">{!screen && <BeeAvatar mood="idle" size={32} thinking/>}<span className="typing" aria-hidden="true"><i/><i/><i/></span><span className="sr-only">{t.thinking}</span>{!screen && <small>{t.thinking}</small>}</div> : null;
+  const compose = <>
     {error && <p className="error-text" role="alert">{error}</p>}
     <BillingCoachNotice outOfCredits={noCredits}/>
     {state?.configured && <CreditCost action="ai_coach"/>}
-    <form className="chat-compose" onSubmit={submit}>
-      <textarea onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (state?.configured && !busy && message.trim()) event.currentTarget.form?.requestSubmit(); } }}
-        aria-label={t.chatPlaceholder} placeholder={t.chatPlaceholder} value={message} onChange={event => setMessage(event.target.value)} maxLength={2000} rows={compact ? 1 : 2} disabled={!state?.configured}/>
-      <button className="button primary send-button" disabled={!state?.configured || busy || !message.trim()} aria-label={t.send}><ArrowUp size={20}/></button>
+    <form className={screen ? 'mf-ch-rw' : 'chat-compose'} onSubmit={submit}>
+      <textarea className={screen ? 'mf-ch-in' : undefined} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (state?.configured && !busy && message.trim()) event.currentTarget.form?.requestSubmit(); } }}
+        aria-label={placeholder} placeholder={placeholder} value={message} onChange={event => setMessage(event.target.value)} maxLength={2000} rows={screen || compact ? 1 : 2} disabled={!state?.configured}/>
+      <button className={screen ? 'mf-ch-send' : 'button primary send-button'} disabled={!state?.configured || busy || !message.trim()} aria-label={t.send}><ArrowUp size={20}/></button>
     </form>
+  </>;
+  return <div className={`coach-chat ${compact ? 'compact' : ''} ${screen ? 'is-screen' : ''}`}>
+    {state && !state.configured && <div className="connection-notice" role="status"><BeeAvatar mood="idle" size={36}/><p>{t.coachUnavailable}</p></div>}
+    <div className="messages" role={screen ? 'log' : undefined} aria-live="polite" aria-label={screen ? t.coachChatLog : undefined}>
+      {rows}
+      {children}
+      {thinking}
+      <div ref={end}/>
+    </div>
+    {quickActions.length > 0 && state?.configured && <div className="quick-actions">{quickActions.map(q => <button key={q} type="button" className="filter" disabled={busy} onClick={() => void send(q)}>{q}</button>)}</div>}
+    {screen ? <div className="mf-ch-cp">{compose}</div> : compose}
   </div>;
 }
 
