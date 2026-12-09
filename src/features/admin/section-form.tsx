@@ -3,7 +3,7 @@ import { useCmsLanguage } from '@/shared/cms-language';
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { Upload } from 'lucide-react';
 import { Modal } from '@/shared/ui';
-import { GroupFields, groupTitle, type CatalogGroup } from './catalog-group-ui';
+import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
 const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
@@ -34,13 +34,12 @@ export function sectionDraft(section?: AdminSection): SectionDraft {
   } : { titleEn: '', titleMy: '', imageUrl: '', x: 50, y: 40, muscles: [], showOnToday: false, showOnWorkouts: true, seed: false };
 }
 
-export function SectionForm({ draft, groups, busy, error, onClose, onError, onSave, onDelete, onGroups }: {
+export function SectionForm({ draft, groups, busy, error, onClose, onError, onSave, onDelete }: {
   draft: SectionDraft; groups: CatalogGroup[]; busy: boolean; error: string;
-  onClose: () => void; onError: (message: string) => void; onSave: (draft: SectionDraft, status: 'draft' | 'published') => void; onDelete: () => void; onGroups: (groups: CatalogGroup[]) => void;
+  onClose: () => void; onError: (message: string) => void; onSave: (draft: SectionDraft, status: 'draft' | 'published') => void; onDelete: () => void;
 }) {
   const { tr, locale } = useCmsLanguage();
   const [form, setForm] = useState(draft);
-  const [addingGroup, setAddingGroup] = useState(false);
   const [uploading, setUploading] = useState(false);
   const specialOn = form.muscles.length === 1 && isExclusive(form.muscles[0]);
   const atCap = form.muscles.length >= MAX_MUSCLES;
@@ -58,7 +57,6 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
     setForm(current => ({ ...current, x, y }));
   }
   function pickMuscle(key: string) {
-    setAddingGroup(false);
     setForm(current => {
       if (current.muscles.includes(key)) return { ...current, muscles: current.muscles.filter(item => item !== key) };
       if (current.muscles.length === 1 && isExclusive(current.muscles[0])) return { ...current, muscles: [key] };
@@ -68,7 +66,6 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
   }
   /** Built-in specials and custom groups are exclusive; tap again to clear. */
   function pickExclusive(key: string) {
-    setAddingGroup(false);
     setForm(current => ({ ...current, muscles: current.muscles.length === 1 && current.muscles[0] === key ? [] : [key] }));
   }
   function submit(event: FormEvent) { event.preventDefault(); }
@@ -90,7 +87,7 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
       </div>
       <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
       <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
-      <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("Ảnh Today khác ảnh từng bài. JPG, PNG hoặc WebP.")}</small></div>
+      <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("JPG, PNG hoặc WebP")}</small></div>
       <label className="hc-range"><span>{tr("Điểm lấy nét ngang")}</span><input type="range" min={0} max={100} value={form.x} onChange={e => setForm({ ...form, x: Number(e.target.value) })}/></label>
       <label className="hc-range"><span>{tr("Điểm lấy nét dọc")}</span><input type="range" min={0} max={100} value={form.y} onChange={e => setForm({ ...form, y: Number(e.target.value) })}/></label>
       <label className="ds-check hc-today-toggle"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>
@@ -112,16 +109,7 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
           const on = form.muscles.length === 1 && form.muscles[0] === key;
           return <button key={group.id} type="button" className={`ds-chip-toggle${on ? ' on' : ''}${group.status === 'hidden' ? ' is-hidden' : ''}`} aria-pressed={on} disabled={busy} onClick={() => pickExclusive(key)}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</button>;
         })}
-        <button type="button" className="ds-link" disabled={busy || specialOn || (!addingGroup && atCap && !form.muscles.some(key => key.startsWith('group:')))} onClick={() => setAddingGroup(true)}>{tr("+ Thêm nhóm mới")}</button>
       </fieldset>
-      {addingGroup && !specialOn && <GroupFields onDone={(next, slug) => {
-        onGroups(next); setAddingGroup(false);
-        setForm(current => {
-          const key = `group:${slug}`;
-          if (current.muscles.length === 1 && current.muscles[0] === key) return current;
-          return { ...current, muscles: [key] };
-        });
-      }}/>}
       {form.seed && <p className="ds-support">{tr("Nhóm gốc chỉ được ẩn, không xóa.")}</p>}
       {!form.seed && form.id && <button type="button" className="ds-link" disabled={busy} onClick={onDelete}>{tr("Xóa nhóm")}</button>}
       <div className="ds-cms-actions">
