@@ -6,7 +6,7 @@ import type { Exercise } from './types';
 // "Other choices" outside the personal plan: a few video moves for a focus (banner / quick / exercise detail),
 // with the standard starting dose for the user's level. The plan itself keeps its stricter rules; these
 // suggestions only exist so a user is never left with an empty screen and no way to start.
-export const FOCUS_GROUPS: Record<string, string[] | null> = { all: null, upper: ['chest', 'back', 'arms', 'shoulders'], legs: ['legs'], core: ['core'], cardio: null,
+export const FOCUS_GROUPS: Record<string, string[] | null> = { all: null, upper: ['chest', 'back', 'arms', 'shoulders'], legs: ['legs'], core: ['core'], abs: ['core'], glutes: ['legs'], cardio: null,
   push: ['chest', 'shoulders', 'arms'], pull: ['back', 'arms'], chest: ['chest'], back: ['back'], arms: ['arms'], shoulders: ['shoulders'], upperCore: ['chest', 'shoulders', 'core'] };
 const RANK = ['beginner', 'intermediate', 'advanced'];
 const isPrep = (e: Exercise) => (e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown');

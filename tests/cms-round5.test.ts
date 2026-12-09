@@ -72,6 +72,8 @@ test('focus helpers map combos, multi lists, and reject empty', () => {
 
 test('assertMuscles accepts 1–5 keys and rejects bad mixes', async () => {
   await expect(assertMuscles(['chest'])).resolves.toBeUndefined();
+  await expect(assertMuscles(['glutes'])).resolves.toBeUndefined();
+  await expect(assertMuscles(['abs'])).resolves.toBeUndefined();
   await expect(assertMuscles(['chest', 'back', 'shoulders', 'arms', 'core'])).resolves.toBeUndefined();
   await expect(assertMuscles([])).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   await expect(assertMuscles(['chest', 'back', 'shoulders', 'arms', 'legs', 'core'])).rejects.toMatchObject({ code: 'INVALID_INPUT' });

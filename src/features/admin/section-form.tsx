@@ -6,16 +6,18 @@ import { Modal } from '@/shared/ui';
 import { GroupFields, groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
-const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'glutes', 'abs'] as const;
 const SPECIAL_KEYS = ['stretch', 'cardio', 'all'] as const;
 const MUSCLE_LABEL: Record<(typeof MUSCLE_KEYS)[number], string> = {
   chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
+  glutes: 'Mông', abs: 'Core',
 };
 const SPECIAL_LABEL: Record<(typeof SPECIAL_KEYS)[number], string> = {
   stretch: 'Giãn cơ', cardio: 'Cardio', all: 'Toàn thân',
 };
 const MAX_MUSCLES = 5;
-const isSpecial = (key: string) => (SPECIAL_KEYS as readonly string[]).includes(key);
+const isBuiltinSpecial = (key: string) => (SPECIAL_KEYS as readonly string[]).includes(key);
+const isExclusive = (key: string) => isBuiltinSpecial(key) || key.startsWith('group:');
 
 export type SectionDraft = {
   id?: string; titleEn: string; titleMy: string; imageUrl: string; x: number; y: number;
@@ -40,7 +42,7 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
   const [form, setForm] = useState(draft);
   const [addingGroup, setAddingGroup] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const specialOn = form.muscles.length === 1 && isSpecial(form.muscles[0]);
+  const specialOn = form.muscles.length === 1 && isExclusive(form.muscles[0]);
   const atCap = form.muscles.length >= MAX_MUSCLES;
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -59,12 +61,13 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
     setAddingGroup(false);
     setForm(current => {
       if (current.muscles.includes(key)) return { ...current, muscles: current.muscles.filter(item => item !== key) };
-      if (current.muscles.length === 1 && isSpecial(current.muscles[0])) return { ...current, muscles: [key] };
+      if (current.muscles.length === 1 && isExclusive(current.muscles[0])) return { ...current, muscles: [key] };
       if (current.muscles.length >= MAX_MUSCLES) return current;
       return { ...current, muscles: [...current.muscles, key] };
     });
   }
-  function pickSpecial(key: (typeof SPECIAL_KEYS)[number]) {
+  /** Built-in specials and custom groups are exclusive; tap again to clear. */
+  function pickExclusive(key: string) {
     setAddingGroup(false);
     setForm(current => ({ ...current, muscles: current.muscles.length === 1 && current.muscles[0] === key ? [] : [key] }));
   }
@@ -85,35 +88,35 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
       <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("Ảnh Today khác ảnh từng bài. JPG, PNG hoặc WebP.")}</small></div>
       <label>{tr("Điểm lấy nét ngang")}<input type="range" min={0} max={100} value={form.x} onChange={e => setForm({ ...form, x: Number(e.target.value) })}/></label>
       <label>{tr("Điểm lấy nét dọc")}<input type="range" min={0} max={100} value={form.y} onChange={e => setForm({ ...form, y: Number(e.target.value) })}/></label>
-      <label className="ds-check"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>
+      <label className="ds-check hc-today-toggle"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>
       <fieldset className="ds-metadata-tags"><legend>{tr("Nhóm cơ")}</legend>
         {MUSCLE_KEYS.map(key => {
           const on = form.muscles.includes(key);
           return <label key={key} className="ds-check"><input type="checkbox" checked={on} disabled={specialOn || (!on && atCap)} onChange={() => pickMuscle(key)}/>{tr(MUSCLE_LABEL[key])}</label>;
         })}
-        {custom.map(group => {
-          const key = `group:${group.slug}`;
-          const on = form.muscles.includes(key);
-          return <label key={group.id} className={`ds-check${group.status === 'hidden' ? ' is-hidden' : ''}`}><input type="checkbox" checked={on} disabled={specialOn || (!on && atCap)} onChange={() => pickMuscle(key)}/>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</label>;
-        })}
-        <button type="button" className="ds-link" disabled={busy || specialOn || (!addingGroup && atCap && !form.muscles.some(key => key.startsWith('group:')))} onClick={() => setAddingGroup(true)}>{tr("+ Thêm nhóm mới")}</button>
         {atCap && !specialOn && <small className="ds-support">{tr("Tối đa 5 nhóm")}</small>}
         {!form.muscles.length && <small className="ds-error">{tr("Hãy chọn nhóm cơ.")}</small>}
+      </fieldset>
+      <fieldset className="ds-metadata-tags ds-choice-row"><legend>{tr("Loại đặc biệt")}</legend>
+        {SPECIAL_KEYS.map(key => {
+          const on = form.muscles.length === 1 && form.muscles[0] === key;
+          return <button key={key} type="button" className={`ds-chip-toggle${on ? ' on' : ''}`} aria-pressed={on} disabled={busy} onClick={() => pickExclusive(key)}>{tr(SPECIAL_LABEL[key])}</button>;
+        })}
+        {custom.map(group => {
+          const key = `group:${group.slug}`;
+          const on = form.muscles.length === 1 && form.muscles[0] === key;
+          return <button key={group.id} type="button" className={`ds-chip-toggle${on ? ' on' : ''}${group.status === 'hidden' ? ' is-hidden' : ''}`} aria-pressed={on} disabled={busy} onClick={() => pickExclusive(key)}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</button>;
+        })}
+        <button type="button" className="ds-link" disabled={busy || specialOn || (!addingGroup && atCap && !form.muscles.some(key => key.startsWith('group:')))} onClick={() => setAddingGroup(true)}>{tr("+ Thêm nhóm mới")}</button>
       </fieldset>
       {addingGroup && !specialOn && <GroupFields onDone={(next, slug) => {
         onGroups(next); setAddingGroup(false);
         setForm(current => {
           const key = `group:${slug}`;
-          if (current.muscles.includes(key)) return current;
-          if (current.muscles.length === 1 && isSpecial(current.muscles[0])) return { ...current, muscles: [key] };
-          if (current.muscles.length >= MAX_MUSCLES) return current;
-          return { ...current, muscles: [...current.muscles, key] };
+          if (current.muscles.length === 1 && current.muscles[0] === key) return current;
+          return { ...current, muscles: [key] };
         });
       }}/>}
-      <fieldset className="ds-metadata-tags ds-choice-row"><legend>{tr("Loại đặc biệt")}</legend>
-        {SPECIAL_KEYS.map(key => <label key={key} className="ds-chip-radio"><input type="radio" name="section-special" checked={form.muscles.length === 1 && form.muscles[0] === key} onChange={() => pickSpecial(key)}/>{tr(SPECIAL_LABEL[key])}</label>)}
-        <button type="button" className="ds-link" disabled={!specialOn} onClick={() => setForm(current => ({ ...current, muscles: [] }))}>{tr("Bỏ chọn")}</button>
-      </fieldset>
       {form.seed && <p className="ds-support">{tr("Nhóm gốc chỉ được ẩn, không xóa.")}</p>}
       {!form.seed && form.id && <button type="button" className="ds-link" disabled={busy} onClick={onDelete}>{tr("Xóa nhóm")}</button>}
       <div className="ds-cms-actions">

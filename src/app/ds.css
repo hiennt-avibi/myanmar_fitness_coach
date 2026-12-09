@@ -601,6 +601,14 @@ div.ds-stat{cursor:default}
 .hc-card-form .ds-check{align-items:center;min-height:0;gap:8px;margin-top:8px}
 .hc-card-form .ds-check + label,.hc-card-form .ds-check + .ds-support{margin-top:12px}
 .hc-card-form .ds-check input{width:18px;height:18px;min-width:18px;min-height:18px;max-height:18px;padding:0;margin:0;flex:none}
+.hc-card-form > .hc-today-toggle{margin:12px 0 0;padding-bottom:4px}
+.hc-card-form > .hc-today-toggle + fieldset{margin-top:40px}
+.hc-card-form .ds-chip-toggle{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--ds-line);background:none;color:var(--ds-ink);cursor:pointer;font:500 14px/1 var(--ds-font)}
+.hc-card-form .ds-chip-toggle.on{background:#ff7e00;border-color:#ff7e00;color:#1c1f24}
+.hc-card-form .ds-chip-toggle.is-hidden{opacity:.55}
+.hc-card-form .ds-chip-toggle:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
+.hc-card-form .ds-choice-row .ds-link{align-self:center}
+.ds-cms-form .ds-chip-radio input{width:1px;min-width:0;min-height:0;height:1px;padding:0;margin:0;border:0;position:absolute;opacity:0;pointer-events:none}
 .hc-card-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
 .hc-group-add,.hc-group-row{display:grid;gap:8px;min-width:0;margin-top:8px;padding:12px;border:1px solid var(--ds-line);border-radius:12px}
 .hc-group-panel{display:grid;gap:8px;margin:0 0 16px}

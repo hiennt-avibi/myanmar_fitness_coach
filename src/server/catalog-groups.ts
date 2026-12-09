@@ -6,7 +6,7 @@ import { ApiError } from './validation';
 type Writer = PrismaClient | Prisma.TransactionClient;
 
 /** Built-in focus and muscle names. A custom slug must not reuse one. */
-export const RESERVED_GROUP_SLUGS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'prep', 'all', 'upper', 'push', 'pull', 'stretch', 'cardio', 'upperCore'] as const;
+export const RESERVED_GROUP_SLUGS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'glutes', 'abs', 'prep', 'all', 'upper', 'push', 'pull', 'stretch', 'cardio', 'upperCore'] as const;
 const SLUG = /^[a-z0-9-]{1,30}$/;
 export const GROUP_FOCUS = /^group:[a-z0-9-]{1,30}$/;
 const titleText = z.string().trim().min(1).max(40);

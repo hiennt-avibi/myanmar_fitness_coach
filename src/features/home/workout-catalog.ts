@@ -36,7 +36,8 @@ export const todayBanners = (place: 'home' | 'gym') => (place === 'gym' ? GYM_BA
 export const AREAS: Area[] = ['stretch', 'full', 'upper', 'lower', 'core', 'cardio'];
 const AREA_BY_FOCUS: Record<string, Area> = {
   stretch: 'stretch', all: 'full', upper: 'upper', upperCore: 'upper', push: 'upper', pull: 'upper',
-  chest: 'upper', back: 'upper', shoulders: 'upper', arms: 'upper', legs: 'lower', core: 'core', cardio: 'cardio',
+  chest: 'upper', back: 'upper', shoulders: 'upper', arms: 'upper', legs: 'lower', glutes: 'lower',
+  core: 'core', abs: 'core', cardio: 'cardio',
 };
 export function areaForFocus(focus: string): Area { return AREA_BY_FOCUS[focus] ?? 'full'; }
 /** Card title from the collection when it has one, otherwise the existing banner copy. */

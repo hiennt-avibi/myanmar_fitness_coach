@@ -10,10 +10,11 @@ import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, 
 
 type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
-const FILTER_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+const FILTER_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'glutes', 'abs'] as const;
 const FILTER_SPECIAL = ['stretch', 'cardio', 'all'] as const;
 const FILTER_LABEL: Record<string, string> = {
   chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
+  glutes: 'Mông', abs: 'Core',
   stretch: 'Giãn cơ', cardio: 'Cardio', all: 'Toàn thân',
 };
 
