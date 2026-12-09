@@ -3,14 +3,14 @@ import { useCmsLanguage } from '@/shared/cms-language';
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { Upload } from 'lucide-react';
 import { Modal } from '@/shared/ui';
+import { canonicalMuscles, SECTION_MUSCLE_KEYS } from '@/shared/section-muscle-keys';
 import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
-const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
+const MUSCLE_KEYS = SECTION_MUSCLE_KEYS;
 const SPECIAL_KEYS = ['all', 'stretch', 'cardio'] as const;
 const MUSCLE_LABEL: Record<(typeof MUSCLE_KEYS)[number], string> = {
-  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông',
-  core: 'Bụng', abs: 'Core',
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
 };
 const SPECIAL_LABEL: Record<(typeof SPECIAL_KEYS)[number], string> = {
   all: 'Toàn thân', stretch: 'Giãn cơ', cardio: 'Cardio',
@@ -26,7 +26,7 @@ export type SectionDraft = {
 
 export function sectionDraft(section?: AdminSection): SectionDraft {
   const pos = posOf(section?.todayImagePos ?? '');
-  const muscles = section?.muscles?.length ? [...section.muscles] : [];
+  const muscles = section?.muscles?.length ? canonicalMuscles([...section.muscles]) : [];
   return section ? {
     id: section.id, titleEn: section.titleEn, titleMy: section.titleMy, imageUrl: section.todayImageUrl,
     x: pos.x, y: pos.y, muscles, showOnToday: section.showOnToday, showOnWorkouts: true,

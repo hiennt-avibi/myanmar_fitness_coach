@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
+import { canonicalMuscles } from '@/shared/section-muscle-keys';
 import { assertMuscles, focusFromMuscles, musclesFromFocus, parseMuscles } from './section-muscles';
 
 const PLACES = ['home', 'gym'] as const;
@@ -79,11 +80,11 @@ function viewWorkout(row: WorkoutRow) {
 
 function viewSection(row: SectionRow) {
   const title = titles(row.title);
-  const muscles = parseMuscles(row.muscles);
+  const muscles = canonicalMuscles(parseMuscles(row.muscles));
   return {
     id: row.id, slug: row.slug, place: row.place,
     titleEn: title.en ?? '', titleMy: title.my ?? '', focus: row.focus,
-    muscles: muscles.length ? muscles : musclesFromFocus(row.focus),
+    muscles: muscles.length ? muscles : canonicalMuscles(musclesFromFocus(row.focus)),
     workoutsOrder: row.workoutsOrder, todayOrder: row.todayOrder,
     showOnWorkouts: row.showOnWorkouts, showOnToday: row.showOnToday,
     todayImageUrl: row.todayImageUrl ?? '', todayImagePos: row.todayImagePos, todayMinutes: row.todayMinutes,
@@ -124,7 +125,8 @@ export async function saveHomeSection(raw: unknown) {
   if (input.id && !existing) throw new ApiError(404, 'NOT_FOUND');
   const rawMuscles = [...new Set(input.muscles.map(key => key.trim()).filter(Boolean))];
   // A single combo key from the current select (upperCore/push/pull) expands to its muscle list.
-  const muscles = rawMuscles.length === 1 ? musclesFromFocus(rawMuscles[0]) : rawMuscles;
+  // abs (the old Core chip) folds into core; glutes folds into legs. Stored rows are not rewritten until saved.
+  const muscles = canonicalMuscles(rawMuscles.length === 1 ? musclesFromFocus(rawMuscles[0]) : rawMuscles);
   await assertMuscles(muscles);
   const focus = focusFromMuscles(muscles);
   const image = input.todayImageUrl?.trim() || null;

@@ -1,8 +1,10 @@
+import { canonicalMuscles, SECTION_MUSCLE_KEYS } from '@/shared/section-muscle-keys';
 import { ApiError } from './validation';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 
-/** Built-in muscle keys a section can tick. */
-export const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
+/** Built-in muscle keys a section can tick. Same groups as the video library. */
+export const MUSCLE_KEYS = SECTION_MUSCLE_KEYS;
+export { canonicalMuscles };
 /** Special focuses that stand alone (not mixed with muscle ticks). */
 export const SPECIAL_KEYS = ['all', 'stretch', 'cardio'] as const;
 const COMBO: Record<string, readonly string[]> = {

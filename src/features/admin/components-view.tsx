@@ -3,6 +3,7 @@ import { useCmsLanguage } from '@/shared/cms-language';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Check, ChevronDown, ChevronUp, Clock, Dumbbell, Home, Plus, Search } from 'lucide-react';
 import { Modal } from '@/shared/ui';
+import { SECTION_MUSCLE_KEYS } from '@/shared/section-muscle-keys';
 import { groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 import { SectionForm, sectionDraft, type SectionDraft } from './section-form';
 import { WorkoutForm, workoutDraft, type WorkoutDraft } from './workout-form';
@@ -10,11 +11,10 @@ import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, 
 
 type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
-const FILTER_MUSCLES = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core', 'abs'] as const;
+const FILTER_MUSCLES = SECTION_MUSCLE_KEYS;
 const FILTER_SPECIAL = ['all', 'stretch', 'cardio'] as const;
 const FILTER_LABEL: Record<string, string> = {
-  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông',
-  core: 'Bụng', abs: 'Core',
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
   all: 'Toàn thân', stretch: 'Giãn cơ', cardio: 'Cardio',
 };
 
