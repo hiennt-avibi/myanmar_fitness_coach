@@ -68,7 +68,17 @@ function FreeSession({ session, setSession, load }: { session: Workout; setSessi
     try { const result = await api<{ reward: { awarded: boolean; xp: number; streak?: number } }>(`sessions/${session.id}/finish`, { note }); await refresh(); celebrate(result.reward); await load(); void companion.say({ kind: 'finish' }); setSummary(true); }
     catch (error) { notify(trainingErrorText(error, t, tt), true); } finally { setFinishing(false); }
   }
-  async function discard() { if (!confirm(tt.abandonConfirm)) return; await act('abandon', { confirm: true }); await refresh(); go('train'); }
+  async function discard() {
+    if (!confirm(tt.abandonConfirm)) return;
+    setBusy(true);
+    try {
+      setSession(await trainingApi<Workout>(`sessions/${session.id}/action`, { actionId: actionId(), revision: session.revision ?? 0, kind: 'abandon', confirm: true }));
+      await refresh(); notify(tt.ux.quitKept); go('home');
+    } catch (error) {
+      if (error instanceof RequestError && error.code === 'STALE_WORKOUT') await load();
+      notify(trainingErrorText(error, t, tt), true);
+    } finally { setBusy(false); }
+  }
   const name = (e: Exercise) => localExercise(e, locale).name;
   if (feedback) return <FeedbackForm sessionId={session.id} done={() => go('home')}/>;
   if (summary) return <SessionSummary session={session} library={library} onContinue={() => { setSummary(false); setFeedback(true); }}/>;

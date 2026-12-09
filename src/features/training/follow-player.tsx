@@ -86,7 +86,20 @@ export function FollowPlayer({ initial, reload }: { initial: Workout; reload: ()
   }, [Math.ceil(remaining), sound, index]);
 
   const toggleSound = () => { const next = !sound; setSound(next); try { localStorage.setItem('mingalar-sound', next ? 'on' : 'off'); } catch { /* optional */ } if (next) beep(880); };
-  async function exit() { if (confirm(tt.exitConfirm)) await act('end', { confirm: true }); }
+  async function exit() {
+    // Leaving before the last phase is a quit: it must not open Save and finish. The last phase still ends the routine.
+    if (index < routine.phases.length - 1) {
+      if (!confirm(tt.abandonConfirm)) return;
+      setBusy(true);
+      try {
+        await trainingApi(`sessions/${session.id}/action`, { actionId: actionId(), revision: session.revision ?? 0, kind: 'abandon', confirm: true, reason: 'later' });
+        await refresh(); notify(tt.ux.quitKept); go('home');
+      } catch (error) { notify(trainingErrorText(error, t, tt), true); }
+      finally { setBusy(false); }
+      return;
+    }
+    if (confirm(tt.exitConfirm)) await act('end', { confirm: true });
+  }
   async function finish() {
     setBusy(true);
     try { const result = await api<{ reward: { awarded: boolean; xp: number; streak?: number } }>(`sessions/${session.id}/finish`, { note }); await refresh(); celebrate(result.reward); await resync(); setSummary(true); }

@@ -177,10 +177,19 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
   }
   async function quitWith(reason: typeof QUIT[number]) {
     track({ name: 'workout_quit', props: { reason } }); setQuit(false);
-    if ((s?.sets.length ?? 0) > 0) { await finish(reason); if (reason === 'pain' || reason === 'too_hard') { try { await trainingApi(`sessions/${sessionId}/feedback`, { difficulty: 'too_hard', pain: reason === 'pain', technique: 'unknown' }); } catch { notify(tt.adaptive.audioError); } } return; }
-    checkpoint.stop();
-    try { await trainingApi(`sessions/${sessionId}/action`, { actionId: actionId(), revision: s?.revision ?? 0, kind: 'abandon', confirm: true, reason }); } catch (e) { if (await endedElsewhere(e)) return; checkpoint.resume();notify(trainingErrorText(e, t, tt)); return; }
-    await refresh(); go('home');
+    if (finishing.current) return;
+    finishing.current = true; setBusy(true);
+    // Every reason takes the same path. The server stores quit:<reason> and abandons, so pain still reaches adaptation without a completed-only feedback call.
+    try {
+      await checkpoint.flush().catch(() => { /* a stale checkpoint must never block leaving */ });
+      checkpoint.stop(); music.stop();
+      await api(`sessions/${sessionId}/finish`, { note: `quit:${reason}` });
+      await refresh(); notify(u.quitKept); go('home');
+    } catch (e) {
+      finishing.current = false;
+      if (await endedElsewhere(e)) return;
+      checkpoint.resume(); notify(trainingErrorText(e, t, tt));
+    } finally { setBusy(false); }
   }
   async function feedback(difficulty: 'too_easy' | 'right' | 'too_hard', pain: boolean) {
     setBusy(true);

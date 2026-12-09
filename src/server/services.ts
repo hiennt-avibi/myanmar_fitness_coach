@@ -111,8 +111,15 @@ export async function finishSession(userId: string, id: string, note: string) {
     const session = await tx.workoutSession.findFirst({ where: { id, userId } });
     if (!session) throw new ApiError(404, 'NOT_FOUND');
     if(session.status==='abandoned')throw new ApiError(409,'WORKOUT_ENDED');
-    if(session.mode==='follow'&&session.playerPlan&&session.playerIndex<(session.playerPlan as {phases:unknown[]}).phases.length)throw new ApiError(409,'PHASE_NOT_READY');
     if (session.status === 'completed') return {...session,reward:{awarded:false,xp:0,reason:'already_completed'}};
+    // A quit reason never completes the day, the week, or a credit — even with zero sets logged.
+    const cleanNote = note.normalize('NFC');
+    if (cleanNote.startsWith('quit:')) {
+      const now = new Date();
+      const abandoned = await tx.workoutSession.update({ where: { id }, data: { status: 'abandoned', endedAt: now, pausedAt: null, note: cleanNote } });
+      return { ...abandoned, reward: { awarded: false, xp: 0, reason: 'quit' as const } };
+    }
+    if(session.mode==='follow'&&session.playerPlan&&session.playerIndex<(session.playerPlan as {phases:unknown[]}).phases.length)throw new ApiError(409,'PHASE_NOT_READY');
     if (await tx.workoutSet.count({ where: { sessionId: id, completed: true } }) === 0) throw new ApiError(400, 'LOG_A_SET_FIRST');
     const now=new Date();
     const rx=await tx.sessionExercise.findMany({where:{sessionId:id}}), done=await tx.workoutSet.findMany({where:{sessionId:id,completed:true,kind:{not:'warmup'}}});

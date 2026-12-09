@@ -165,6 +165,7 @@ const en = {
     quit: 'End workout', listView: 'List view', getReady: 'Get ready', startNow: 'Start now', setOf: 'Set {a} of {b}', pause: 'Pause', resumeTimer: 'Resume', doneSet: 'Done', skipExercise: 'Skip this exercise',
     next: 'Next', rest: 'Rest', skipRest: 'Skip rest', quitTitle: 'End this workout?', quitHint: 'Tell us why — one tap helps us improve your plan.',
     quitReasons: { later: 'I will do it later', looking: 'Just looking', too_hard: 'Too hard', too_easy: 'Too easy', unclear: 'Instructions unclear', pain: 'Something hurts', other: 'Other reason' },
+    quitKept: 'Workout stopped. This session was not counted.',
     keepGoing: 'Keep going', howWasIt: 'How was it?', difficulty: { too_easy: 'Too easy', right: 'Just right', too_hard: 'Too hard' }, hadPain: 'I felt pain', skip: 'Skip',
     waterTab: 'Water & food', waterTitle: 'Drink, eat, recover', waterTabs: { water: 'Water', food: 'Food' }, waterDone: 'Goal reached. Well done!', waterLeft: '{ml} ml to go today',
     cup: 'Cup', glass: 'Glass', bottle: 'Bottle', undo: 'Undo', last7: 'Last 7 days', howTarget: 'How is my goal set?',
