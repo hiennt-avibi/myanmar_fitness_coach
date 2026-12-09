@@ -13,9 +13,6 @@ type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 function byWorkouts(rows: AdminSection[]) {
   return [...rows].sort((a, b) => a.workoutsOrder - b.workoutsOrder || a.slug.localeCompare(b.slug));
 }
-function byToday(rows: AdminSection[]) {
-  return [...rows].sort((a, b) => a.todayOrder - b.todayOrder || a.slug.localeCompare(b.slug));
-}
 
 export function ComponentsView() {
   const { tr } = useCmsLanguage();
@@ -62,7 +59,7 @@ export function ComponentsView() {
     const ids = ordered.map(section => section.id);
     const [item] = ids.splice(index, 1);
     ids.splice(next, 0, item);
-    await reorder(ids, byToday(ordered).map(section => section.id));
+    await reorder(ids, ids);
   }
   async function saveWorkoutOrder(sectionId: string, ids: string[]) {
     setBusy(true); setError('');
@@ -110,27 +107,13 @@ export function ComponentsView() {
   async function saveSection(draft: SectionDraft, status: 'draft' | 'published') {
     if (!draft.focus || (draft.showOnToday && !draft.imageUrl)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
     setBusy(true); setError('');
-    const before = new Set((sections ?? []).map(section => section.id));
     try {
       const saved = await adminRequest<{ sections: AdminSection[] }>('sections/save', {
         ...(draft.id ? { id: draft.id } : {}), titleEn: draft.titleEn, titleMy: draft.titleMy,
         todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, focus: draft.focus,
         showOnToday: draft.showOnToday, showOnWorkouts: true, status, place,
       });
-      const id = draft.id ?? saved.sections.find(section => !before.has(section.id))?.id;
-      let rows = saved.sections;
-      if (id) {
-        const today = byToday(rows);
-        const from = today.findIndex(section => section.id === id);
-        const to = Math.min(today.length - 1, Math.max(0, draft.todayRank - 1));
-        if (from >= 0 && from !== to) {
-          const next = [...today];
-          const [item] = next.splice(from, 1);
-          next.splice(to, 0, item);
-          rows = (await adminRequest<{ sections: AdminSection[] }>('sections/reorder', { place, workoutsOrder: byWorkouts(rows).map(section => section.id), todayOrder: next.map(section => section.id) })).sections;
-        }
-      }
-      setSections(rows); setSectionForm(null); setNotice(status === 'draft' && draft.seed ? 'Đã ẩn nhóm. Nhóm gốc vẫn còn trong CMS.' : 'Đã lưu nhóm.');
+      setSections(saved.sections); setSectionForm(null); setNotice(status === 'draft' && draft.seed ? 'Đã ẩn nhóm. Nhóm gốc vẫn còn trong CMS.' : 'Đã lưu nhóm.');
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
@@ -165,7 +148,7 @@ export function ComponentsView() {
     <div className="ds-segmented" role="radiogroup" aria-label={tr("Nơi tập")}>{(['home', 'gym'] as const).map(item => <button key={item} type="button" role="radio" aria-checked={place === item} className={place === item ? 'on' : ''} onClick={() => setPlace(item)}>{item === 'home' ? <Home size={16} aria-hidden="true"/> : <Dumbbell size={16} aria-hidden="true"/>}{tr(item === 'home' ? 'Nhà' : 'Phòng tập')}</button>)}</div>
     <div className="hc-toolbar">
       <label className="ds-search"><Search size={18}/><input type="search" aria-label={tr("Tìm nhóm hoặc bài")} placeholder={tr("Tìm nhóm hoặc bài")} value={query} onChange={e => setQuery(e.target.value)}/></label>
-      <button type="button" className="ds-btn ds-btn-primary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setSectionForm(sectionDraft(undefined, (sections?.length ?? 0) + 1)); }}><Plus size={18}/>{tr("Thêm nhóm")}</button>
+      <button type="button" className="ds-btn ds-btn-primary" disabled={!sections} onClick={() => { setError(''); setNotice(''); setSectionForm(sectionDraft()); }}><Plus size={18}/>{tr("Thêm nhóm")}</button>
     </div>
     {notice && <p className="ds-cms-success" role="status"><Check size={18}/>{tr(notice)}</p>}
     {error && !sectionForm && !workoutForm && !remove && <div className="ds-empty" role="alert">{tr(error)}<button className="ds-link" onClick={() => void load()}>{tr("Thử lại")}</button></div>}
@@ -177,7 +160,7 @@ export function ComponentsView() {
         <header className="hc-sec-hd">
           <div><h2>{section.titleEn}</h2><small>{section.titleMy}</small></div>
           <span className="ds-cms-place-tags">{section.showOnToday && <em>{tr("Hiện trong Today")}</em>}{hidden && <em>{tr("Đã ẩn")}</em>}</span>
-          <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section, byToday(ordered).findIndex(row => row.id === section.id) + 1)); }}>{tr("Sửa")}</button>
+          <button type="button" className="ds-btn ds-btn-secondary" onClick={() => { setError(''); setSectionForm(sectionDraft(section)); }}>{tr("Sửa")}</button>
           <button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={busy || !!needle || ordered[0]?.id === section.id} onClick={() => void moveSection(section.id, -1)}><ChevronUp size={18}/></button>
           <button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={busy || !!needle || ordered[ordered.length - 1]?.id === section.id} onClick={() => void moveSection(section.id, 1)}><ChevronDown size={18}/></button>
         </header>
@@ -199,7 +182,7 @@ export function ComponentsView() {
       </section>;
     })}
     {sections && !shown.length && <div className="ds-empty"><h2>{tr(needle ? 'Không có nhóm phù hợp' : 'Chưa có nhóm')}</h2></div>}
-    {sectionForm && <SectionForm key={sectionForm.id ?? 'new-section'} draft={sectionForm} groups={groups} placeCount={sections?.length ?? 1} busy={busy} error={error} onError={setError} onGroups={setGroups} onClose={() => { if (!busy) { setSectionForm(null); setError(''); } }} onSave={(draft, status) => void saveSection(draft, status)} onDelete={() => sectionForm.id && setRemove({ kind: 'section', id: sectionForm.id, title: sectionForm.titleEn })}/>}
+    {sectionForm && <SectionForm key={sectionForm.id ?? 'new-section'} draft={sectionForm} groups={groups} busy={busy} error={error} onError={setError} onGroups={setGroups} onClose={() => { if (!busy) { setSectionForm(null); setError(''); } }} onSave={(draft, status) => void saveSection(draft, status)} onDelete={() => sectionForm.id && setRemove({ kind: 'section', id: sectionForm.id, title: sectionForm.titleEn })}/>}
     {workoutForm && <WorkoutForm key={`${workoutForm.id ?? 'new-workout'}-${workoutForm.showPicker}`} draft={workoutForm} videos={videos} groups={groups} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setWorkoutForm(null); setError(''); } }} onSave={(draft, status) => void saveWorkout(draft, status)} onDelete={() => workoutForm.id && setRemove({ kind: 'workout', id: workoutForm.id, title: workoutForm.titleEn })}/>}
     {remove && <Modal title={tr(remove.kind === 'section' ? 'Xóa nhóm này?' : 'Xóa bài này?')} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr(remove.kind === 'section' ? 'Nhóm và các bài của nó sẽ bị xóa khỏi CMS, không khôi phục được.' : 'Bài này sẽ bị xóa khỏi CMS, không khôi phục được.')}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button type="button" className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void destroy()}>{tr("Xoá")}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
   </section>;

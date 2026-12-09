@@ -2614,7 +2614,6 @@
   "Ảnh Today": { "en": "Today image", "my-MM": "Today ပုံ" },
   "Tải ảnh Today": { "en": "Upload Today image", "my-MM": "Today ပုံ တင်ရန်" },
   "Ảnh Today khác ảnh từng bài. JPG, PNG hoặc WebP.": { "en": "The Today image is separate from each workout image. JPG, PNG or WebP.", "my-MM": "Today ပုံသည် ဘေတစ်ခုချင်း၏ ပုံနှင့် မတူပါ။ JPG၊ PNG သို့မဟုတ် WebP။" },
-  "Thứ tự Today": { "en": "Today order", "my-MM": "Today အစဉ်" },
   "Nhóm gốc chỉ được ẩn, không xóa.": { "en": "A seeded group can be hidden, not deleted.", "my-MM": "မူလအုပ်စုကို ဖျောက်ရုံသာ လုပ်နိုင်ပြီး မဖျက်နိုင်ပါ။" },
   "Trang Workouts": { "en": "Workouts page", "my-MM": "Workouts စာမျက်နှာ" },
   "Sửa nhóm và bài đúng như trang Workouts. Today dùng ảnh riêng của nhóm.": { "en": "Edit groups and workouts the way the Workouts page shows them. Today uses the group's own image.", "my-MM": "Workouts စာမျက်နှာတွင် ပေါ်သည့်အတိုင်း အုပ်စုနှင့် ဘေကို ပြင်ပါ။ Today သည် အုပ်စု၏ ကိုယ်ပိုင်ပုံကို သုံးသည်။" },

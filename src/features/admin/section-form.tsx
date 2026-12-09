@@ -15,20 +15,20 @@ const FOCUS_VI: Record<string, string> = {
 
 export type SectionDraft = {
   id?: string; titleEn: string; titleMy: string; imageUrl: string; x: number; y: number;
-  focus: string; showOnToday: boolean; showOnWorkouts: boolean; seed: boolean; todayRank: number;
+  focus: string; showOnToday: boolean; showOnWorkouts: boolean; seed: boolean;
 };
 
-export function sectionDraft(section: AdminSection | undefined, todayRank: number): SectionDraft {
+export function sectionDraft(section?: AdminSection): SectionDraft {
   const pos = posOf(section?.todayImagePos ?? '');
   return section ? {
     id: section.id, titleEn: section.titleEn, titleMy: section.titleMy, imageUrl: section.todayImageUrl,
     x: pos.x, y: pos.y, focus: section.focus ?? '', showOnToday: section.showOnToday, showOnWorkouts: true,
-    seed: section.seed, todayRank,
-  } : { titleEn: '', titleMy: '', imageUrl: '', x: 50, y: 40, focus: '', showOnToday: false, showOnWorkouts: true, seed: false, todayRank };
+    seed: section.seed,
+  } : { titleEn: '', titleMy: '', imageUrl: '', x: 50, y: 40, focus: '', showOnToday: false, showOnWorkouts: true, seed: false };
 }
 
-export function SectionForm({ draft, groups, placeCount, busy, error, onClose, onError, onSave, onDelete, onGroups }: {
-  draft: SectionDraft; groups: CatalogGroup[]; placeCount: number; busy: boolean; error: string;
+export function SectionForm({ draft, groups, busy, error, onClose, onError, onSave, onDelete, onGroups }: {
+  draft: SectionDraft; groups: CatalogGroup[]; busy: boolean; error: string;
   onClose: () => void; onError: (message: string) => void; onSave: (draft: SectionDraft, status: 'draft' | 'published') => void; onDelete: () => void; onGroups: (groups: CatalogGroup[]) => void;
 }) {
   const { tr, locale } = useCmsLanguage();
@@ -63,7 +63,6 @@ export function SectionForm({ draft, groups, placeCount, busy, error, onClose, o
       <label className="ds-check"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>
       <label>{tr("Nhóm cơ")}<select required={!form.id} value={form.focus} onChange={e => { if (e.target.value === '__add__') { setAddingGroup(true); return; } setAddingGroup(false); setForm({ ...form, focus: e.target.value }); }}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}{groups.filter(group => group.status === 'published' || `group:${group.slug}` === form.focus).map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</option>)}<option value="__add__">{tr("+ Thêm nhóm mới")}</option></select></label>
       {addingGroup && <GroupFields onDone={(next, slug) => { onGroups(next); setAddingGroup(false); setForm(current => ({ ...current, focus: `group:${slug}` })); }}/>}
-      <label>{tr("Thứ tự Today")}<input type="number" min={1} max={Math.max(1, placeCount)} value={form.todayRank} onChange={e => setForm({ ...form, todayRank: Number(e.target.value) || 1 })}/></label>
       {form.seed && <p className="ds-support">{tr("Nhóm gốc chỉ được ẩn, không xóa.")}</p>}
       {!form.seed && form.id && <button type="button" className="ds-link" disabled={busy} onClick={onDelete}>{tr("Xóa nhóm")}</button>}
       <div className="ds-cms-actions">
