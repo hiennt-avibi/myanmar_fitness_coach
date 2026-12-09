@@ -3,7 +3,6 @@ import { activeCatalog } from './catalog';
 import { libraryFilter, planMovesFor, stretchAccess } from './billing';
 import { mirrorsSides } from '@/shared/sides';
 import { civilDay } from './streak';
-import { isAdminUser } from './admin-auth';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
@@ -74,16 +73,21 @@ export async function createTraining(userId: string, mode: 'free' | 'follow', ra
   }
   if (new Set(rows.map(p => p.exerciseId)).size !== rows.length) throw new ApiError(400, 'DUPLICATE_EXERCISE');
   if (await prisma.exercise.count({ where: { AND: [activeCatalog, { id: { in: rows.map(row => row.exerciseId) } }] } }) !== rows.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
-  // Plan days (non-admin): only today's open day can start, or the day already finished today can be trained again.
-  if (input?.program && !(await isAdminUser(userId))) {
+  // Plan days: only the current unfinished day can start, or a day already finished today can be trained again.
+  // Days after current stay closed even when the calendar already opened them (sequential catch-up). Admins too.
+  if (input?.program) {
     const { getPlan } = await import('./plan');
     const plan = await getPlan(userId, location ?? 'home').catch(() => null); // legacy/incomplete profiles: no plan to check against
     if (plan) {
     const zone = profile?.timezone ?? 'Asia/Yangon', today = civilDay(new Date(), zone);
     const day = plan.days.find(d => d.day === input.program!.day);
     const redoToday = !!day?.done && !!day.doneOn && civilDay(new Date(day.doneOn), zone) === today;
-    const openToday = !!(day as { open?: boolean } | undefined)?.open;
-    if (!redoToday && !openToday) throw new ApiError(409, plan.lockedToday ? 'PLAN_DAY_LOCKED' : 'PLAN_DAY_NOT_OPEN');
+    const isCurrent = plan.current !== null && input.program.day === plan.current;
+    if (!redoToday && !isCurrent) throw new ApiError(409, 'PLAN_DAY_NOT_OPEN');
+    if (!redoToday && !plan.admin) {
+      const openToday = !!(day as { open?: boolean } | undefined)?.open;
+      if (!openToday) throw new ApiError(409, plan.lockedToday ? 'PLAN_DAY_LOCKED' : 'PLAN_DAY_NOT_OPEN');
+    }
     }
   }
   return prisma.$transaction(async tx => {

@@ -2,6 +2,7 @@
 const en = {
   title: 'Personal Plan', edit: 'Edit', planName: '4-Week {goal} Plan', weekOf: 'Week {w} of {m} · {d}/{t} done', weekOnly: 'Week {w} of {m}', change: 'Change', todayTag: 'Today', upcoming: 'Upcoming', doneTag: 'Done', lockedTag: 'Opens later',
   today: 'today', done: 'done', locked: 'opens later', startNow: 'Start now', again: 'Do it again',
+  finishPrevious: 'Finish Day {n} first',
   myProgrammes: 'My programmes', programNote: 'One programme is active at a time. Today and Your plan follow it.', backToPlan: 'Back to Your plan', activeProgramme: 'Active programme', otherProgrammes: 'Other programmes', active: 'Active', useThis: 'Use this', viewThisWeek: 'View this week',
   gymNotice: 'New-to-gym uses gym machines, so your training place will switch to Gym.', gymSwitch: 'Switch to Gym', dayPush: 'Push', dayPull: 'Pull',
   swapSheetHint: 'Same muscle group, fits {place}.', swapDone: 'Done', noDays: 'No training days this week.',
@@ -17,6 +18,7 @@ export type PersonalText = typeof en;
 const my: PersonalText = {
   title: 'ကိုယ်ပိုင် အစီအစဉ်', edit: 'ပြင်မည်', planName: '၄ ပတ် {goal} အစီအစဉ်', weekOf: 'အပတ် {w} / {m} · {d}/{t} ပြီး', weekOnly: 'အပတ် {w} / {m}', change: 'ပြောင်းရန်', todayTag: 'ယနေ့', upcoming: 'လာမည်', doneTag: 'ပြီးပြီ', lockedTag: 'နောက်မှ ဖွင့်မည်',
   today: 'ယနေ့', done: 'ပြီးပြီ', locked: 'နောက်မှ ဖွင့်မည်', startNow: 'ယခု စမည်', again: 'ထပ်လုပ်မည်',
+  finishPrevious: 'နေ့ {n} ကို အရင် ပြီးအောင်လုပ်ပါ',
   myProgrammes: 'ကျွန်ုပ်၏ အစီအစဉ်များ', programNote: 'တစ်ကြိမ်တွင် အစီအစဉ်တစ်ခုသာ အသုံးပြုသည်။ ယနေ့နှင့် သင့်အစီအစဉ်က ၎င်းကို လိုက်နာသည်။', backToPlan: 'သင့်အစီအစဉ်သို့ ပြန်ရန်', activeProgramme: 'အသုံးပြုနေသော အစီအစဉ်', otherProgrammes: 'အစီအစဉ် အခြားများ', active: 'အသုံးပြုနေသည်', useThis: 'ဤအစီအစဉ် သုံးမည်', viewThisWeek: 'ဤအပတ် ကြည့်မည်',
   gymNotice: 'Gym အသစ်သည် စက်များဖြင့် လေ့ကျင့်သောကြောင့် လေ့ကျင့်မည့်နေရာကို Gym သို့ ပြောင်းပါမည်။', gymSwitch: 'Gym သို့ ပြောင်းမည်', dayPush: 'Push', dayPull: 'Pull',
   swapSheetHint: 'ကြွက်သားအုပ်စု တူသည်၊ {place} တွင် လုပ်နိုင်သည်။', swapDone: 'ပြီးပါပြီ', noDays: 'ဤအပတ်တွင် လေ့ကျင့်ရက် မရှိပါ။',

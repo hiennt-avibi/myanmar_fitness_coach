@@ -114,7 +114,8 @@ export function PlanScreen() {
   if (dayView) {
     const d = dayView;
     const again = d.done && (plan.admin || sameDay(d.doneOn));
-    const canStart = !d.done && !!d.open;
+    const isFuture = !d.done && plan.current !== null && d.day !== plan.current;
+    const canStart = !d.done && !!d.open && !isFuture;
     const alternatives = (item: PlanItem) => { const cur = ex(item.id), g = cur ? groupOf(cur) : null;
       return library.filter(e => e.id !== item.id && !d.items.some(i => i.id === e.id) && g && groupsOf(e).includes(g) && availableAt(e, location))
         .sort((a, b) => Number(groupOf(b) === g) - Number(groupOf(a) === g) || Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 8); };
@@ -123,7 +124,10 @@ export function PlanScreen() {
       <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={u.back} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
       <article className="mf-ps-hero">
         <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
-        {(canStart || again || data.activeSession) && <button type="button" className="mf-ps-play" aria-label={p.startNow} disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}><Play size={28}/></button>}
+        {(canStart || again || data.activeSession)
+          ? <button type="button" className="mf-ps-play" aria-label={p.startNow} disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}><Play size={28}/></button>
+          : !d.done ? <button type="button" className="mf-ps-play is-locked" disabled aria-disabled="true" aria-label={p.startNow}><Lock size={28}/></button>
+          : null}
         <span className="mf-ps-tag">{u.day} {d.day}</span>
         <div className="mf-ps-hero-tx"><h2>{u.day} {d.day} · {title(d)}</h2><p><span><Clock size={16}/>{d.minutes} {u.min}</span><span aria-hidden="true">·</span><span><Dumbbell size={16}/>{d.items.length} {u.exercises}</span></p></div>
       </article>
@@ -140,7 +144,10 @@ export function PlanScreen() {
         <button type="button" className="mf-ps-go" disabled={busy !== null} onClick={() => { music.prime(); void start(d); }}>
           {busy === d.day ? <Loader2 className="spin" size={20}/> : again && !data.activeSession ? <RotateCcw size={20}/> : <Play size={20}/>}
           <span>{busy === d.day ? u.starting : data.activeSession ? u.resume : again ? p.again : p.startNow}</span></button></div>}
-      {!canStart && !d.done && !data.activeSession && <div className="mf-ps-cta"><button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow}</span></button></div>}
+      {!canStart && !d.done && !data.activeSession && <div className="mf-ps-cta mf-ps-cta-locked">
+        <button type="button" className="mf-ps-go is-locked" disabled aria-disabled="true"><Lock size={20}/><span>{p.startNow}</span></button>
+        {isFuture && plan.current !== null && <p className="mf-ps-muted">{p.finishPrevious.replace('{n}', String(plan.current))}</p>}
+      </div>}
       {swapFor && <Modal title={u.swapTitle.replace('{name}', name(swapFor.id))} close={() => setSwapFor(null)} align="center" mark="ring">
         <div className="mf-ps-sheet">
           <p>{p.swapSheetHint.replace('{place}', location === 'gym' ? tt.gym : tt.home)}</p>

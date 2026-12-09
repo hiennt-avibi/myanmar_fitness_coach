@@ -21,22 +21,25 @@ test('non-admin: only the open day starts; after finishing, the next day waits f
   expect((await getPlan(id, 'home')).lockedToday).toBe(true);
 });
 
-test('admin: any plan day, no lock', async () => {
+test('admin: future days stay locked; current day still starts', async () => {
   const id = `${prefix}-admin`; const email = `${prefix}-admin@example.test`;
   await prisma.user.create({ data: { id, name: 'A', email } }); await saveIntake(id, intake); await prisma.adminGrant.create({ data: { email } });
-  const s3 = await startDay(id, 3); await complete(s3.id);
+  await expect(startDay(id, 3)).rejects.toMatchObject({ code: 'PLAN_DAY_NOT_OPEN' });
+  const s1 = await startDay(id, 1); expect(s1.id).toBeTruthy(); await complete(s1.id);
   const s2 = await startDay(id, 2); expect(s2.id).toBeTruthy(); await complete(s2.id);
-  expect((await getPlan(id, 'home')).lockedToday).toBe(false);
+  expect((await getPlan(id, 'home')).current).toBe(3);
 });
 
-test('missed a day: the missed day and today\'s day are both open (catch-up), coach count is set', async () => {
+test('missed a day: calendar still opens both, but only the current day can start until it is done', async () => {
   const id = `${prefix}-missed`; await prisma.user.create({ data: { id, name: 'M', email: `${id}@example.test` } }); await saveIntake(id, intake);
   const s1 = await startDay(id, 1); await prisma.workoutSession.update({ where: { id: s1.id }, data: { status: 'completed', endedAt: new Date(Date.now() - 2 * 86400000) } });
   const plan = await getPlan(id, 'home');
+  expect(plan.current).toBe(2);
   expect(plan.days.find(d => d.day === 2)?.open).toBe(true); expect(plan.days.find(d => d.day === 3)?.open).toBe(true);
   expect(plan.missed).toBe(1); expect(plan.lockedToday).toBe(false);
-  const s3 = await startDay(id, 3); expect(s3.id).toBeTruthy(); await complete(s3.id);
+  await expect(startDay(id, 3)).rejects.toMatchObject({ code: 'PLAN_DAY_NOT_OPEN' });
   const s2 = await startDay(id, 2); expect(s2.id).toBeTruthy(); await complete(s2.id);
+  const s3 = await startDay(id, 3); expect(s3.id).toBeTruthy(); await complete(s3.id);
 });
 
 import { tickUser } from '../src/server/notifications';
