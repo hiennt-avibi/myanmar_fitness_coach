@@ -85,9 +85,9 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
           <strong>{form.titleEn || tr("Ảnh Today")}</strong>
         </button>
       </div>
+      <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("JPG, PNG hoặc WebP")}</small></div>
       <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
       <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
-      <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("JPG, PNG hoặc WebP")}</small></div>
       <label className="hc-range"><span>{tr("Điểm lấy nét ngang")}</span><input type="range" min={0} max={100} value={form.x} onChange={e => setForm({ ...form, x: Number(e.target.value) })}/></label>
       <label className="hc-range"><span>{tr("Điểm lấy nét dọc")}</span><input type="range" min={0} max={100} value={form.y} onChange={e => setForm({ ...form, y: Number(e.target.value) })}/></label>
       <label className="ds-check hc-today-toggle"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>

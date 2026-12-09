@@ -307,6 +307,8 @@ div.ds-stat{cursor:default}
 .ds-file input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .ds-file:focus-within{outline:2px solid var(--ds-primary);outline-offset:2px}
 .ds-upload-row{display:grid;gap:8px}.ds-upload-row small{color:var(--ds-muted)}
+.hc-split > div{display:grid;gap:12px;min-width:0;align-content:start}
+.hc-card-form .ds-upload-row + .hc-range{margin-top:20px}
 .ds-cms-player{width:100%;max-height:280px;aspect-ratio:16/9;background:var(--ds-surface-2);border-radius:var(--ds-r-md)}
 .ds-cms-form .ds-check{display:flex;align-items:flex-start;gap:12px;font-weight:400;min-height:48px}
 .ds-cms-form .ds-check input{width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--ds-primary)}
