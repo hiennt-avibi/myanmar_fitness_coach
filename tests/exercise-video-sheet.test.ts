@@ -54,7 +54,7 @@ test('closed sheet renders nothing', () => {
 
 test('stopExerciseVideo pauses the element', () => {
   const pause = vi.fn();
-  stopExerciseVideo({ pause } as HTMLVideoElement);
+  stopExerciseVideo({ pause } as unknown as HTMLVideoElement);
   expect(pause).toHaveBeenCalledTimes(1);
   expect(() => stopExerciseVideo(null)).not.toThrow();
 });
