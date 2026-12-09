@@ -47,7 +47,11 @@
 @media(min-width:761px){
   .app-shell:has(.mf-ch) main{align-items:center}
   .mf-ch{max-width:680px;margin:0 auto;min-height:100dvh}
-  .dialog:has(.mf-ch-sh){width:min(560px,calc(100vw - 48px));max-height:84dvh}
+  /* Native dialog centers on the viewport; the 242px sidebar then makes the sheet look left. Inset to the main column. */
+  .dialog:has(.mf-ch-sh){position:fixed;inset:0 0 0 242px;margin:auto;width:min(560px,calc(100vw - 290px));max-height:84dvh}
+}
+@media(min-width:761px) and (max-width:1100px){
+  .dialog:has(.mf-ch-sh){inset:0 0 0 210px;width:min(560px,calc(100vw - 258px))}
 }
 @media(prefers-reduced-motion:reduce){
   .mf-ch .typing i{animation:none}
