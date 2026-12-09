@@ -12,6 +12,18 @@ const RANK = ['beginner', 'intermediate', 'advanced'];
 const isPrep = (e: Exercise) => (e.tags ?? []).some(t => t === 'warmup' || t === 'cooldown');
 const nums = (x: string) => x.split('–').map(Number).filter(n => !Number.isNaN(n));
 
+/** Muscle groups and custom group tags for a focus, including multi:a,b,… */
+export function focusParts(focus: string): { groups: string[] | null; tags: string[] } {
+  if (focus.startsWith('multi:')) {
+    const keys = focus.slice('multi:'.length).split(',').map(part => part.trim()).filter(Boolean);
+    const tags = keys.filter(key => key.startsWith('group:'));
+    const groups = keys.filter(key => !key.startsWith('group:') && key !== 'all' && key !== 'cardio' && key !== 'stretch');
+    return { groups: groups.length ? groups : null, tags };
+  }
+  if (focus.startsWith('group:')) return { groups: null, tags: [focus] };
+  return { groups: FOCUS_GROUPS[focus] === undefined ? null : FOCUS_GROUPS[focus], tags: [] };
+}
+
 export function suggestedItem(e: Exercise, level: Level): PlanItem {
   const perSide = !!e.guidance?.perSide, d = doseFor({ tracking: e.tracking, equipment: e.equipment, tags: e.tags }, level, perSide);
   const [lo = 10, hi = lo] = nums(d.target), [restLo = 45] = nums(d.restSeconds), timed = d.unit === 'seconds';
@@ -21,8 +33,19 @@ export const itemSeconds = (i: PlanItem) => i.sets * (i.perSide && i.unit === 's
 
 export function suggestWorkout(library: Exercise[], o: { focus: string; minutes: number; location: 'home' | 'gym'; level: Level; anchor?: Exercise; anyPlace?: boolean }) {
   const count = o.minutes >= 30 ? 6 : o.minutes >= 20 ? 5 : 4;
-  const group = o.focus.startsWith('group:') ? o.focus : '';
-  const usable = library.filter(e => (o.anyPlace || (availableAt(e, o.location) && hasCollectionVideo(e))) && !isPrep(e) && e.id !== o.anchor?.id && (!group || (e.tags ?? []).includes(group)));
+  const parts = focusParts(o.focus);
+  const groupOnly = o.focus.startsWith('group:') ? o.focus : '';
+  const usable = library.filter(e => {
+    if (!(o.anyPlace || (availableAt(e, o.location) && hasCollectionVideo(e))) || isPrep(e) || e.id === o.anchor?.id) return false;
+    if (groupOnly) return (e.tags ?? []).includes(groupOnly);
+    if (parts.tags.length && parts.groups) {
+      const tagged = parts.tags.some(tag => (e.tags ?? []).includes(tag));
+      const muscled = parts.groups.includes(groupOf(e) ?? '') || groupsOf(e).some(g => parts.groups!.includes(g));
+      return tagged || muscled;
+    }
+    if (parts.tags.length) return parts.tags.some(tag => (e.tags ?? []).includes(tag));
+    return true;
+  });
   const byLevel = usable.filter(e => RANK.indexOf(e.difficulty) <= RANK.indexOf(o.level));
   const pool = byLevel.length >= 3 ? byLevel : usable;
   let picks: Exercise[];
@@ -30,12 +53,12 @@ export function suggestWorkout(library: Exercise[], o: { focus: string; minutes:
     const muscles = new Set([...(o.anchor.primaryMuscles ?? []), ...(o.anchor.secondaryMuscles ?? [])]);
     const score = (e: Exercise) => [...(e.primaryMuscles ?? []), ...(e.secondaryMuscles ?? [])].filter(m => muscles.has(m)).length;
     picks = [o.anchor, ...[...pool].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))];
-  } else if (group) {
+  } else if (groupOnly || (parts.tags.length && !parts.groups)) {
     picks = [...pool];
   } else if (o.focus === 'cardio') {
     picks = [...CARDIO_IDS.map(id => pool.find(e => e.id === id)).filter((e): e is Exercise => !!e), ...pool];
   } else {
-    const groups = FOCUS_GROUPS[o.focus];
+    const groups = parts.groups;
     const inFocus = groups ? [...pool.filter(e => groups.includes(groupOf(e) ?? '')), ...pool.filter(e => !groups.includes(groupOf(e) ?? '') && groupsOf(e).some(g => groups.includes(g)))] : [];
     // full body: rotate through muscle groups so one area does not dominate
     const mixed = groups ? [] : ['legs', 'chest', 'core', 'back', 'shoulders', 'arms'].flatMap((g, i, all) => pool.filter(e => groupOf(e) === g).slice(0, 2).map((e, k) => ({ e, k: k * all.length + i }))).sort((a, b) => a.k - b.k).map(x => x.e);

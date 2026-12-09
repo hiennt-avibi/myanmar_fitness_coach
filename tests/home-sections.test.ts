@@ -117,7 +117,7 @@ test('Today rotates by the Yangon day and stays inside the group', () => {
 });
 
 test('curated items must be ready, unique and within the limit; an empty publish is refused', async () => {
-  const saved = await saveHomeSection({ titleEn: 'Round4 probe', titleMy: 'စမ်းသပ်', focus: 'all', showOnToday: false, showOnWorkouts: true, status: 'published', place: 'home' });
+  const saved = await saveHomeSection({ titleEn: 'Round4 probe', titleMy: 'စမ်းသပ်', muscles: ['all'], showOnToday: false, showOnWorkouts: true, status: 'published', place: 'home' });
   const section = saved.sections.find(row => row.titleEn === 'Round4 probe')!;
   probeId = section.id;
   sectionIds.push(section.id);
@@ -177,7 +177,7 @@ test('an automatic workout at the first position matches the workout without an 
 });
 
 test('a member does not see drafts, and section routes require the CMS session', async () => {
-  const hidden = await saveHomeSection({ titleEn: 'Round4 hidden', titleMy: 'ဖျောက်', focus: 'all', showOnToday: true, showOnWorkouts: true, status: 'draft', place: 'home' });
+  const hidden = await saveHomeSection({ titleEn: 'Round4 hidden', titleMy: 'ဖျောက်', muscles: ['all'], showOnToday: true, showOnWorkouts: true, status: 'draft', place: 'home' });
   const draft = hidden.sections.find(row => row.titleEn === 'Round4 hidden')!;
   sectionIds.push(draft.id);
   await saveHomeWorkout({ sectionId: draft.id, titleEn: 'Round4 hidden workout', titleMy: 'ဖျောက်', imageUrl: IMAGE, minutes: 10, mode: 'auto', status: 'published' });

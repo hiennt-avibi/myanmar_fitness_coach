@@ -110,7 +110,7 @@ export function ComponentsView() {
     try {
       const saved = await adminRequest<{ sections: AdminSection[] }>('sections/save', {
         ...(draft.id ? { id: draft.id } : {}), titleEn: draft.titleEn, titleMy: draft.titleMy,
-        todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, focus: draft.focus,
+        todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, muscles: [draft.focus],
         showOnToday: draft.showOnToday, showOnWorkouts: true, status, place,
       });
       setSections(saved.sections); setSectionForm(null); setNotice(status === 'draft' && draft.seed ? 'Đã ẩn nhóm. Nhóm gốc vẫn còn trong CMS.' : 'Đã lưu nhóm.');

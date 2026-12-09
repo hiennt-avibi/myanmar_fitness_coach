@@ -4,6 +4,7 @@ import { bannersFor, todayBanners } from '../features/home/workout-catalog';
 import en from '../locales/training-en';
 import my from '../locales/training-my';
 import { workoutsUi } from '../locales/workouts-ui';
+import { musclesFromFocus } from './section-muscles';
 
 type Writer = PrismaClient | Prisma.TransactionClient;
 type Place = 'home' | 'gym';
@@ -139,6 +140,7 @@ async function ensure(db: Writer, row: {
   await db.homeSection.create({
     data: {
       id: row.id, slug: row.slug, place: row.place, title: row.title, focus: row.focus,
+      muscles: musclesFromFocus(row.focus),
       workoutsOrder: row.workoutsOrder, todayOrder: row.todayOrder,
       showOnWorkouts: row.showOnWorkouts, showOnToday: row.showOnToday,
       todayImageUrl: row.todayImageUrl, todayImagePos: row.todayImagePos, todayMinutes: row.todayMinutes,

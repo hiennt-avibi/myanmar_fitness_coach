@@ -21,9 +21,11 @@ import { stretchItem, stretchPool } from '@/shared/stretch';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 import { collectionLocked } from './home-collections';
 import { loadPublishedHomeWorkout } from './home-sections';
+import { assertFocus } from './section-muscles';
 
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
-const FOCUS = z.union([z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS)]);
+const MULTI_FOCUS = /^multi:(?:[a-z]+|group:[a-z0-9-]{1,30})(?:,(?:[a-z]+|group:[a-z0-9-]{1,30})){0,4}$/;
+const FOCUS = z.union([z.enum(['stretch','all','upper','legs','core','cardio','push','pull','chest','back','arms','upperCore','shoulders']), z.string().regex(GROUP_FOCUS), z.string().regex(MULTI_FOCUS)]);
 const MINUTES = z.union([z.literal(10),z.literal(15),z.literal(20),z.literal(30)]);
 function asMove(row: { id: string; name: string; difficulty: string; tracking: string; equipment: unknown; primaryMuscles: unknown; secondaryMuscles: unknown; tags: unknown; guidance: unknown; cmsManaged: boolean; videoUrl: string | null }): Exercise {
   const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
@@ -125,6 +127,17 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
     const fresh=inPlace.filter(e=>!avoid.has(e.id)&&(e.tags as string[]).includes(input.focus));
     const level=profile.experience as Level;
     const s=suggestWorkout(fresh as unknown as Exercise[],{focus:input.focus,minutes:input.minutes,location:input.location,level});
+    if(!s.items.length)throw new ApiError(422,'NOT_ENOUGH_EXERCISES');
+    return {...s,requestedMinutes:input.minutes,location:input.location};
+  }
+  // multi: focuses skip the weekly plan builder and use the suggestion pool for every listed key.
+  if(input.focus.startsWith('multi:')&&!input.exerciseId){
+    await assertFocus(input.focus);
+    const avoid=new Set(recent.map(x=>x.exerciseId));
+    const fresh=inPlace.filter(e=>!avoid.has(e.id));
+    const level=profile.experience as Level;
+    let s=suggestWorkout(fresh as unknown as Exercise[],{focus:input.focus,minutes:input.minutes,location:input.location,level});
+    if(!s.items.length)s=suggestWorkout(everything as unknown as Exercise[],{focus:input.focus,minutes:input.minutes,location:input.location,level,anyPlace:true});
     if(!s.items.length)throw new ApiError(422,'NOT_ENOUGH_EXERCISES');
     return {...s,requestedMinutes:input.minutes,location:input.location};
   }

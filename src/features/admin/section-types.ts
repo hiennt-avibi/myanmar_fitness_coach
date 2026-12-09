@@ -7,6 +7,7 @@ export type AdminWorkout = {
 };
 export type AdminSection = {
   id: string; slug: string; place: Place; titleEn: string; titleMy: string; focus: string | null;
+  muscles: string[];
   workoutsOrder: number; todayOrder: number; showOnWorkouts: boolean; showOnToday: boolean;
   todayImageUrl: string; todayImagePos: string; todayMinutes: number | null;
   access: 'free' | 'premium'; status: 'draft' | 'published'; seed: boolean; workouts: AdminWorkout[];

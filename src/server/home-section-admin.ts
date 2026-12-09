@@ -1,13 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { GYM_BANNERS, HOME_BANNERS } from '@/features/home/workout-catalog';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
-import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
+import { assertMuscles, focusFromMuscles, musclesFromFocus, parseMuscles } from './section-muscles';
 
 const PLACES = ['home', 'gym'] as const;
-const FOCUSES = [...new Set([...HOME_BANNERS, ...GYM_BANNERS].map(banner => banner.focus))];
 const CMS_IMAGE = /^\/api\/media\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/;
 const LOCAL_IMAGE = /^\/images\/[a-z0-9/_.-]+\.(?:jpg|png|webp)$/;
 const IMAGE_POS = /^(100|[1-9]?[0-9])% (100|[1-9]?[0-9])%$/;
@@ -21,7 +19,7 @@ type WorkoutRow = {
   mode: string; position: number; status: string; items: ItemRow[];
 };
 type SectionRow = {
-  id: string; slug: string; place: string; title: unknown; focus: string | null;
+  id: string; slug: string; place: string; title: unknown; focus: string | null; muscles: unknown;
   workoutsOrder: number; todayOrder: number; showOnWorkouts: boolean; showOnToday: boolean;
   todayImageUrl: string | null; todayImagePos: string; todayMinutes: number | null;
   access: string; status: string; workouts: WorkoutRow[];
@@ -33,7 +31,7 @@ const sectionSave = z.object({
   titleMy: z.string().trim().min(1).max(120),
   todayImageUrl: z.string().trim().max(300).nullable().optional(),
   todayImagePos: z.string().regex(IMAGE_POS).optional(),
-  focus: z.string().trim().min(1).max(40).optional(),
+  muscles: z.array(z.string().trim().min(1).max(40)).min(1).max(5),
   showOnToday: z.boolean(),
   showOnWorkouts: z.boolean(),
   status: z.enum(['draft', 'published']),
@@ -81,9 +79,11 @@ function viewWorkout(row: WorkoutRow) {
 
 function viewSection(row: SectionRow) {
   const title = titles(row.title);
+  const muscles = parseMuscles(row.muscles);
   return {
     id: row.id, slug: row.slug, place: row.place,
     titleEn: title.en ?? '', titleMy: title.my ?? '', focus: row.focus,
+    muscles: muscles.length ? muscles : musclesFromFocus(row.focus),
     workoutsOrder: row.workoutsOrder, todayOrder: row.todayOrder,
     showOnWorkouts: row.showOnWorkouts, showOnToday: row.showOnToday,
     todayImageUrl: row.todayImageUrl ?? '', todayImagePos: row.todayImagePos, todayMinutes: row.todayMinutes,
@@ -108,11 +108,6 @@ function acceptImage(url: string, previous: string | null) {
   if (!CMS_IMAGE.test(url) && !LOCAL_IMAGE.test(url)) throw new ApiError(400, 'IMAGE_URL');
 }
 
-async function assertFocus(focus: string) {
-  if (!FOCUSES.includes(focus) && !GROUP_FOCUS.test(focus)) throw new ApiError(400, 'FOCUS_UNKNOWN');
-  if (GROUP_FOCUS.test(focus) && !await publishedGroupSlug(focus.slice('group:'.length))) throw new ApiError(400, 'FOCUS_UNKNOWN');
-}
-
 async function newSlug(place: string) {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const slug = `s-${randomBytes(4).toString('hex')}`;
@@ -122,15 +117,16 @@ async function newSlug(place: string) {
   throw new ApiError(409, 'PLACE_TAKEN');
 }
 
-/** Create or edit a section. Access follows the focus and is not taken from the client. Seed sections stay in the table. */
+/** Create or edit a section. Access follows the derived focus and is not taken from the client. Seed sections stay in the table. */
 export async function saveHomeSection(raw: unknown) {
   const input = sectionSave.parse(raw);
   const existing = input.id ? await prisma.homeSection.findUnique({ where: { id: input.id } }) : null;
   if (input.id && !existing) throw new ApiError(404, 'NOT_FOUND');
-  const focus = input.focus ?? existing?.focus ?? '';
-  if (!existing && !input.focus) throw new ApiError(400, 'FOCUS_REQUIRED');
-  if (input.focus) await assertFocus(input.focus);
-  else if (!focus) throw new ApiError(400, 'FOCUS_REQUIRED');
+  const rawMuscles = [...new Set(input.muscles.map(key => key.trim()).filter(Boolean))];
+  // A single combo key from the current select (upperCore/push/pull) expands to its muscle list.
+  const muscles = rawMuscles.length === 1 ? musclesFromFocus(rawMuscles[0]) : rawMuscles;
+  await assertMuscles(muscles);
+  const focus = focusFromMuscles(muscles);
   const image = input.todayImageUrl?.trim() || null;
   if (image) acceptImage(image, existing?.todayImageUrl ?? null);
   const slug = existing?.slug ?? await newSlug(input.place);
@@ -139,7 +135,7 @@ export async function saveHomeSection(raw: unknown) {
   const data = {
     title: { en: input.titleEn, my: input.titleMy },
     todayImageUrl: image, todayImagePos: input.todayImagePos ?? existing?.todayImagePos ?? '50% 40%',
-    focus, showOnToday: input.showOnToday, showOnWorkouts: true, status: input.status, place: input.place,
+    focus, muscles, showOnToday: input.showOnToday, showOnWorkouts: true, status: input.status, place: input.place,
     todayMinutes: input.todayMinutes === undefined ? existing?.todayMinutes ?? null : input.todayMinutes,
     access: (FREE_FOCUS as readonly string[]).includes(focus) ? 'free' : 'premium',
   };

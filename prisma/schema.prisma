@@ -774,6 +774,8 @@ model HomeSection {
   place          String
   title          Json
   focus          String?
+  /// Muscle keys the CMS ticked (1–5). The app still builds workouts from focus.
+  muscles        Json     @default("[]")
   workoutsOrder  Int      @default(0)
   todayOrder     Int      @default(0)
   showOnWorkouts Boolean  @default(true)
