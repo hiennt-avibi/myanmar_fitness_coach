@@ -58,7 +58,7 @@ export function CoachView() {
       <div className="mf-ch-sh">
         <p className="mf-ch-lead">{t.memoryHint}</p>
         <form onSubmit={saveMemory} className="form-stack">{MEMORY_KEYS.map(k => <label key={k}>{tt.memoryFields[k]}<textarea disabled={!extras || savingMemory} aria-label={tt.memoryFields[k]} value={memory[k] ?? ''} onChange={event => setMemory({ ...memory, [k]: event.target.value })} maxLength={500} rows={2} placeholder={tt.memoryHints[k]}/></label>)}
-          <button className="button primary" disabled={!extras || savingMemory || !changedKeys.length}>{savingMemory ? t.working : t.saveMemory}</button></form>
+          <button type="submit" className="button primary" disabled={!extras || savingMemory || !changedKeys.length}>{savingMemory ? t.working : t.saveMemory}</button></form>
       </div>
     </Modal>}
     {sheet === 'insights' && <Modal title={t.coachInsights} close={closeSheet}>
