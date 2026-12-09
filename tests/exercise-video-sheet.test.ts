@@ -30,6 +30,13 @@ test('open sheet is a dialog named after the exercise, with video and a Close co
   expect(html).toContain('<video');
   expect(html).toContain('src="/v.mp4"');
   expect(html).toContain('mf-ex-frame');
+  expect(html).not.toMatch(/<video[^>]*\scontrols(?:[\s>=])/);
+  expect(html).toContain('mf-ex-hud');
+  expect(html).toContain('mf-ex-bar');
+  expect(html).toContain('aria-label="Pause"');
+  expect(html).toContain('aria-label="Sound off"');
+  expect(html).toContain('aria-label="Full screen"');
+  expect(html).toContain('0:00 / 0:00');
 });
 
 test('sheet without a video shows the thumbnail and noVideo copy', () => {
@@ -59,11 +66,12 @@ test('workout intro opens one sheet instead of an inline video', () => {
   expect(source).not.toContain('wi-video');
 });
 
-test('sheet video uses contain, not a 16:9 cover crop', () => {
+test('sheet video fills a 16:9 cover player with a custom overlay, not native chrome', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
   const block = css.slice(css.indexOf('.mf-ex-frame'));
-  expect(block).toContain('object-fit:contain');
-  expect(block).toMatch(/\.mf-ex-frame video,\s*\.mf-ex-frame img\{[^}]*max-width:100%/);
-  expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
-  expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:cover/);
+  expect(block).toMatch(/\.mf-ex-frame\{[^}]*aspect-ratio:16\/9/);
+  expect(block).toMatch(/\.mf-ex-frame video,\s*\.mf-ex-frame img\{[^}]*object-fit:cover/);
+  expect(block).toContain('.mf-ex-hud');
+  expect(block).toContain('.mf-ex-bar');
+  expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:contain/);
 });
