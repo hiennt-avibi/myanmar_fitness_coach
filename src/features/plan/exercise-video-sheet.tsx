@@ -5,7 +5,7 @@ import { localExercise } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
 import { clock, useTrainingLanguage } from '@/shared/training-language';
 import { trimOf, trimProps } from '@/shared/video-trim';
-import { playbackSource, prefersLightVideo } from '@/shared/video-source';
+import { playbackSource } from '@/shared/video-source';
 import type { Exercise } from '@/shared/types';
 import { Modal } from '@/shared/ui';
 
@@ -53,7 +53,7 @@ export function ExerciseVideoSheet({ exercise, open, onClose }: { exercise: Exer
     };
   }, [open, exercise?.id]);
   if (!open || !exercise) return null;
-  const src = playbackSource(exercise.videoUrl, prefersLightVideo());
+  const src = playbackSource(exercise.videoUrl, false);
   return <Modal title={name} close={close} align="center">
     <div className="mf-ex-body">
       {src
@@ -89,7 +89,7 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
       if (dragging.current) { showHud(); return; }
       hudOn.current = false;
       setHud(false);
-    }, 2800);
+    }, 2000);
   }
   function bind(node: HTMLVideoElement | null) {
     videoRef.current = node;

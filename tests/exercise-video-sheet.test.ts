@@ -70,6 +70,7 @@ test('workout intro opens one sheet instead of an inline video', () => {
 test('sheet video keeps a custom overlay and native-aspect contain, including fullscreen', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
   const block = css.slice(css.indexOf('.mf-ex-frame'));
+  const sheet = readFileSync(new URL('../src/features/plan/exercise-video-sheet.tsx', import.meta.url), 'utf8');
   expect(block).toContain('object-fit:contain');
   expect(block).toContain('.mf-ex-hud');
   expect(block).toContain('.mf-ex-bar');
@@ -79,4 +80,10 @@ test('sheet video keeps a custom overlay and native-aspect contain, including fu
   expect(block).toContain('max-height:100dvh!important');
   expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
   expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:cover/);
+  expect(block).not.toContain('56dvh');
+  expect(block).not.toContain('520px');
+  expect(sheet).toContain('playbackSource(exercise.videoUrl, false)');
+  expect(sheet).toContain(', 2000)');
+  expect(sheet).not.toContain('2800');
+  expect(sheet).not.toContain('prefersLightVideo');
 });
