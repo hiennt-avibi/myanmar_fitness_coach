@@ -105,12 +105,12 @@ export function ComponentsView() {
     window.addEventListener('pointerup', onUp);
   }
   async function saveSection(draft: SectionDraft, status: 'draft' | 'published') {
-    if (!draft.focus || (draft.showOnToday && !draft.imageUrl)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
+    if (!draft.muscles.length || (draft.showOnToday && !draft.imageUrl)) { setError('Không lưu được. Kiểm tra nội dung và thử lại.'); return; }
     setBusy(true); setError('');
     try {
       const saved = await adminRequest<{ sections: AdminSection[] }>('sections/save', {
         ...(draft.id ? { id: draft.id } : {}), titleEn: draft.titleEn, titleMy: draft.titleMy,
-        todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, muscles: [draft.focus],
+        todayImageUrl: draft.imageUrl || null, todayImagePos: `${draft.x}% ${draft.y}%`, muscles: draft.muscles,
         showOnToday: draft.showOnToday, showOnWorkouts: true, status, place,
       });
       setSections(saved.sections); setSectionForm(null); setNotice(status === 'draft' && draft.seed ? 'Đã ẩn nhóm. Nhóm gốc vẫn còn trong CMS.' : 'Đã lưu nhóm.');

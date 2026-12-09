@@ -3,28 +3,33 @@ import { useCmsLanguage } from '@/shared/cms-language';
 import { useState, type FormEvent, type MouseEvent } from 'react';
 import { Upload } from 'lucide-react';
 import { Modal } from '@/shared/ui';
-import { GYM_BANNERS, HOME_BANNERS } from '@/features/home/workout-catalog';
 import { GroupFields, groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { posOf, uploadCmsImage, type AdminSection } from './section-types';
 
-const FOCUSES = [...new Set([...HOME_BANNERS, ...GYM_BANNERS].map(banner => banner.focus))];
-const FOCUS_VI: Record<string, string> = {
-  stretch: 'Giãn cơ', all: 'Toàn thân', push: 'Đẩy', pull: 'Kéo', chest: 'Ngực', back: 'Lưng', shoulders: 'Vai',
-  arms: 'Tay', legs: 'Chân', core: 'Bụng', cardio: 'Cardio', upperCore: 'Thân trên và bụng',
+const MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+const SPECIAL_KEYS = ['stretch', 'cardio', 'all'] as const;
+const MUSCLE_LABEL: Record<(typeof MUSCLE_KEYS)[number], string> = {
+  chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', core: 'Bụng',
 };
+const SPECIAL_LABEL: Record<(typeof SPECIAL_KEYS)[number], string> = {
+  stretch: 'Giãn cơ', cardio: 'Cardio', all: 'Toàn thân',
+};
+const MAX_MUSCLES = 5;
+const isSpecial = (key: string) => (SPECIAL_KEYS as readonly string[]).includes(key);
 
 export type SectionDraft = {
   id?: string; titleEn: string; titleMy: string; imageUrl: string; x: number; y: number;
-  focus: string; showOnToday: boolean; showOnWorkouts: boolean; seed: boolean;
+  muscles: string[]; showOnToday: boolean; showOnWorkouts: boolean; seed: boolean;
 };
 
 export function sectionDraft(section?: AdminSection): SectionDraft {
   const pos = posOf(section?.todayImagePos ?? '');
+  const muscles = section?.muscles?.length ? [...section.muscles] : [];
   return section ? {
     id: section.id, titleEn: section.titleEn, titleMy: section.titleMy, imageUrl: section.todayImageUrl,
-    x: pos.x, y: pos.y, focus: section.focus ?? '', showOnToday: section.showOnToday, showOnWorkouts: true,
+    x: pos.x, y: pos.y, muscles, showOnToday: section.showOnToday, showOnWorkouts: true,
     seed: section.seed,
-  } : { titleEn: '', titleMy: '', imageUrl: '', x: 50, y: 40, focus: '', showOnToday: false, showOnWorkouts: true, seed: false };
+  } : { titleEn: '', titleMy: '', imageUrl: '', x: 50, y: 40, muscles: [], showOnToday: false, showOnWorkouts: true, seed: false };
 }
 
 export function SectionForm({ draft, groups, busy, error, onClose, onError, onSave, onDelete, onGroups }: {
@@ -35,6 +40,8 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
   const [form, setForm] = useState(draft);
   const [addingGroup, setAddingGroup] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const specialOn = form.muscles.length === 1 && isSpecial(form.muscles[0]);
+  const atCap = form.muscles.length >= MAX_MUSCLES;
   async function upload(file: File | undefined) {
     if (!file) return;
     setUploading(true); onError('');
@@ -48,7 +55,25 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
     const y = Math.min(100, Math.max(0, Math.round((event.clientY - rect.top) / rect.height * 100)));
     setForm(current => ({ ...current, x, y }));
   }
+  function pickMuscle(key: string) {
+    setAddingGroup(false);
+    setForm(current => {
+      if (current.muscles.includes(key)) return { ...current, muscles: current.muscles.filter(item => item !== key) };
+      if (current.muscles.length === 1 && isSpecial(current.muscles[0])) return { ...current, muscles: [key] };
+      if (current.muscles.length >= MAX_MUSCLES) return current;
+      return { ...current, muscles: [...current.muscles, key] };
+    });
+  }
+  function pickSpecial(key: (typeof SPECIAL_KEYS)[number]) {
+    setAddingGroup(false);
+    setForm(current => ({ ...current, muscles: current.muscles.length === 1 && current.muscles[0] === key ? [] : [key] }));
+  }
   function submit(event: FormEvent) { event.preventDefault(); }
+  function save(status: 'draft' | 'published') {
+    if (!form.muscles.length) { onError('Hãy chọn nhóm cơ.'); return; }
+    onSave(form, status);
+  }
+  const custom = groups.filter(group => group.status === 'published' || form.muscles.includes(`group:${group.slug}`));
   return <Modal title={tr(form.id ? 'Sửa nhóm' : 'Thêm nhóm')} close={() => { if (!busy && !uploading) onClose(); }}>
     <form className="ds-cms-form hc-card-form" onSubmit={submit}>
       <button type="button" className="hc-focal" onClick={point} aria-label={tr("Bấm lên ảnh để chọn điểm lấy nét")}>
@@ -61,15 +86,41 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
       <label>{tr("Điểm lấy nét ngang")}<input type="range" min={0} max={100} value={form.x} onChange={e => setForm({ ...form, x: Number(e.target.value) })}/></label>
       <label>{tr("Điểm lấy nét dọc")}<input type="range" min={0} max={100} value={form.y} onChange={e => setForm({ ...form, y: Number(e.target.value) })}/></label>
       <label className="ds-check"><input type="checkbox" checked={form.showOnToday} onChange={e => setForm({ ...form, showOnToday: e.target.checked })}/>{tr("Hiện trong Today")}</label>
-      <label>{tr("Nhóm cơ")}<select required={!form.id} value={form.focus} onChange={e => { if (e.target.value === '__add__') { setAddingGroup(true); return; } setAddingGroup(false); setForm({ ...form, focus: e.target.value }); }}><option value="">{tr("Chọn nhóm cơ")}</option>{FOCUSES.map(focus => <option key={focus} value={focus}>{tr(FOCUS_VI[focus] ?? focus)}</option>)}{groups.filter(group => group.status === 'published' || `group:${group.slug}` === form.focus).map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</option>)}<option value="__add__">{tr("+ Thêm nhóm mới")}</option></select></label>
-      {addingGroup && <GroupFields onDone={(next, slug) => { onGroups(next); setAddingGroup(false); setForm(current => ({ ...current, focus: `group:${slug}` })); }}/>}
+      <fieldset className="ds-metadata-tags"><legend>{tr("Nhóm cơ")}</legend>
+        {MUSCLE_KEYS.map(key => {
+          const on = form.muscles.includes(key);
+          return <label key={key} className="ds-check"><input type="checkbox" checked={on} disabled={specialOn || (!on && atCap)} onChange={() => pickMuscle(key)}/>{tr(MUSCLE_LABEL[key])}</label>;
+        })}
+        {custom.map(group => {
+          const key = `group:${group.slug}`;
+          const on = form.muscles.includes(key);
+          return <label key={group.id} className={`ds-check${group.status === 'hidden' ? ' is-hidden' : ''}`}><input type="checkbox" checked={on} disabled={specialOn || (!on && atCap)} onChange={() => pickMuscle(key)}/>{groupTitle(group, locale)}{group.status === 'hidden' ? ` · ${tr("Đã ẩn")}` : ''}</label>;
+        })}
+        <button type="button" className="ds-link" disabled={busy || specialOn || (!addingGroup && atCap && !form.muscles.some(key => key.startsWith('group:')))} onClick={() => setAddingGroup(true)}>{tr("+ Thêm nhóm mới")}</button>
+        {atCap && !specialOn && <small className="ds-support">{tr("Tối đa 5 nhóm")}</small>}
+        {!form.muscles.length && <small className="ds-error">{tr("Hãy chọn nhóm cơ.")}</small>}
+      </fieldset>
+      {addingGroup && !specialOn && <GroupFields onDone={(next, slug) => {
+        onGroups(next); setAddingGroup(false);
+        setForm(current => {
+          const key = `group:${slug}`;
+          if (current.muscles.includes(key)) return current;
+          if (current.muscles.length === 1 && isSpecial(current.muscles[0])) return { ...current, muscles: [key] };
+          if (current.muscles.length >= MAX_MUSCLES) return current;
+          return { ...current, muscles: [...current.muscles, key] };
+        });
+      }}/>}
+      <fieldset className="ds-metadata-tags ds-choice-row"><legend>{tr("Loại đặc biệt")}</legend>
+        {SPECIAL_KEYS.map(key => <label key={key} className="ds-chip-radio"><input type="radio" name="section-special" checked={form.muscles.length === 1 && form.muscles[0] === key} onChange={() => pickSpecial(key)}/>{tr(SPECIAL_LABEL[key])}</label>)}
+        <button type="button" className="ds-link" disabled={!specialOn} onClick={() => setForm(current => ({ ...current, muscles: [] }))}>{tr("Bỏ chọn")}</button>
+      </fieldset>
       {form.seed && <p className="ds-support">{tr("Nhóm gốc chỉ được ẩn, không xóa.")}</p>}
       {!form.seed && form.id && <button type="button" className="ds-link" disabled={busy} onClick={onDelete}>{tr("Xóa nhóm")}</button>}
       <div className="ds-cms-actions">
         {error && <p role="alert" className="ds-error">{tr(error)}</p>}
         <button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={onClose}>{tr("Huỷ")}</button>
-        <button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={() => onSave(form, 'draft')}>{tr(busy ? 'Đang lưu…' : 'Lưu nháp')}</button>
-        <button type="button" className="ds-btn ds-btn-primary" disabled={busy || uploading} onClick={() => onSave(form, 'published')}>{tr("Lưu và xuất bản")}</button>
+        <button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading || !form.muscles.length} onClick={() => save('draft')}>{tr(busy ? 'Đang lưu…' : 'Lưu nháp')}</button>
+        <button type="button" className="ds-btn ds-btn-primary" disabled={busy || uploading || !form.muscles.length} onClick={() => save('published')}>{tr("Lưu và xuất bản")}</button>
       </div>
     </form>
   </Modal>;
