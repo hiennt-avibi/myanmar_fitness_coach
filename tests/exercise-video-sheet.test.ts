@@ -72,7 +72,9 @@ test('sheet video keeps a custom overlay and native-aspect contain, including fu
   expect(block).toContain('object-fit:contain');
   expect(block).toContain('.mf-ex-hud');
   expect(block).toContain('.mf-ex-bar');
-  expect(block).toMatch(/:fullscreen video[^}]*object-fit:contain/);
+  expect(block).toContain('.mf-ex-frame.is-wide');
+  expect(block).toMatch(/video:fullscreen[^}]*object-fit:contain\s*!important/);
+  expect(block).toContain('max-height:100dvh!important');
   expect(block).not.toMatch(/aspect-ratio:\s*16\s*\/\s*9/);
   expect(block).not.toMatch(/\.mf-ex-frame video[^}]*object-fit:cover/);
 });

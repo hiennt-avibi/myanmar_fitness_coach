@@ -75,6 +75,7 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [wide, setWide] = useState(false);
+  const rejecting = useRef(false);
   const pct = `${duration > 0 ? Math.min(100, (time / duration) * 100) : 0}%`;
   function bind(node: HTMLVideoElement | null) {
     videoRef.current = node;
@@ -99,8 +100,14 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
   function toggleWide() {
     const frame = frameRef.current;
     if (!frame) return;
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void frame.requestFullscreen?.();
+    if (document.fullscreenElement || wide) {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      setWide(false);
+      return;
+    }
+    setWide(true);
+    const request = frame.requestFullscreen?.bind(frame);
+    if (request) void request().catch(() => {});
   }
   function seek(seconds: number) {
     const video = videoRef.current;
@@ -109,12 +116,26 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
     if (video) video.currentTime = start + next;
   }
   useEffect(() => {
-    const onFs = () => setWide(!!document.fullscreenElement);
+    const onFs = () => {
+      const el = document.fullscreenElement;
+      if (el && el !== frameRef.current) {
+        rejecting.current = true;
+        void document.exitFullscreen();
+        setWide(true);
+        return;
+      }
+      if (!el && rejecting.current) {
+        rejecting.current = false;
+        setWide(true);
+        return;
+      }
+      setWide(!!el);
+    };
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
-  return <div className="mf-ex-frame" ref={frameRef}>
-    <video ref={bind} src={src} poster={exercise.thumbnailUrl ?? undefined} autoPlay muted loop playsInline disablePictureInPicture
+  return <div className={`mf-ex-frame${wide ? ' is-wide' : ''}`} ref={frameRef}>
+    <video ref={bind} src={src} poster={exercise.thumbnailUrl ?? undefined} autoPlay muted loop playsInline disablePictureInPicture controlsList="nofullscreen"
       onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
       onLoadedMetadata={event => setDuration(windowOf(event.currentTarget).length)}
       onDurationChange={event => setDuration(windowOf(event.currentTarget).length)}
