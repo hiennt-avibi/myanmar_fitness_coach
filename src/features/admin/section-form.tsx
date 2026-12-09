@@ -82,10 +82,12 @@ export function SectionForm({ draft, groups, busy, error, onClose, onError, onSa
     .sort((a, b) => customRank(a.slug) - customRank(b.slug) || a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug));
   return <Modal title={tr(form.id ? 'Sửa nhóm' : 'Thêm nhóm')} close={() => { if (!busy && !uploading) onClose(); }}>
     <form className="ds-cms-form hc-card-form" onSubmit={submit}>
-      <button type="button" className="hc-focal" onClick={point} aria-label={tr("Bấm lên ảnh để chọn điểm lấy nét")}>
-        <i style={{ backgroundImage: form.imageUrl ? `url(${form.imageUrl})` : undefined, backgroundPosition: `${form.x}% ${form.y}%` }}/>
-        <strong>{form.titleEn || tr("Ảnh Today")}</strong>
-      </button>
+      <div className="hc-focal-slot">
+        <button type="button" className="hc-focal" onClick={point} aria-label={tr("Bấm lên ảnh để chọn điểm lấy nét")}>
+          <i style={{ backgroundImage: form.imageUrl ? `url(${form.imageUrl})` : undefined, backgroundPosition: `${form.x}% ${form.y}%` }}/>
+          <strong>{form.titleEn || tr("Ảnh Today")}</strong>
+        </button>
+      </div>
       <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
       <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
       <div className="ds-upload-row"><label className="ds-file"><Upload size={20}/>{tr(uploading ? 'Đang tải lên…' : 'Tải ảnh Today')}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => void upload(e.target.files?.[0])}/></label><small>{tr("Ảnh Today khác ảnh từng bài. JPG, PNG hoặc WebP.")}</small></div>
