@@ -1,6 +1,6 @@
 'use client';
-import { trimOf, trimProps } from '@/shared/video-trim';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ExerciseVideoSheet } from './exercise-video-sheet';
 import { ChevronLeft, ChevronRight, Crown, Info, Loader2, Repeat2, Timer } from 'lucide-react';
 import { BeeAvatar } from '../gamification/mascot';
 import { CreditCost } from '../billing/plans-sheet';
@@ -29,6 +29,7 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
   const LENGTHS=[10,15,20,30] as const;const pickLen=(m:number)=>LENGTHS.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
   const mins = pickLen(minutes); const [longer, setLonger] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [selected, setSelected] = useState<string|null>(null), [warn, setWarn] = useState(false);
+  const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const location = selectedLocation ?? getLocation(data.profile?.trainingLocation, data.trainingModes);
   // Premium flag: Change moves and a non-zero shuffle need workout_options. A locked session stays at medium.
   const optionsLocked = useBilling().locked('workout_options');
@@ -83,15 +84,17 @@ export function WorkoutIntro({ focus, minutes, title, image, back, startIntensit
         return note?<p className="ds-note" role="note"><Info size={18} aria-hidden="true"/><span>{note}</span></p>:null;})()}
       <div className="mf-qw-chips"><span>~{Math.ceil(day.seconds/60)} {tt.ux.min}</span><span>{day.items.length} {tt.ux.exercises}</span><span>{tt[location]}</span></div>
       {!warn && !longer && mode !== 'curated' && day.mode !== 'curated' && day.minutes < minutes-2 && <p className="mf-qw-lead">{u.budgetHint}</p>}
-      <ol className="mf-qw-list" key={shuffle}>{day.items.map((i,n)=>{const e=library.find(e=>e.id===i.id);if(!e)return null;return <li key={i.id} className={selected===i.id?'open':''} style={{'--i':n} as React.CSSProperties}>
-        <button type="button" className="mf-qw-row" aria-expanded={selected===i.id} onClick={()=>setSelected(selected===i.id?null:i.id)}>
+      <ol className="mf-qw-list" key={shuffle}>{day.items.map((i,n)=>{const e=library.find(e=>e.id===i.id);if(!e)return null;return <li key={i.id} style={{'--i':n} as React.CSSProperties}>
+        <button type="button" className="mf-qw-row" ref={el => { rowRefs.current[i.id] = el; }} aria-haspopup="dialog" aria-expanded={selected===i.id} onClick={()=>setSelected(i.id)}>
           <span className="mf-qw-thumb"><img src={e.thumbnailUrl??image} alt=""/></span>
           <span className="mf-qw-row-tx"><strong>{n+1} · {localExercise(e,locale).name.split('—')[0].trim()}</strong>
             <span className="mf-qw-row-m"><span><Repeat2 size={14} aria-hidden="true"/>{i.sets} × {i.target}{i.unit==='seconds'?` ${tt.ux.sec}`:''}</span>{i.perSide&&<span>{u.left} / {u.right}</span>}<span><Timer size={14} aria-hidden="true"/>{u.rest} {i.unit==='reps'?Math.min(120,Math.max(45,Math.round(i.rest))):setRest(i.rest)}s</span></span>
             {(i.weightKg??0)>0&&<small className="load-hint">{coachLoad[L].suggested.replace('{kg}',String(i.weightKg))}</small>}</span>
           <b className="mf-qw-go" aria-hidden="true"><ChevronRight size={18}/></b></button>
-        {selected===i.id&&e.videoUrl&&<video {...trimProps(trimOf(e))} className="wi-video mf-qw-video" src={playbackSource(e.videoUrl,prefersLightVideo())!} autoPlay muted loop playsInline controls/>}
       </li>;})}</ol>
+      <ExerciseVideoSheet exercise={selected ? library.find(e => e.id === selected) ?? null : null} open={!!selected} onClose={() => {
+        const id = selected; setSelected(null); requestAnimationFrame(() => { if (id) rowRefs.current[id]?.focus(); });
+      }}/>
       {(day.moreLocked??0)>0&&<button type="button" className="mf-qw-more" onClick={()=>openPlans('full_workout')}><Crown size={18} aria-hidden="true"/><span>{qd.more.replace('{n}',String(day.moreLocked))}</span><em>Premium</em><ChevronRight size={18} aria-hidden="true"/></button>}
       {focus!=='stretch'&&mode!=='curated'&&day.mode!=='curated'&&<div className="mf-qw-shuffle"><button type="button" disabled={shuffle>=5} onClick={()=>{if(optionsLocked){openPlans('workout_options');return;}setExclude(day.items.map(i=>i.id));setShuffle(s=>s+1);}}><BeeAvatar mood="happy" size={24} label=""/>{shuffle>=5?fc.shuffleDone:fc.shuffle}{optionsLocked&&<Crown size={16} aria-label="Premium" className="mf-qw-crown"/>}</button>{!optionsLocked&&shuffle<5&&<CreditCost action="workout_pick"/>}{day.picker==='llm'&&<small>{fc.ai}</small>}</div>}
       <StartBar label={busy?tt.ux.starting:data.activeSession?tt.ux.resume:tt.ux.start} busy={busy} icon={busy?<Loader2 className="spin" size={22}/>:undefined} onStart={()=>void start()}/>
