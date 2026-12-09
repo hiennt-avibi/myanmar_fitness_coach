@@ -642,9 +642,8 @@ div.ds-stat{cursor:default}
 .hc-wk.is-dragging .mf-qc{cursor:grabbing}
 .hc-wk .mf-qc.is-hidden{opacity:.55}
 .hc-wk-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.hc-wk-bar>button,.hc-menu>button{min-height:28px;padding:2px 6px;border-radius:8px;background:var(--ds-surface-2);color:var(--ds-ink);font:600 12px/1.3 var(--ds-font)}
-.hc-menu{display:inline-flex;flex-direction:column;align-items:stretch}
-.hc-menu>button+button{white-space:nowrap}
+.hc-wk-bar>button{min-height:28px;padding:2px 6px;border-radius:8px;background:var(--ds-surface-2);color:var(--ds-ink);font:600 12px/1.3 var(--ds-font)}
+.hc-wk-bar>button.hc-delete{color:var(--ds-danger)}
 .hc-wk-row>button.mf-qc.hc-add-card{align-self:flex-start;flex:none;width:min(72vw,260px);height:auto;aspect-ratio:1/1;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:1px dashed rgb(255 255 255/.45);background:rgb(5 7 12/.35)}
 /* Wrapper keeps aspect-ratio height in the CMS form grid; overflow:hidden on the
    button alone would shrink the grid row to the title line and stack fields on the image. */

@@ -1,7 +1,7 @@
 'use client';
 import { useCmsLanguage } from '@/shared/cms-language';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Check, ChevronDown, ChevronUp, Clock, Dumbbell, Home, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Clock, Dumbbell, Home, Plus, Search } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 import { SectionForm, sectionDraft, type SectionDraft } from './section-form';
@@ -36,7 +36,6 @@ export function ComponentsView() {
   const [sectionForm, setSectionForm] = useState<SectionDraft | null>(null);
   const [workoutForm, setWorkoutForm] = useState<WorkoutDraft | null>(null);
   const [remove, setRemove] = useState<RemoveTarget | null>(null);
-  const [menu, setMenu] = useState('');
   const [drag, setDrag] = useState<{ sectionId: string; id: string; ids: string[] } | null>(null);
   const dragged = useRef(false);
   async function load(next = place) {
@@ -214,7 +213,7 @@ export function ComponentsView() {
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>{tr("Sửa")}</button>
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout, true)); }}>{tr("Video ({0})").replaceAll('{0}', String(workout.mode === 'curated' ? workout.items.length : 0))}</button>
             <button type="button" disabled={busy} onClick={() => void toggleWorkout(section, workout)}>{tr(workout.status === 'published' ? 'Ẩn' : 'Hiện')}</button>
-            {!workout.seed && <span className="hc-menu"><button type="button" aria-expanded={menu === workout.id} aria-label={tr("Thêm thao tác")} onClick={() => setMenu(menu === workout.id ? '' : workout.id)}><MoreHorizontal size={16}/></button>{menu === workout.id && <button type="button" onClick={() => { setMenu(''); setError(''); setRemove({ kind: 'workout', id: workout.id, title: workout.titleEn }); }}>{tr("Xóa")}</button>}</span>}
+            {!workout.seed && <button type="button" className="hc-delete" disabled={busy} onClick={() => { setError(''); setRemove({ kind: 'workout', id: workout.id, title: workout.titleEn }); }}>{tr("Xoá")}</button>}
           </div>
         </div>)}
         <button type="button" className="mf-qc hc-add-card" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id)); }}><Plus size={28} aria-hidden="true"/><span>{tr("Thêm bài")}</span></button>
