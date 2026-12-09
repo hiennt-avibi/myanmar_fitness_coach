@@ -75,8 +75,22 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [wide, setWide] = useState(false);
+  const [hud, setHud] = useState(true);
   const rejecting = useRef(false);
+  const hideTimer = useRef(0);
+  const hudOn = useRef(true);
+  const hiddenOnDown = useRef(false);
   const pct = `${duration > 0 ? Math.min(100, (time / duration) * 100) : 0}%`;
+  function showHud() {
+    hudOn.current = true;
+    setHud(true);
+    window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => {
+      if (dragging.current) { showHud(); return; }
+      hudOn.current = false;
+      setHud(false);
+    }, 2800);
+  }
   function bind(node: HTMLVideoElement | null) {
     videoRef.current = node;
     props.ref(node);
@@ -106,6 +120,7 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
       return;
     }
     setWide(true);
+    showHud();
     const request = frame.requestFullscreen?.bind(frame);
     if (request) void request().catch(() => {});
   }
@@ -134,14 +149,27 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
-  return <div className={`mf-ex-frame${wide ? ' is-wide' : ''}`} ref={frameRef}>
+  useEffect(() => {
+    showHud();
+    return () => window.clearTimeout(hideTimer.current);
+  }, []);
+  function onDown() {
+    hiddenOnDown.current = !hudOn.current;
+    showHud();
+  }
+  function onUp(event: { target: EventTarget | null }) {
+    if ((event.target as HTMLElement | null)?.closest('button,input')) return;
+    if (hiddenOnDown.current) return;
+    togglePlay();
+  }
+  return <div className={`mf-ex-frame${wide ? ' is-wide' : ''}${hud ? '' : ' is-idle'}`} ref={frameRef}
+    onPointerEnter={showHud} onPointerDown={onDown} onPointerMove={showHud} onPointerUp={onUp}>
     <video ref={bind} src={src} poster={exercise.thumbnailUrl ?? undefined} autoPlay muted loop playsInline disablePictureInPicture controlsList="nofullscreen"
       onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
       onLoadedMetadata={event => setDuration(windowOf(event.currentTarget).length)}
       onDurationChange={event => setDuration(windowOf(event.currentTarget).length)}
-      onTimeUpdate={event => { if (!dragging.current) setTime(Math.max(0, event.currentTarget.currentTime - start)); }}
-      onClick={togglePlay}/>
-    <div className="mf-ex-hud">
+      onTimeUpdate={event => { if (!dragging.current) setTime(Math.max(0, event.currentTarget.currentTime - start)); }}/>
+    <div className="mf-ex-hud" aria-hidden={!hud}>
       <button type="button" className="mf-ex-toggle" aria-label={paused ? tt.resume : tt.pause} onClick={togglePlay}>
         {paused ? <Play size={28} fill="currentColor"/> : <Pause size={28}/>}
       </button>

@@ -33,6 +33,7 @@ test('open sheet is a dialog named after the exercise, with video and a Close co
   expect(html).not.toMatch(/<video[^>]*\scontrols(?:[\s>=])/);
   expect(html).toContain('mf-ex-hud');
   expect(html).toContain('mf-ex-bar');
+  expect(html).not.toContain('is-idle');
   expect(html).toContain('aria-label="Pause"');
   expect(html).toContain('aria-label="Sound off"');
   expect(html).toContain('aria-label="Full screen"');
@@ -72,6 +73,7 @@ test('sheet video keeps a custom overlay and native-aspect contain, including fu
   expect(block).toContain('object-fit:contain');
   expect(block).toContain('.mf-ex-hud');
   expect(block).toContain('.mf-ex-bar');
+  expect(block).toContain('.mf-ex-frame.is-idle');
   expect(block).toContain('.mf-ex-frame.is-wide');
   expect(block).toMatch(/video:fullscreen[^}]*object-fit:contain\s*!important/);
   expect(block).toContain('max-height:100dvh!important');
