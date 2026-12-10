@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { addDay, civilDay } from './streak';
+import { BIRTH_YEAR_MIN, HEIGHT_CM, WEIGHT_KG, birthYearMax } from '@/shared/body-limits';
 import { ACTIVITIES, activityKcal, baseline, bmr, intakeTarget, projection, workoutKcal, type Body, type WeightGoal } from '@/shared/energy';
 import { nutritionGuidance, type Goal } from '@/shared/program';
 
-const bodyInput = z.object({ heightCm: z.number().min(110).max(230).nullable(), birthYear: z.number().int().min(1930).max(new Date().getUTCFullYear() - 13).nullable(),
-  sex: z.enum(['male', 'female', 'unspecified']).nullable(), goalWeightKg: z.number().min(30).max(250).nullable(), weightGoal: z.enum(['lose', 'maintain', 'gain']) }).strict();
+const bodyInput = z.object({ heightCm: z.number().min(HEIGHT_CM.min).max(HEIGHT_CM.max).nullable(), birthYear: z.number().int().min(BIRTH_YEAR_MIN).max(birthYearMax()).nullable(),
+  sex: z.enum(['male', 'female', 'unspecified']).nullable(), goalWeightKg: z.number().min(WEIGHT_KG.min).max(WEIGHT_KG.max).nullable(), weightGoal: z.enum(['lose', 'maintain', 'gain']) }).strict();
 const foodInput = z.object({ meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack']), description: z.string().trim().min(1).max(120), kcal: z.number().int().min(1).max(3000), proteinG: z.number().min(0).max(200).default(0) , source: z.enum(['manual', 'photo', 'ai']).default('manual')}).strict();
 const activityInput = z.object({ kind: z.enum(Object.keys(ACTIVITIES) as [keyof typeof ACTIVITIES, ...(keyof typeof ACTIVITIES)[]]), minutes: z.number().int().min(1).max(600) }).strict();
 

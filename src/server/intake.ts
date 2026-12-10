@@ -6,10 +6,11 @@ import { bodyPreferencesSchema } from '@/shared/body-preferences';
 import { civilDay } from './streak';
 import { startingStep } from '@/shared/training-profile';
 import { bodyPlausible } from '@/shared/body-check';
+import { HEIGHT_CM, MIN_AGE, WEIGHT_KG, maxAge } from '@/shared/body-limits';
 
 export const intakeInput = profileSchema.extend({
-  heightCm: z.number().min(110).max(230), weightKg: z.number().min(30).max(250),
-  age: z.number().int().min(18).max(90), sex: z.enum(['male', 'female', 'unspecified']),
+  heightCm: z.number().min(HEIGHT_CM.min).max(HEIGHT_CM.max), weightKg: z.number().min(WEIGHT_KG.min).max(WEIGHT_KG.max),
+  age: z.number().int().min(MIN_AGE).max(maxAge()), sex: z.enum(['male', 'female', 'unspecified']),
   activityLevel: z.enum(['sedentary', 'light', 'active']), trainingLocation: z.enum(['home', 'gym']),
   sessionMinutes: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(45)]),
   weightGoal: z.enum(['lose', 'maintain', 'gain']), bodyPreferences: bodyPreferencesSchema,

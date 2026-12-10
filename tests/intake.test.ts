@@ -15,7 +15,7 @@ const input = {locale:'en',goal:'general_fitness',experience:'beginner',equipmen
   screening:{heart:false,chestPain:false,dizziness:false,joint:false,medication:false,pregnancy:false,other:false},healthClearance:false};
 test('intake requires demographics, explicit screening and bounded values, never a caller userId',()=>{
   for(const key of ['age','heightCm','weightKg','sex','activityLevel','screening']) {const v={...input} as Record<string,unknown>;delete v[key];expect(intakeInput.safeParse(v).success).toBe(false);}
-  for(const patch of [{age:16},{heightCm:0},{weightKg:0},{userId:'another'}])expect(intakeInput.safeParse({...input,...patch}).success).toBe(false);
+  for(const patch of [{age:16},{age:17},{heightCm:0},{heightCm:109},{heightCm:191},{weightKg:0},{weightKg:29},{weightKg:201},{userId:'another'}])expect(intakeInput.safeParse({...input,...patch}).success).toBe(false);
 });
 test('36 real Home clips, no dumbbells/bench/legacy animation can leak into Home',async()=>{
   const all=await prisma.exercise.findMany();

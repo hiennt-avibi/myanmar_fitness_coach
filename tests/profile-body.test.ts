@@ -42,3 +42,17 @@ test('water reminders have their own owner-scoped switch and default to the remi
   await saveNotificationPreferences(c, { ...base, reminders: false, water: true });
   expect((await notificationState(c)).preferences).toMatchObject({ reminders: false, water: true });
 });
+
+import { profileBodyInput } from '../src/server/profile-body';
+import { HEIGHT_CM, WEIGHT_KG, BIRTH_YEAR_MIN, birthYearMax } from '../src/shared/body-limits';
+test('one body range (PO): height 110-190, weight 30-200, birth year 1940..(year-18); picker defaults stay inside', () => {
+  const ok = { heightCm: 165, birthYear: 1996, weightKg: 65, goalWeightKg: 60, screening: none, healthClearance: false, limitations: '' };
+  expect(profileBodyInput.safeParse(ok).success).toBe(true);
+  for (const patch of [{ heightCm: 109 }, { heightCm: 191 }, { weightKg: 29 }, { weightKg: 201 }, { goalWeightKg: 201 }, { birthYear: BIRTH_YEAR_MIN - 1 }, { birthYear: birthYearMax() + 1 }])
+    expect(profileBodyInput.safeParse({ ...ok, ...patch }).success).toBe(false);
+  for (const patch of [{ heightCm: 110 }, { heightCm: 190 }, { weightKg: 30 }, { weightKg: 200 }, { birthYear: 1940 }, { birthYear: birthYearMax() }])
+    expect(profileBodyInput.safeParse({ ...ok, ...patch }).success).toBe(true);
+  expect(165).toBeGreaterThanOrEqual(HEIGHT_CM.min); expect(165).toBeLessThanOrEqual(HEIGHT_CM.max);
+  expect(65).toBeGreaterThanOrEqual(WEIGHT_KG.min); expect(65).toBeLessThanOrEqual(WEIGHT_KG.max);
+  expect(1996).toBeLessThanOrEqual(birthYearMax()); expect(1996).toBeGreaterThanOrEqual(BIRTH_YEAR_MIN);
+});

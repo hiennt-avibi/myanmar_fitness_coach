@@ -14,6 +14,7 @@ import { NumberPicker } from './number-picker';
 import { meUi } from '@/locales/me-ui';
 import { Switch } from '../me/me-screens';
 import { bodyPlausible } from '@/shared/body-check';
+import { BIRTH_YEAR_MIN, HEIGHT_CM, WEIGHT_KG, birthYearMax, clampTo } from '@/shared/body-limits';
 import { refreshWithRetry } from '@/shared/retry-refresh';
 
 // Onboarding (design 2026-12-07): nine steps. Birth year, height and weight share one screen and a three-tab control.
@@ -45,9 +46,9 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
     void poll();
     return () => { dead = true; clearTimeout(timer); };
   }, [busy]);
-  const [birthYear, setBirthYear] = useState(p?.birthYear ?? thisYear - 30);
-  const [height, setHeight] = useState(p?.heightCm ?? 165);
-  const [weight, setWeight] = useState(data.measurements[0]?.weightKg ?? 65);
+  const [birthYear, setBirthYear] = useState(clampTo(p?.birthYear ?? thisYear - 30, BIRTH_YEAR_MIN, birthYearMax(thisYear)));
+  const [height, setHeight] = useState(clampTo(p?.heightCm ?? 165, HEIGHT_CM.min, HEIGHT_CM.max));
+  const [weight, setWeight] = useState(clampTo(data.measurements[0]?.weightKg ?? 65, WEIGHT_KG.min, WEIGHT_KG.max));
   const [sex, setSex] = useState<'male' | 'female' | 'unspecified' | null>(p?.sex as 'male' | 'female' | 'unspecified' ?? null);
   const [goal, setGoal] = useState<Goal | null>(p?.intakeVersion === 1 ? p.weightGoal === 'lose' ? 'lose' : p.goal === 'build_muscle' ? 'muscle' : p.goal === 'build_strength' ? 'strength' : 'fit' : null);
   const [level, setLevel] = useState<'beginner' | 'intermediate' | 'advanced' | null>(p?.experience ?? null);
@@ -116,9 +117,9 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
           <img src={sexImg[v]} alt="" aria-hidden="true" draggable={false} onClick={() => setSex(v)}/>
           <button type="button" className={`ob3-gc ${sex === v ? 'on' : ''}`} aria-pressed={sex === v} onClick={() => setSex(v)}>{sex === v && <Check size={16} aria-hidden="true"/>}{u.sexes[v]}</button></div>)}</div>
         <button type="button" className={`ob3-gc ob3-sx-none ${sex === 'unspecified' ? 'on' : ''}`} aria-pressed={sex === 'unspecified'} onClick={() => setSex('unspecified')}>{sex === 'unspecified' && <Check size={16} aria-hidden="true"/>}{u.sexes.unspecified}</button></div>}
-      {step === 'year' && <NumberPicker key="by" label={ds.birthYear} value={birthYear} min={thisYear - 90} max={thisYear - 18} step={1} vertical onChange={setBirthYear}/>}
-      {step === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={110} max={230} step={1} unit="cm" vertical onChange={setHeight}/>}
-      {step === 'weight' && <><NumberPicker key="w" label={ds.weight} value={weight} min={30} max={250} step={0.1} unit="kg" onChange={setWeight}/>
+      {step === 'year' && <NumberPicker key="by" label={ds.birthYear} value={birthYear} min={BIRTH_YEAR_MIN} max={birthYearMax(thisYear)} step={1} vertical onChange={setBirthYear}/>}
+      {step === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={HEIGHT_CM.min} max={HEIGHT_CM.max} step={1} unit="cm" vertical onChange={setHeight}/>}
+      {step === 'weight' && <><NumberPicker key="w" label={ds.weight} value={weight} min={WEIGHT_KG.min} max={WEIGHT_KG.max} step={0.1} unit="kg" onChange={setWeight}/>
         {!bodyOk && <p className="ob3-note" role="alert">{ds.bodyImplausible}</p>}</>}
       {step === 'goal' && pills(['lose', 'muscle', 'strength', 'fit'] as const, goal, setGoal, v => q.goals[v], 'col')}
       {step === 'level' && pills(['beginner', 'intermediate', 'advanced'] as const, level, setLevel, v => q.levels[v])}

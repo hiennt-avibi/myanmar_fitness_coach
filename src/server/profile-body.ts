@@ -2,14 +2,15 @@ import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError, profileSchema } from './validation';
 import { bodyPlausible } from '@/shared/body-check';
+import { BIRTH_YEAR_MIN, HEIGHT_CM, WEIGHT_KG, birthYearMax } from '@/shared/body-limits';
 
 // "Profile & body" screen (Me tab, design 2026-12-03 m1/m2): body numbers, health check, clearance and coach notes
 // saved together for the signed-in owner only. Weight is appended as a new measurement only when it changed.
 export const profileBodyInput = z.object({
-  heightCm: z.number().min(110).max(230).nullable(),
-  birthYear: z.number().int().min(1930).max(new Date().getUTCFullYear() - 13).nullable(),
-  weightKg: z.number().min(30).max(250).nullable(),
-  goalWeightKg: z.number().min(30).max(250).nullable(),
+  heightCm: z.number().min(HEIGHT_CM.min).max(HEIGHT_CM.max).nullable(),
+  birthYear: z.number().int().min(BIRTH_YEAR_MIN).max(birthYearMax()).nullable(),
+  weightKg: z.number().min(WEIGHT_KG.min).max(WEIGHT_KG.max).nullable(),
+  goalWeightKg: z.number().min(WEIGHT_KG.min).max(WEIGHT_KG.max).nullable(),
   screening: profileSchema.shape.screening.unwrap(),
   healthClearance: z.boolean(),
   limitations: z.string().trim().max(1000),

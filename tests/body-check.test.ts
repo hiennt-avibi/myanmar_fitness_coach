@@ -13,14 +13,14 @@ const id = `body-check-${Date.now()}`;
 afterAll(async () => { await prisma.user.deleteMany({ where: { id } }); });
 
 test('implausible height/weight pairs are rejected; normal ones pass', async () => {
-  expect(bodyPlausible(120, 250)).toBe(false);
+  expect(bodyPlausible(120, 200)).toBe(false);
   expect(bodyPlausible(230, 30)).toBe(false);
   expect(bodyPlausible(165, 60)).toBe(true);
   await prisma.user.create({ data: { id, name: 'U', email: `${id}@example.test` } });
-  await expect(saveIntake(id, { ...intake, heightCm: 120, weightKg: 250 })).rejects.toMatchObject({ code: 'BODY_IMPLAUSIBLE' });
+  await expect(saveIntake(id, { ...intake, heightCm: 120, weightKg: 200 })).rejects.toMatchObject({ code: 'BODY_IMPLAUSIBLE' });
   await saveIntake(id, intake);
   const body = { heightCm: 170, birthYear: 1996, weightKg: 70, goalWeightKg: null, screening, healthClearance: false, limitations: '' };
-  await expect(saveProfileBody(id, { ...body, heightCm: 120, weightKg: 250 })).rejects.toMatchObject({ code: 'BODY_IMPLAUSIBLE' });
-  await expect(saveProfileBody(id, { ...body, goalWeightKg: 250 })).rejects.toMatchObject({ code: 'BODY_IMPLAUSIBLE' });
+  await expect(saveProfileBody(id, { ...body, heightCm: 120, weightKg: 200 })).rejects.toMatchObject({ code: 'BODY_IMPLAUSIBLE' });
+  await expect(saveProfileBody(id, { ...body, goalWeightKg: 200 })).rejects.toMatchObject({ code: 'BODY_IMPLAUSIBLE' });
   await expect(saveProfileBody(id, body)).resolves.toBeTruthy();
 });

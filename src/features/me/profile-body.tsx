@@ -1,5 +1,6 @@
 'use client';
 import { bodyPlausible } from '@/shared/body-check';
+import { BIRTH_YEAR_MIN, HEIGHT_CM, WEIGHT_KG, birthYearMax } from '@/shared/body-limits';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil } from 'lucide-react';
@@ -46,9 +47,9 @@ export function ProfileBody() {
   const toKg = (v: string) => v === '' ? null : unit === 'lb' ? Number(v) * LB : Number(v);
   const bad = useMemo(() => {
     const num = (v: string, lo: number, hi: number, int = false) => v !== '' && (!Number.isFinite(Number(v)) || Number(v) < lo || Number(v) > hi || (int && !Number.isInteger(Number(v))));
-    const kg = (v: string) => { const x = toKg(v); return v !== '' && (x === null || !Number.isFinite(x) || x < 30 || x > 200); };
+    const kg = (v: string) => { const x = toKg(v); return v !== '' && (x === null || !Number.isFinite(x) || x < WEIGHT_KG.min || x > WEIGHT_KG.max); };
     const h = form.height === '' ? null : Number(form.height), mix = (v: string) => v !== '' && !bodyPlausible(h, toKg(v));
-    return { height: num(form.height, 110, 190), birthYear: num(form.birthYear, 1940, Math.min(2012, year - 13), true), weight: kg(form.weight) || mix(form.weight), target: kg(form.target) || mix(form.target) };
+    return { height: num(form.height, HEIGHT_CM.min, HEIGHT_CM.max), birthYear: num(form.birthYear, BIRTH_YEAR_MIN, birthYearMax(year), true), weight: kg(form.weight) || mix(form.weight), target: kg(form.target) || mix(form.target) };
   }, [form, unit, year]);
 
   if (redo) return <QuickOnboarding/>;
@@ -72,10 +73,10 @@ export function ProfileBody() {
     } catch (e) { notify(errorText(e, t), true); } finally { setBusy(false); }
   }
   const limits = {
-    height: { min: 110, max: 190, unit: 'cm' },
-    birthYear: { min: 1940, max: Math.min(2012, year - 13), unit: '' },
-    weight: { min: unit === 'lb' ? Math.ceil(30 / LB) : 30, max: unit === 'lb' ? Math.floor(200 / LB) : 200, unit },
-    target: { min: unit === 'lb' ? Math.ceil(30 / LB) : 30, max: unit === 'lb' ? Math.floor(200 / LB) : 200, unit },
+    height: { min: HEIGHT_CM.min, max: HEIGHT_CM.max, unit: 'cm' },
+    birthYear: { min: BIRTH_YEAR_MIN, max: birthYearMax(year), unit: '' },
+    weight: { min: unit === 'lb' ? Math.ceil(WEIGHT_KG.min / LB) : WEIGHT_KG.min, max: unit === 'lb' ? Math.floor(WEIGHT_KG.max / LB) : WEIGHT_KG.max, unit },
+    target: { min: unit === 'lb' ? Math.ceil(WEIGHT_KG.min / LB) : WEIGHT_KG.min, max: unit === 'lb' ? Math.floor(WEIGHT_KG.max / LB) : WEIGHT_KG.max, unit },
   };
   function openEdit(key: 'height' | 'birthYear' | 'weight' | 'target') { setEdit(key); setDraft(form[key]); setDraftError(''); }
   function commitEdit() {
@@ -87,9 +88,9 @@ export function ProfileBody() {
     const next = { ...form, [key]: value };
     const num = (v: string, lo: number, hi: number, int = false) => v !== '' && (!Number.isFinite(Number(v)) || Number(v) < lo || Number(v) > hi || (int && !Number.isInteger(Number(v))));
     const to = (v: string) => v === '' ? null : unit === 'lb' ? Number(v) * LB : Number(v);
-    const kgBad = (v: string) => { const x = to(v); return v !== '' && (x === null || !Number.isFinite(x) || x < 30 || x > 200 || !bodyPlausible(next.height === '' ? null : Number(next.height), x)); };
+    const kgBad = (v: string) => { const x = to(v); return v !== '' && (x === null || !Number.isFinite(x) || x < WEIGHT_KG.min || x > WEIGHT_KG.max || !bodyPlausible(next.height === '' ? null : Number(next.height), x)); };
     if (key === 'height') return num(value, 110, 190);
-    if (key === 'birthYear') return num(value, 1940, Math.min(2012, year - 13), true);
+    if (key === 'birthYear') return num(value, BIRTH_YEAR_MIN, birthYearMax(year), true);
     return kgBad(value);
   }
   const chart = data.measurements.slice(0, 30);
