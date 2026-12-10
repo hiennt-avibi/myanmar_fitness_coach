@@ -71,18 +71,8 @@ export const music = {
   },
 };
 
-/** In-session volume/mute; editing does not select or restart the current track. */
-export function MusicControl({onOpenChange}:{onOpenChange?:(open:boolean)=>void}) {
-  const {locale}=useLanguage(),v=workoutVoice[locale==='my-MM'?'my':'en'];
-  const [open,setOpen]=useState(false),[value,setValue]=useState(FULL);
-  const change=(n:number)=>{setValue(n);music.volume(n);};
-  const close=()=>{setOpen(false);onOpenChange?.(false);};
-  return <><button type="button" className="button secondary audio-btn" aria-label={v.music} onClick={()=>{setValue(volume());setOpen(true);onOpenChange?.(true);}}><Music4 size={22}/></button>
-    {open&&<Modal title={v.music} close={close}><label>{v.volume}<input aria-label={v.volume} type="range" min={0} max={1} step={0.05} value={value} onChange={e=>change(Number(e.target.value))}/></label><button className="button secondary" onClick={()=>change(value===0?FULL:0)}><VolumeX size={20}/>{value===0?v.music:v.noMusic}</button><button className="button primary" onClick={close}>OK</button></Modal>}</>;
-}
-
 /** Compact chip that opens the track list; shown next to every Start button. `iconOnly`: round icon button (Personal tab). */
-export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean }) {
+export function MusicPicker({ iconOnly = false, player = false, onOpenChange }: { iconOnly?: boolean; player?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { locale } = useLanguage(); const v = workoutVoice[locale === 'my-MM' ? 'my' : 'en'];
   const [open, setOpen] = useState(false), [choice, setChoice] = useState(musicChoice), [draft, setDraft] = useState(musicChoice), [preview, setPreview] = useState<string | null>(null);
   useEffect(() => { const sync = () => setChoice(musicChoice()); sync(); music.preload(); listeners.add(sync); return () => { listeners.delete(sync); }; }, []);
@@ -90,17 +80,17 @@ export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean }) {
   useEffect(()=>{setLoudness(volume());},[]);
   const current = track(choice);
   const label = current?.title ?? (iconOnly ? v.noMusic : v.music);
-  function openList() { const saved = musicChoice(); setChoice(saved); setDraft(saved); setPreview(null); setLoudness(volume()); setOpen(true); }
-  function dismiss() { music.stopPreview(); setPreview(null); setOpen(false); }
-  function ok() { const next = musicChoiceAfter(choice, draft, 'ok'); music.choose(next); setChoice(next); setPreview(null); setOpen(false); }
+  function openList() { const saved = musicChoice(); setChoice(saved); setDraft(saved); setPreview(null); setLoudness(volume()); setOpen(true); onOpenChange?.(true); }
+  function dismiss() { music.stopPreview(); setPreview(null); setOpen(false); onOpenChange?.(false); }
+  function ok() { const next = musicChoiceAfter(choice, draft, 'ok'); music.choose(next); setChoice(next); setPreview(null); setOpen(false); onOpenChange?.(false); }
   function previewToggle(id: string) {
     if (preview === id) { music.stopPreview(); setPreview(null); return; }
     music.playPreview(id); setPreview(id);
   }
   return <>
-    <button type="button" className={iconOnly ? 'mf-ps-music' : 'music-chip'} onClick={openList} aria-haspopup="dialog" aria-label={`${v.music}: ${label}`}>
-      <Music4 size={iconOnly ? 20 : 16}/>
-      {iconOnly ? <span className="sr-only">{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
+    <button type="button" className={player ? "button secondary audio-btn" : iconOnly ? "mf-ps-music" : "music-chip"} onClick={openList} aria-haspopup="dialog" aria-label={`${v.music}: ${label}`}>
+      <Music4 size={player ? 22 : iconOnly ? 20 : 16}/>
+      {iconOnly || player ? <span className="sr-only">{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
     </button>
     {open && <Modal title={v.musicTitle} close={dismiss} align="center">
       <div className="music-sheet">

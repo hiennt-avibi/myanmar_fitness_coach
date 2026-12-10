@@ -8,7 +8,7 @@ import { voiceStatus } from '@/shared/voice';
 import { countWords, WORKOUT_COUNT_REVISION, voiceLine, type VoiceKey } from '@/locales/workout-voice';
 import { workoutDeviceVoice } from '@/shared/voice-language';
 import type { Exercise } from '@/shared/types';
-import { music, MusicControl } from './workout-music';
+import { music, MusicPicker } from './workout-music';
 
 export type Cue = 'starts' | 'go' | 'side' | 'relax' | 'ready' | 'complete' | 'encourage';
 const KEY: Record<Cue, VoiceKey> = { starts: 'startsIn', go: 'go', side: 'switchSide', relax: 'rest', ready: 'getReady', complete: 'done',encourage:'encourage' };
@@ -112,8 +112,8 @@ export function useWorkoutAudio(active: boolean, onSettingsChange?:((open:boolea
   };
   const toggle = () => { const on = !voice; setVoice(on); try { localStorage.setItem(VOICE_KEY, on ? 'on' : 'off'); } catch { /* optional */ } if (!on) stopAll(); };
   const controls = <div className="workout-audio">
-    <div className="adaptive-actions"><button type="button" className="button secondary audio-btn" aria-label={a.voice} title={a.voice} aria-pressed={voice} onClick={toggle}>{voice ? <Mic size={22}/> : <MicOff size={22}/>}<span className="sr-only">{a.voice}</span></button>
-      <MusicControl onOpenChange={onSettingsChange}/>
+    <div className="adaptive-actions"><button type="button" className="button secondary audio-btn" aria-label={voice ? a.voiceOn : a.voiceOff} title={voice ? a.voiceOn : a.voiceOff} aria-pressed={voice} onClick={toggle}>{voice ? <Mic size={22}/> : <MicOff size={22}/>}<span className="sr-only">{voice ? a.voiceOn : a.voiceOff}</span></button>
+      <MusicPicker player onOpenChange={onSettingsChange}/>
       <button type="button" className="button secondary audio-btn" aria-label={a.fullscreen} title={a.fullscreen} onClick={() => { const p = document.querySelector('.player'); if (document.fullscreenElement) void document.exitFullscreen(); else if (p?.requestFullscreen) void p.requestFullscreen().catch(() => setError(true)); else setError(true); }}><Expand size={22}/><span className="sr-only">{a.fullscreen}</span></button></div>
     {preparing&&<small role="status">{training.voiceLoading}</small>}
     {(error||(statusReady&&voice&&!server)) && <small role="status">{a.audioError}</small>}

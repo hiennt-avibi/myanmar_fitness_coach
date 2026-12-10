@@ -960,3 +960,10 @@ div.mf-ht{cursor:default}
 .number-picker.vertical .picker-value{display:flex;align-items:baseline;justify-content:center;gap:8px;font:600 40px/1.1 var(--ds-head)}
 .number-picker.vertical .picker-value span{font:500 16px/1 var(--ds-font);opacity:.7}
 /* nav height follows the measured bar */
+/* DEV-PLY-01: "Ready to go!" panel has one Start button (demo screen), the countdown keeps running */
+.pw-dose{display:block;color:var(--muted);font:400 13px/1.4 var(--ds-font)}
+.pw-ctl-ready{padding:8px 0 4px}
+.pw-start{min-width:min(280px,100%);min-height:48px;padding:0 28px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font:600 16px/1 var(--ds-font);cursor:pointer}
+[data-theme=dark] .pw-start{background:#fff;color:#111}
+.pw-start:disabled{opacity:.5}
+.pw-start:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}

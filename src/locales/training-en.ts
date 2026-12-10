@@ -162,7 +162,7 @@ const en = {
     allDone: 'You finished the whole programme. Amazing!', nextProgram: 'Choose the next programme', again: 'Do it again', chooseProgram: 'Choose a programme',
     splits: { push: 'Chest · Shoulders · Triceps', pull: 'Back · Biceps', legs: 'Legs', core: 'Core', full: 'Full body', upper: 'Upper body', lower: 'Lower body', chest: 'Chest', back: 'Back', cardio: 'Cardio', machine_full: 'Full body (machines)' },
     cardioNote: 'Easy-paced intervals sized for your BMI ({bmi}). Move at a pace where you can still talk.', reps: 'reps', sec: 'sec',
-    quit: 'End workout', listView: 'List view', getReady: 'Get ready', startNow: 'Start now', setOf: 'Set {a} of {b}', pause: 'Pause', resumeTimer: 'Resume', doneSet: 'Done', skipExercise: 'Skip this exercise',
+    quit: 'End workout', listView: 'List view', getReady: 'Get ready', readyToGo: 'Ready to go!', startNow: 'Start now', setOf: 'Set {a} of {b}', pause: 'Pause', resumeTimer: 'Resume', doneSet: 'Done', skipExercise: 'Skip this exercise',
     next: 'Next', rest: 'Rest', skipRest: 'Skip rest', quitTitle: 'End this workout?', quitHint: 'Tell us why — one tap helps us improve your plan.',
     quitReasons: { later: 'I will do it later', looking: 'Just looking', too_hard: 'Too hard', too_easy: 'Too easy', unclear: 'Instructions unclear', pain: 'Something hurts', other: 'Other reason' },
     quitKept: 'Workout stopped. This session was not counted.',

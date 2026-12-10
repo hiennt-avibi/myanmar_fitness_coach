@@ -19,7 +19,7 @@ Legend: OK = matches in structure/copy; SYNCED = changed in this pass; DIFF = in
 | View all (`wkQsec`), Quick workout intro / Duration-Intensity (`wkIntro*`) | `features/workouts/section-workouts.tsx`, `features/plan/workout-intro.tsx` | Not compared (OPEN) |
 | Exercise library (`workoutsLib`), Filters sheet, See all | `features/exercises/exercise-library.tsx` (new) | SYNCED: Home/Gym, muscle chips, count + level chip with Filters sheet, thumbnail rows `Level · Muscle · Equipment`, "above your level", See all, empty state with Clear filters |
 | Search (`searchEx`, `libEmpty`) | same component (search mode) | SYNCED: pill search + Close, Focus areas and Equipment chips, results, No exercises match |
-| Exercise detail (`exd`) | `features/exercises/exercise-view.tsx` (`ExerciseDetail`) | Not compared (OPEN) |
+| Exercise detail (`exd`) | Removed (product decision): every exercise row (library, search, coach plan) opens `features/plan/exercise-video-sheet.tsx`; no `openExercise` route/state | DIFF |
 | Player / Ready to go (`player`,`active`,`rest`,`endq`,`done`,`doneP`,`music`) | `features/plan/guided-player.tsx`, `workout-music.tsx`, `training/follow-player.tsx` | Not compared (OPEN) |
 | Your plan (`plan`,`plan2`,`planGym`,`planMusic`) | `features/plan/plan-screen.tsx` | OK on layout (screenshots). DIFF: plan name, phase label and the explanatory note use real adaptive-plan text |
 | My programmes (`routines`,`routines2`), Build a workout (`routineNew`) | `features/plan/programs-screen.tsx` | Not compared (OPEN) |
@@ -72,7 +72,7 @@ Status of previously OPEN screens (compared by text; layout screenshots were unr
 | Streak & badges | DIFF: app shows the real gamification (achievements list, streak protection) |
 | Session detail | Already built to the same design (journey-view); no finished session in the test DB to compare |
 | Quick workout intro | OK; Duration/Intensity row is hidden for curated CMS workouts (locked options) |
-| Exercise detail | The reference build contains no exercise-detail screen; app keeps its own |
+| Exercise detail | Removed in the app too: exercise rows open the video box |
 | Player / Ready to go / Rest / Done | OPEN: the app player is a different, working layout (video + controls, 8 s countdown, "Prev/Next"); the demo is a full-bleed mock with a large 10 s countdown and a Start button. Not changed to avoid regressions in the timing and voice logic. Needs a dedicated pass |
 | Sign in | OPEN: not compared |
 | Onboarding "n of N days picked" note | Already present in the app as "Choose N days. x/N" |

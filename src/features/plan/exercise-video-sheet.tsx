@@ -1,5 +1,5 @@
 'use client';
-import { Maximize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Maximize, Pause, Play, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { localExercise } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -66,13 +66,14 @@ export function ExerciseVideoSheet({ exercise, open, onClose }: { exercise: Exer
   return <Modal title={name} close={close} align="center">
     <div className="mf-ex-body">
       {src
-        ? <ExerciseClip key={exercise.id} exercise={exercise} src={src} videoRef={videoRef}/>
+        ? <ExerciseClip key={exercise.id} exercise={exercise} src={src} videoRef={videoRef} onClose={close}/>
         : <div className="mf-ex-frame is-fallback">{exercise.thumbnailUrl ? <img src={exercise.thumbnailUrl} alt=""/> : null}<p>{tt.noVideo}</p></div>}
     </div>
   </Modal>;
 }
 
-function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: string; videoRef: MutableRefObject<HTMLVideoElement | null> }) {
+function ExerciseClip({ exercise, src, videoRef, onClose }: { exercise: Exercise; src: string; videoRef: MutableRefObject<HTMLVideoElement | null>; onClose: () => void }) {
+  const { t } = useLanguage();
   const tt = useTrainingLanguage();
   const frameRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -186,6 +187,7 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
       onDurationChange={event => setDuration(windowOf(event.currentTarget).length)}
       onTimeUpdate={event => { if (!dragging.current) setTime(Math.max(0, event.currentTarget.currentTime - start)); }}/>
     <div className="mf-ex-hud" aria-hidden={!hud}>
+      {wide && <button type="button" className="mf-ex-ico mf-ex-close" aria-label={t.close} onClick={onClose}><X size={20}/></button>}
       <button type="button" className="mf-ex-toggle" aria-label={paused ? tt.resume : tt.pause} onClick={togglePlay}>
         {paused ? <Play size={28} fill="currentColor"/> : <Pause size={28}/>}
       </button>
@@ -203,7 +205,7 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
         <button type="button" className="mf-ex-ico" aria-label={muted ? tt.soundOff : tt.soundOn} aria-pressed={!muted} onClick={toggleMute}>
           {muted ? <VolumeX size={16}/> : <Volume2 size={16}/>}
         </button>
-        <button type="button" className="mf-ex-ico" aria-label={tt.adaptive.fullscreen} aria-pressed={wide} onClick={toggleWide}>
+        <button type="button" className="mf-ex-ico" aria-label={wide ? tt.adaptive.exitFullscreen : tt.adaptive.fullscreen} aria-pressed={wide} onClick={toggleWide}>
           <Maximize size={16}/>
         </button>
       </div>
