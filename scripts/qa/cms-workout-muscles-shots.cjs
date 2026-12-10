@@ -98,6 +98,7 @@ function adminCreds() {
         titleEn: 'Muscle shot', titleMy: 'ကြွက်သားရိုက်', muscles: ['chest', 'shoulders', 'core'],
         showOnToday: false, showOnWorkouts: true, status: 'published', place: 'home',
       },
+      headers: { origin, 'content-type': 'application/json' },
     });
     if (!created.ok()) throw new Error(`create section ${created.status()}`);
     const afterCreate = await created.json();
@@ -109,6 +110,7 @@ function adminCreds() {
         sectionId: probe.id, titleEn: 'Muscle shot chest', titleMy: 'ရင်ဘတ်', imageUrl: auto.imageUrl || '/images/banners/chest.webp',
         minutes: 10, mode: 'auto', status: 'published', muscles: ['chest'],
       },
+      headers: { origin, 'content-type': 'application/json' },
     });
     if (!workoutRes.ok()) throw new Error(`create workout ${workoutRes.status()}`);
     const afterWorkout = await workoutRes.json();
@@ -151,31 +153,25 @@ function adminCreds() {
       await phone.locator('.mf-qc-list .mf-qc').first().waitFor();
       await phone.screenshot({ path: path.join(out, 'app-stretch-list-390x844.png') });
       save('app-stretch-list-390x844.png');
-      if (ten) {
-        const card = phone.locator('.mf-qc-list .mf-qc').filter({ hasText: /10/ }).first();
+      async function openDuration(minutes, key) {
+        const card = phone.locator('.mf-qc-list .mf-qc').filter({ hasText: new RegExp(String(minutes)) }).first();
         await card.click();
-        await phone.locator('.mf-qw-list li').first().waitFor();
-        notes.stretch10 = {
+        const list = phone.locator('.mf-qw-list li').first();
+        const alert = phone.locator('.explain-box');
+        await Promise.race([list.waitFor({ timeout: 20000 }), alert.waitFor({ timeout: 20000 })]).catch(() => {});
+        notes[key] = {
           rows: await phone.locator('.mf-qw-list li').count(),
           more: await phone.locator('.mf-qw-more').count(),
-          chips: ((await phone.locator('.mf-qw-chips').innerText()) || '').replace(/\s+/g, ' ').trim(),
+          chips: ((await phone.locator('.mf-qw-chips').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim(),
+          error: await alert.count(),
         };
-        await phone.screenshot({ path: path.join(out, 'app-stretch-10-390x844.png') });
-        save('app-stretch-10-390x844.png');
+        await phone.screenshot({ path: path.join(out, `app-stretch-${minutes}-390x844.png`) });
+        save(`app-stretch-${minutes}-390x844.png`);
         await phone.locator('.mf-qw-back').click();
         await phone.locator('.mf-qc-list .mf-qc').first().waitFor();
       }
-      if (fifteen) {
-        await phone.locator('.mf-qc-list .mf-qc').filter({ hasText: /15/ }).first().click();
-        await phone.locator('.mf-qw-list li').first().waitFor();
-        notes.stretch15 = {
-          rows: await phone.locator('.mf-qw-list li').count(),
-          more: await phone.locator('.mf-qw-more').count(),
-        };
-        await phone.screenshot({ path: path.join(out, 'app-stretch-15-390x844.png') });
-        save('app-stretch-15-390x844.png');
-        await phone.locator('.mf-qw-back').click();
-      }
+      if (ten) await openDuration(10, 'stretch10');
+      if (fifteen) await openDuration(15, 'stretch15');
       notes.stretch45present = !!fortyFive;
     }
     const probeCard = rows.find(row => row.id === probeSectionId);
@@ -199,8 +195,8 @@ function adminCreds() {
         data: { username: creds.username, password: creds.password },
         headers: { origin, 'content-type': 'application/json' },
       });
-      if (probeWorkoutId) await cms.request.post(origin + '/api/admin/workouts/delete', { data: { id: probeWorkoutId } });
-      if (probeSectionId) await cms.request.post(origin + '/api/admin/sections/delete', { data: { id: probeSectionId } });
+      if (probeWorkoutId) await cms.request.post(origin + '/api/admin/workouts/delete', { data: { id: probeWorkoutId }, headers: { origin, 'content-type': 'application/json' } });
+      if (probeSectionId) await cms.request.post(origin + '/api/admin/sections/delete', { data: { id: probeSectionId }, headers: { origin, 'content-type': 'application/json' } });
       await cms.close();
     } catch { /* cleanup best-effort */ }
     await browser.close();
