@@ -48,9 +48,8 @@
 
 /* ---------- Plans & credits (demo `billing`): photo fades into the page, dark centred title, glass plan cards with the
    check on the right, "Best value" ribbon on the card edge, outline top-up pills, flat sticky CTA ---------- */
-:root:not([data-theme=dark]) .ds-plans.ds-billing-page::before{height:680px;opacity:1;
-  /* Photo starts 40px down so the figures show above the title; soft top edge, then fades under the text. */
-  background:linear-gradient(to bottom,#f6f7f9 0,#f6f7f9 6%,rgb(246 247 249/0) 11%,rgb(246 247 249/.1) 14%,rgb(246 247 249/.7) 21%,rgb(246 247 249/.88) 28%,rgb(246 247 249/.92) 42%,#f6f7f9 70%),url(/images/poster/credit.webp) 50% 40px/100% auto no-repeat}
+:root:not([data-theme=dark]) .ds-plans.ds-billing-page::before{height:624px;opacity:1;
+  background:linear-gradient(to bottom,rgb(246 247 249/.35) 0,rgb(246 247 249/.62) 12%,rgb(246 247 249/.84) 22%,rgb(246 247 249/.9) 40%,#f6f7f9 70%),url(/images/poster/credit.webp) top/100% auto no-repeat}
 :root:not([data-theme=dark]) .ds-billing-page .ds-plans-head{position:relative;padding:max(20px,env(safe-area-inset-top)) 16px 12px;padding-top:141px;color:var(--ds-ink)}
 :root:not([data-theme=dark]) .ds-billing-page .ds-plans-head .icon-button{position:absolute;top:12px;left:4px;float:none;color:var(--ds-ink)}
 :root:not([data-theme=dark]) .ds-billing-page .ds-plans-head h1{margin:0 0 8px;color:var(--ds-ink);font:500 20px/1.3 var(--ds-head);text-shadow:none}
