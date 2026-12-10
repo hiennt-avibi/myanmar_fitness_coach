@@ -1,5 +1,5 @@
 /** Factor applied to the user's music volume while a voice cue is playing. */
-export const DUCK_RATIO = 0.25;
+export const DUCK_RATIO = 0.2;
 /** Keep music ducked this long after the last cue ends so nearby cues stay one cluster. */
 export const DUCK_HOLD_MS = 2500;
 /** Ramp down quickly so speech is not covered. */
