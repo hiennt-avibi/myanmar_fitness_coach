@@ -75,7 +75,7 @@ export function WaterView() {
     <section className="wm-card">
       <h2 className="wm-label">{c.water}</h2>
       {!w ? <div className="sk sk-hero"/> : <>
-        <div className="wm-top"><div><p className="wm-big"><strong>{(w.totalMl / 1000).toFixed(2)}</strong> <span>{c.of.replace('{n}', (w.targetMl / 1000).toFixed(1))}</span></p><p className="wm-sub">{pct >= 100 ? u.waterDone : c.pctGoal.replace('{p}', String(pct))}</p>
+        <div className="wm-top"><div><p className="wm-big"><strong>{new Intl.NumberFormat('en-US').format(w.totalMl)}</strong> <span>{c.of.replace('{n}', new Intl.NumberFormat('en-US').format(w.targetMl))}</span></p><p className="wm-sub">{pct >= 100 ? u.waterDone : c.pctGoal.replace('{p}', String(pct))}</p>
           <button type="button" className="wm-chip" onClick={openGoal}>{c.editGoal}</button></div><Glass pct={pct} adds={w.entries.length}/></div>
         {goalOpen && <Modal title={c.editGoal} close={() => setGoalOpen(false)}>
           <div className="wm-goal"><label>{c.goalHint}<input type="number" min={1000} max={6000} step={250} value={goalDraft} onChange={ev => setGoalDraft(Number(ev.target.value))}/></label>

@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Modal } from '@/shared/ui';
+import { useApp } from '@/shared/app-context';
 import { PROGRAMS, type ProgramKey } from '@/shared/plan';
 import type { PersonalText } from '@/locales/personal-ui';
 
@@ -13,11 +14,12 @@ const COVERS: Record<ProgramKey, string> = {
   push_pull: '/images/banners/pull.webp',
 };
 
-// My programmes (design frame): one large Active card, then the other programmes. Use this stays on this screen. No Build a workout.
+// My programmes (design frame): one large Active card, then the other programmes. Use this stays on this screen. Build a workout opens the free workout builder.
 export function ProgramsScreen({ active, gymOn, atHome, busy, titles, copy, backLabel, onBack, onUse, onViewWeek }: {
   active: ProgramKey; gymOn: boolean; atHome: boolean; busy: boolean; titles: Record<ProgramKey, Copy>; copy: PersonalText;
   backLabel: string; onBack: () => void; onUse: (program: ProgramKey) => void; onViewWeek: () => void;
 }) {
+  const { openTrain } = useApp();
   const [askGym, setAskGym] = useState(false);
   const choose = (x: ProgramKey) => { if (x === 'gym_beginner' && atHome) { setAskGym(true); return; } onUse(x); };
   const list = PROGRAMS.filter(x => {
@@ -41,6 +43,7 @@ export function ProgramsScreen({ active, gymOn, atHome, busy, titles, copy, back
         </ProgramCard>
       </li>)}</ul>
     </>}
+    <button type="button" className="mf-ps-build" onClick={() => openTrain({ mode: 'free', name: '', rows: [] })}>{copy.buildWorkout}</button>
     {askGym && <Modal title={titles.gym_beginner.title} close={() => setAskGym(false)}>
       <p>{copy.gymNotice}</p>
       <button type="button" className="mf-ps-go" onClick={() => { setAskGym(false); onUse('gym_beginner'); }}>{copy.gymSwitch}</button>

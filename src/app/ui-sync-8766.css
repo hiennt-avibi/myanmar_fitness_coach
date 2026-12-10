@@ -59,3 +59,4 @@
 .mf-pref-opt .me2-flag{flex:none;width:28px;height:20px;border-radius:4px;overflow:hidden;display:inline-block}
 .mf-pref-opt:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
 .ob3-sub{margin:20px 0 10px;font:500 16px/1.4 var(--ds-font);color:inherit}
+.mf-ps-build{width:100%;min-height:48px;margin-top:8px;border:1px solid var(--mf-link);border-radius:999px;background:transparent;color:var(--mf-link);font:500 16px/1.3 var(--ds-font);cursor:pointer}
