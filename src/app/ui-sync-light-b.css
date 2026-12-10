@@ -1,0 +1,35 @@
+/* UI sync, LIGHT theme, group B (docs/UI_SYNC_8766.md "Update 3").
+   Every rule is scoped to :root:not([data-theme=dark]) so dark mode is untouched, and the values come from
+   getComputedStyle measurements of the reference demo (390x844), not from guesses. Kept differences:
+   Be Vietnam Pro and the bright orange CTA tone (owner decision 2026-12-03). */
+
+/* ---------- Me (demo `me`, `me2`) ---------- */
+:root:not([data-theme=dark]) .mf-me3{gap:24px;margin-inline:-2px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-card{gap:16px;padding:17px;border-radius:16px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-av{width:72px;height:72px;background:#05070c;color:#fff;font:500 32px/1 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-who{gap:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-tier{gap:4px;color:#007a55;font:500 14px/1.45 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-tier.premium{color:#b28730}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-tier svg{width:16px;height:16px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-who h1{font-weight:500}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits{padding-top:16px;border-top:1px solid #e4e6ea}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits>span{gap:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits strong{gap:8px;font-weight:500}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits strong svg{width:24px;height:24px;color:#c2410c}
+/* Upgrade card: dark card with a gold hairline and a gold crown, in the light theme too (demo `.mg-prem`) */
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up{min-height:78px;padding:17px;gap:16px;border:1px solid rgb(212 168 67/.38);border-radius:16px;background:radial-gradient(130% 150% at 0% 0%,rgb(212 168 67/.24),transparent 60%),#15110a;color:#fff4d6}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-ic{width:44px;height:44px;background:rgb(212 168 67/.2);color:#f6dc92}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-ic svg{width:22px;height:22px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx{gap:2px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx strong{justify-self:start;font:500 15px/1.3 var(--ds-head);color:transparent;background:linear-gradient(90deg,#f6dc92,#d4a843);-webkit-background-clip:text;background-clip:text}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx small{font-size:13px;color:rgb(255 244 214/.72)}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up>svg{width:16px;height:16px;color:#d4a843}
+/* Rows: 56 px, 24 px icons, no divider before Notifications */
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row{min-height:56px;padding:0}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row.gap{margin-top:0;padding-top:0;border-top:0}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row>svg:first-child{width:24px;height:24px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row .mf-lr-go{width:20px;height:20px}
+/* Sign out: solid crimson pill with the sign-out icon (demo `.av-btn-danger`) */
+:root:not([data-theme=dark]) .mf-me3 .me2-signout{min-height:44px;margin-top:0;border:0;background:#c70036;color:#fff;font:500 15px/1.3 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-me3 .me2-signout svg{width:15px;height:15px}
+@media(hover:hover){:root:not([data-theme=dark]) .mf-me3 .me2-signout:hover{background:#a50036}}
