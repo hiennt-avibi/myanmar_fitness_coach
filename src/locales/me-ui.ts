@@ -5,7 +5,7 @@ const en = {
   premium: 'Premium', creditsLeft: 'Credits left', extraCredits: 'Extra credits', upgrade: 'Upgrade to Premium', upgradeHint: 'Charts, history, records and photos',
   profileBody: 'Profile & body', healthCheck: 'health check', addBody: 'Add height and weight',
   schedule: 'Training schedule', scheduleNone: 'Choose your training days',
-  notifications: 'Notifications', unread: '{n} unread', allRead: 'All caught up',
+  notifications: 'Notifications', unread: '{n} unread', allRead: 'No unread',
   settings: 'Settings', settingsHint: 'Language, theme, data, account',
   back: 'Back',
   bodyIntro: 'The only place for your body numbers and health. Calories and water use these.',
