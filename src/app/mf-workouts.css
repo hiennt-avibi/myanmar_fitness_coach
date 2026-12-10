@@ -45,8 +45,9 @@
 /* music + Start (StartBar) */
 .mf-qw .start-bar{z-index:25;gap:12px;margin:8px 0 0;padding:12px 0;background:#0d0d0e;border-top:1px solid var(--ds-line)}
 :root:not([data-theme=dark]) .mf-qw .start-bar{background:#f4f5f7}
-.mf-qw .start-bar .music-chip{min-height:44px;max-width:40%;padding:0 16px;gap:8px;border:1px solid var(--ds-muted)!important;border-radius:8px;background:transparent!important;color:var(--ds-ink);box-shadow:none!important}
-.mf-qw .start-bar .music-chip:hover{border-color:var(--ds-ink)!important}
+.mf-qw .start-bar .music-chip{min-height:44px;max-width:40%;padding:0 16px;gap:8px;border:1px solid var(--ds-muted)!important;border-radius:8px;background:transparent!important;background-image:none!important;color:var(--ds-ink);box-shadow:none!important}
+:root:not([data-theme=dark]) .mf-qw .start-bar .music-chip{border-color:var(--ds-muted)!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
+.mf-qw .start-bar .music-chip:hover,:root:not([data-theme=dark]) .mf-qw .start-bar .music-chip:hover{border-color:var(--ds-ink)!important}
 .mf-qw .music-chip svg{color:var(--ds-ink)}
 .mf-qw .music-chip small{display:none!important}
 .mf-qw .music-chip strong{font:500 15px/1.4 var(--ds-font)}

@@ -78,6 +78,7 @@ test('Workouts music chip is an 8px outline control', () => {
   expect(block).toContain('gap:8px');
   expect(block).toContain('border:1px solid var(--ds-muted)!important');
   expect(block).toContain('max-width:40%');
-  expect(css).toContain('.mf-qw .start-bar .music-chip:hover{border-color:var(--ds-ink)!important}');
+  expect(css).toContain(':root:not([data-theme=dark]) .mf-qw .start-bar .music-chip{border-color:var(--ds-muted)!important');
+  expect(css).toContain('border-color:var(--ds-ink)!important');
   expect(css).toContain('.mf-qw .music-chip strong{font:500 15px/1.4 var(--ds-font)}');
 });
