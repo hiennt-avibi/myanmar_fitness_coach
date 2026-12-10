@@ -12,6 +12,7 @@ export type HomeSection = {
   todayImg: string; todayPos: string; todayMinutes: number | null;
   showOnToday: boolean; showOnWorkouts: boolean; workoutsOrder: number; todayOrder: number;
   locked: boolean; todayWorkoutId: string | null; workouts: SectionWorkout[];
+  kcal: number | null; seriesCount: number; intensity: 'intense' | 'moderate';
 };
 
 function pair(value: unknown): { en: string; my: string } | null {
@@ -49,6 +50,9 @@ function section(value: unknown): HomeSection | null {
     workoutsOrder: typeof row.workoutsOrder === 'number' ? row.workoutsOrder : 0,
     todayOrder: typeof row.todayOrder === 'number' ? row.todayOrder : 0,
     locked: !!row.locked, todayWorkoutId: row.todayWorkoutId ?? null, workouts,
+    kcal: typeof row.kcal === 'number' ? row.kcal : null,
+    seriesCount: typeof row.seriesCount === 'number' ? row.seriesCount : workouts.length,
+    intensity: row.intensity === 'intense' ? 'intense' : 'moderate',
   };
 }
 

@@ -1,7 +1,7 @@
 'use client';
 import { Play } from '@/shared/app-icons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bell, ChevronRight, Clock, Crown, Flame as FlameIcon, Lock, Plus, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, Crown, Flame as FlameIcon, Lock, Plus, UserRound } from 'lucide-react';
 import { useCountUp } from '@/shared/use-count-up';
 import { useApp } from '@/shared/app-context';
 import { trainingApi } from '@/shared/client';
@@ -23,7 +23,7 @@ import { HomeGame } from './home-game';
 import { plansUi } from '@/locales/plans-ui';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
-// For you reads published sections that show on Today. The old collection cards stay on the public home.
+// Workouts for you reads published sections that show on Today. The old collection cards stay on the public home.
 import { sectionLabel, useHomeSections, type HomeSection } from './use-home-sections';
 import { SectionWorkouts, todayGroupLocked } from '../workouts/section-workouts';
 import { dsUi } from '@/locales/ds-ui';
@@ -147,7 +147,6 @@ export function HomeView() {
     <div className="mf-section-hd"><h2>{ds.forYou} <span className="mf-count">({todayCards.length})</span></h2><button type="button" className="mf-link" onClick={() => go('discover')}>{ds.viewAll}</button></div>
     <div className="mf-wk-list">{todayCards.map(section => {
       const isLocked = todayGroupLocked(section, premium.locked('workout_groups'));
-      const minutes = section.todayMinutes ?? section.workouts[0]?.minutes ?? 0;
       return <button key={section.id} type="button" className={`mf-wk ${isLocked ? 'locked' : ''}`} onClick={() => {
         if (isLocked) { openPlans('workout_groups'); return; }
         const column = document.querySelector('.main-column');
@@ -155,8 +154,11 @@ export function HomeView() {
         setOpenSection(section);
       }}>
         <i className="mf-wk-img" style={{ backgroundImage: `url(${section.todayImg})`, backgroundPosition: section.todayPos }} aria-hidden="true"/>
-        <span className="mf-wk-chips"><span><Clock size={16} aria-hidden="true"/>{minutes} {ds.min}</span>{isLocked && <PremiumTag/>}</span>
-        <strong className="mf-wk-title">{sectionLabel(section.title, cardLang)}</strong>
+        <span className="mf-wk-chips">{section.kcal != null && <span><FlameIcon size={16} aria-hidden="true"/>{section.kcal} kcal</span>}{isLocked && <PremiumTag/>}</span>
+        <span className="mf-wk-copy">
+          <strong className="mf-wk-title">{sectionLabel(section.title, cardLang)}</strong>
+          {section.seriesCount > 0 && <span className="mf-wk-sub"><span>{ds.seriesWorkout.replace('{n}', String(section.seriesCount))}</span><span className={`mf-wk-lv ${section.intensity === 'intense' ? 'is-intense' : 'is-moderate'}`}>{section.intensity === 'intense' ? ds.intense : ds.moderate}</span></span>}
+        </span>
         <b className="mf-wk-play" aria-hidden="true">{isLocked ? <Lock size={18}/> : <Play size={18}/>}</b>
       </button>;
     })}</div>
