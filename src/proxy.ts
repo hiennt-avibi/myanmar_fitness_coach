@@ -12,4 +12,5 @@ export function proxy(request: NextRequest) {
   }
   return NextResponse.next();
 }
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };
+// Large CMS uploads are authenticated at their route; bypass proxy body cloning/buffering.
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|api/admin/media/upload|api/media/).*)'] };

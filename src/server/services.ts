@@ -1,3 +1,6 @@
+import { isStretch } from '@/shared/stretch';
+import { modeExerciseFilter, requireModeExercises } from './training-modes';
+import { activeCatalog } from './catalog';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/shared/lib/prisma';
 import { grantWorkoutCredit, syncDays,gameSummary } from './gamification';
@@ -9,10 +12,12 @@ const planInclude = { days: { orderBy: { order: 'asc' as const }, include: { exe
 export const sessionInclude = { prescriptions:{orderBy:{order:'asc' as const},include:{exercise:{include:{translations:true}}}},phaseLogs:true, plan: { select: { id: true, name: true } }, day: { include: { exercises: { orderBy: { order: 'asc' as const }, include: { exercise: { include: { translations: true } } } } } }, sets: { orderBy: { setIndex: 'asc' as const }, include: { exercise: { select: { id: true, name: true } } } } };
 
 export async function exerciseList(search = '') {
-  return prisma.exercise.findMany({
-    where: search ? { OR: [{ name: { contains: search } }, { normalizedName: { contains: search.toLowerCase() } }, { translations: { some: { name: { contains: search } } } }] } : {},
-    include: { translations: true }, orderBy: { name: 'asc' }, take: 100,
+  const allowed = await modeExerciseFilter();
+  const rows = await prisma.exercise.findMany({
+    where: { AND: [activeCatalog, search ? { OR: [{ name: { contains: search } }, { normalizedName: { contains: search.toLowerCase() } }, { translations: { some: { name: { contains: search } } } }] } : {}] },
+    include: { translations: true, catalogVideos: { where: { status: 'published' }, include: { trainer: true } } }, orderBy: { name: 'asc' }, take: 1000,
   });
+  return rows.filter(e => allowed({...e, equipment: e.equipment as string[]}));
 }
 export async function plansForUser(userId: string) {
   return prisma.workoutPlan.findMany({ where: { userId,status:'active' }, include: planInclude, orderBy: { createdAt: 'desc' } });
@@ -31,7 +36,7 @@ export async function saveProfile(userId: string, raw: unknown) {
 
 async function createPlanInTransaction(tx: Prisma.TransactionClient, userId: string, data: PlanInput, proposalId?: string) {
   const ids = [...new Set(data.days.flatMap(day => day.exercises.map(item => item.exerciseId)))];
-  if (await tx.exercise.count({ where: { id: { in: ids } } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+  if (await tx.exercise.count({ where: { AND: [activeCatalog, { id: { in: ids } }] } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
   return tx.workoutPlan.create({ data: {
     userId, name: data.name.normalize('NFC'), goal: data.goal.normalize('NFC'), weeks: data.weeks,
     source: proposalId ? 'ai' : 'manual', proposalId,
@@ -59,13 +64,19 @@ export async function approveProposal(userId: string, proposalId: string) {
 }
 
 export async function startSession(userId: string, dayId: string) {
+  const ownedDay = await prisma.planDay.findFirst({where:{id:dayId,plan:{userId}},include:{exercises:true}});
+  if (!ownedDay) throw new ApiError(404, 'NOT_FOUND');
+  await requireModeExercises(ownedDay.exercises.map(e => e.exerciseId), userId);
   return prisma.$transaction(async tx => {
     const day = await tx.planDay.findFirst({ where: { id: dayId, plan: { userId } } });
     if (!day) throw new ApiError(404, 'NOT_FOUND');
     const active = await tx.workoutSession.findFirst({ where: { userId, status: {in:['active','paused']} }, include: sessionInclude });
     if (active) return active;
+    const prescriptions = await tx.planExercise.findMany({ where: { dayId } });
+    const ids = [...new Set(prescriptions.map(row => row.exerciseId))];
+    if (await tx.exercise.count({ where: { AND: [activeCatalog, { id: { in: ids } }] } }) !== ids.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
     const state=await syncDays(tx,userId);
-    return tx.workoutSession.create({ data: { userId, planId: day.planId, dayId,creditTimezone:state.timezone,creditTargetSets:0,prescriptions:{create:(await tx.planExercise.findMany({where:{dayId}})).map(({exerciseId,order,sets,reps,restSeconds,targetKg})=>({exerciseId,originalExerciseId:exerciseId,order,sets,reps,restSeconds,targetKg}))} }, include: sessionInclude });
+    return tx.workoutSession.create({ data: { userId, planId: day.planId, dayId,creditTimezone:state.timezone,creditTargetSets:0,prescriptions:{create:prescriptions.map(({exerciseId,order,sets,reps,restSeconds,targetKg})=>({exerciseId,originalExerciseId:exerciseId,order,sets,reps,restSeconds,targetKg}))} }, include: sessionInclude });
   });
 }
 export async function getSession(userId: string, id: string) {
@@ -100,20 +111,36 @@ export async function finishSession(userId: string, id: string, note: string) {
     const session = await tx.workoutSession.findFirst({ where: { id, userId } });
     if (!session) throw new ApiError(404, 'NOT_FOUND');
     if(session.status==='abandoned')throw new ApiError(409,'WORKOUT_ENDED');
-    if(session.mode==='follow'&&session.playerPlan&&session.playerIndex<(session.playerPlan as {phases:unknown[]}).phases.length)throw new ApiError(409,'PHASE_NOT_READY');
     if (session.status === 'completed') return {...session,reward:{awarded:false,xp:0,reason:'already_completed'}};
+    // A quit reason never completes the day, the week, or a credit — even with zero sets logged.
+    const cleanNote = note.normalize('NFC');
+    if (cleanNote.startsWith('quit:')) {
+      const now = new Date();
+      const abandoned = await tx.workoutSession.update({ where: { id }, data: { status: 'abandoned', endedAt: now, pausedAt: null, note: cleanNote } });
+      return { ...abandoned, reward: { awarded: false, xp: 0, reason: 'quit' as const } };
+    }
+    if(session.mode==='follow'&&session.playerPlan&&session.playerIndex<(session.playerPlan as {phases:unknown[]}).phases.length)throw new ApiError(409,'PHASE_NOT_READY');
     if (await tx.workoutSet.count({ where: { sessionId: id, completed: true } }) === 0) throw new ApiError(400, 'LOG_A_SET_FIRST');
     const now=new Date();
     const rx=await tx.sessionExercise.findMany({where:{sessionId:id}}), done=await tx.workoutSet.findMany({where:{sessionId:id,completed:true,kind:{not:'warmup'}}});
-    const planned=rx.reduce((n,p)=>n+p.sets,0);
-    const actual=rx.reduce((n,p)=>n+done.filter(x=>x.exerciseId===p.exerciseId&&x.setIndex<p.sets).reduce((m,x)=>m+Math.min(1,(p.timed?x.seconds:x.reps)/Math.max(1,p.reps)),0),0);
+    // closing stretches are optional: skipping them never lowers the completion % that adapts the plan
+    const stretchIds=new Set((await tx.exercise.findMany({where:{id:{in:rx.map(p=>p.exerciseId)}},select:{id:true,tags:true}})).filter(isStretch).map(e=>e.id));
+    const main=rx.filter(p=>!stretchIds.has(p.exerciseId)), counted=main.length?main:rx;
+    const planned=counted.reduce((n,p)=>n+p.sets,0);
+    const actual=counted.reduce((n,p)=>n+done.filter(x=>x.exerciseId===p.exerciseId&&x.setIndex<p.sets).reduce((m,x)=>m+Math.min(1,(p.timed?x.seconds:x.reps)/Math.max(1,p.reps)),0),0);
     const completionPct=planned?Math.min(100,Math.round(actual/planned*100)):null;
-    const completed=await tx.workoutSession.update({ where: { id }, data: { status: 'completed', endedAt: now, note: note.normalize('NFC'), completionPct } });
+    const checkpoint=await tx.aiMemory.findUnique({where:{userId_key:{userId,key:`playback:${id}`}}});
+    let observed:number|null=null;try{observed=checkpoint?JSON.parse(checkpoint.content).activeSeconds:null;}catch{/* legacy session */}
+    const elapsed=Math.max(0,now.getTime()-session.startedAt.getTime());
+    const pausedMs=typeof observed==='number'&&Number.isFinite(observed)?Math.max(0,elapsed-Math.min(elapsed,observed*1000)):session.totalPausedMs+(session.pausedAt?Math.max(0,now.getTime()-session.pausedAt.getTime()):0);
+    const completed=await tx.workoutSession.update({ where: { id }, data: { status: 'completed', endedAt: now, pausedAt:null,totalPausedMs:pausedMs, note: note.normalize('NFC'), completionPct } });
     const reward=await grantWorkoutCredit(tx,userId,id,now);
     return {...completed,reward};
   });
 }
 export async function dashboard(userId: string) {
+  const { trainingModes } = await import('./training-modes');
+  const modes = await trainingModes();
   const [sessions, profile, planCount, exerciseCount, activeSession, measurements] = await Promise.all([
     prisma.workoutSession.findMany({ where: { userId, status: 'completed' }, include: { sets: true }, orderBy: { startedAt: 'desc' }, take: 1000 }),
     prisma.fitnessProfile.findUnique({ where: { userId } }), prisma.workoutPlan.count({ where: { userId } }), prisma.exercise.count(),
@@ -128,8 +155,8 @@ export async function dashboard(userId: string) {
     const key = d.toISOString().slice(0, 10);
     return { date: key, count: sessions.filter(session => civilDay(session.endedAt ?? session.startedAt,zone) === key).length };
   });
-  return { profile, activeSession, measurements, stats: {
-    completed: sessions.length, planCount, exerciseCount, streak: game?.streak.current??0,
+  return { trainingModes: modes, profile: profile ? { ...profile, trainingLocation: await (await import('./training-modes')).resolveTrainingPlace(profile.trainingLocation === 'gym' ? 'gym' : 'home', userId) } : null, activeSession, measurements, stats: {
+    completed: sessions.length, planCount, exerciseCount, streak: game?.streak.current??0, weekDone: game?.completedWeek??0, weekGoal: game?.weeklyGoal??0,
     sets: sessions.reduce((sum, session) => sum + session.sets.length, 0),
     volumeKg: sessions.reduce((sum, session) => sum + session.sets.reduce((n, set) => n + set.reps * set.weightKg, 0), 0), week,
   } };

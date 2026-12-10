@@ -35,3 +35,8 @@ test('quiet hours wrap midnight and configurable flame tier boundaries',()=>{
  expect(quietNow(23*60,21*60,8*60)).toBe(true);expect(quietNow(7*60,21*60,8*60)).toBe(true);expect(quietNow(12*60,21*60,8*60)).toBe(false);
  expect([0,2,3,6,7,13,14,29,30,59,60].map(n=>flameTier(n).key)).toEqual(['ember','ember','orange','orange','red','red','purple','purple','blue','blue','gold']);
 });
+test('credited workouts on unplanned/recovery days keep their rest snapshot and do not count (PO decision DEV-PRG-02)',()=>{
+ // grantWorkoutCredit leaves such days as rest/recovery, so neither streak nor Weekly goal grows.
+ const days=[day('2026-11-02','complete'),day('2026-11-03','rest',false),day('2026-11-04','recovery'),day('2026-11-05','rest',false)];
+ expect(calculateStreak(days,'2026-11-05')).toMatchObject({current:1,weekly:0});
+});

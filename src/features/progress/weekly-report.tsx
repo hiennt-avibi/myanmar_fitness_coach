@@ -1,4 +1,7 @@
 'use client';
+import { loadBilling, openPlans } from '../billing/use-billing';
+import { CreditCost } from '../billing/plans-sheet';
+import { plansUi } from '@/locales/plans-ui';
 import { useEnglishServerVoice } from '@/shared/voice';
 import { useRef, useState, useEffect } from 'react';
 import { Sparkles, Square, Volume2 } from 'lucide-react';
@@ -18,7 +21,7 @@ export function WeeklyReport() {
   const enVoice = useEnglishServerVoice();
   if (!r) return null;
   const delta = (a: number, b: number) => (a > b ? `▲ ${a - b}` : a < b ? `▼ ${b - a}` : '＝');
-  async function narrative() { setBusy(true); setError(''); try { setR(await trainingApi<Report>('report/narrative', { locale })); } catch { setError(tt.reportUnavailable); } finally { setBusy(false); } }
+  async function narrative() { setBusy(true); setError(''); try { setR(await trainingApi<Report>('report/narrative', { locale })); void loadBilling(true); } catch (e) { const code = e instanceof Error ? e.message : ''; if (code === 'NO_CREDITS' || code === 'PREMIUM_REQUIRED') { void loadBilling(true); openPlans('progress_review'); } setError(code === 'NO_CREDITS' ? plansUi[locale === 'my-MM' ? 'my' : 'en'].noCreditsBody : tt.reportUnavailable); } finally { setBusy(false); } }
   async function listen() {
     if (playing) { audio.current?.pause(); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); setPlaying(false); return; }
     if (!r!.narrative) return; setPlaying(true);
@@ -35,7 +38,7 @@ export function WeeklyReport() {
       {r.lowVolumeMuscles.length > 0 && <li>{fill(tt.reportLowVolume, { muscles: r.lowVolumeMuscles.map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m).join(', ') })}</li>}
     </ul>
     {r.narrative ? <div className="report-narrative"><p>{r.narrative}</p><button type="button" className="button secondary" onClick={() => void listen()}>{playing ? <Square size={16}/> : <Volume2 size={17}/>}{playing ? tt.stopVoice : tt.listenMessage}</button></div>
-      : <button type="button" className="button primary" disabled={busy} onClick={() => void narrative()}><Sparkles size={17}/>{busy ? tt.ptPreparing : tt.reportAsk}</button>}
+      : <button type="button" className="button primary" disabled={busy} onClick={() => void narrative()}><Sparkles size={17}/>{busy ? tt.ptPreparing : tt.reportAsk}</button>}{!r.narrative && <CreditCost action="progress_review"/>}
     {error && <p className="error-text">{error}</p>}
   </section>;
 }

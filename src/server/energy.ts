@@ -3,11 +3,12 @@ import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { addDay, civilDay } from './streak';
+import { BIRTH_YEAR_MIN, HEIGHT_CM, WEIGHT_KG, birthYearMax } from '@/shared/body-limits';
 import { ACTIVITIES, activityKcal, baseline, bmr, intakeTarget, projection, workoutKcal, type Body, type WeightGoal } from '@/shared/energy';
 import { nutritionGuidance, type Goal } from '@/shared/program';
 
-const bodyInput = z.object({ heightCm: z.number().min(120).max(230).nullable(), birthYear: z.number().int().min(1930).max(new Date().getUTCFullYear() - 13).nullable(),
-  sex: z.enum(['male', 'female', 'unspecified']).nullable(), goalWeightKg: z.number().min(30).max(250).nullable(), weightGoal: z.enum(['lose', 'maintain', 'gain']) }).strict();
+const bodyInput = z.object({ heightCm: z.number().min(HEIGHT_CM.min).max(HEIGHT_CM.max).nullable(), birthYear: z.number().int().min(BIRTH_YEAR_MIN).max(birthYearMax()).nullable(),
+  sex: z.enum(['male', 'female', 'unspecified']).nullable(), goalWeightKg: z.number().min(WEIGHT_KG.min).max(WEIGHT_KG.max).nullable(), weightGoal: z.enum(['lose', 'maintain', 'gain']) }).strict();
 const foodInput = z.object({ meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack']), description: z.string().trim().min(1).max(120), kcal: z.number().int().min(1).max(3000), proteinG: z.number().min(0).max(200).default(0) , source: z.enum(['manual', 'photo', 'ai']).default('manual')}).strict();
 const activityInput = z.object({ kind: z.enum(Object.keys(ACTIVITIES) as [keyof typeof ACTIVITIES, ...(keyof typeof ACTIVITIES)[]]), minutes: z.number().int().min(1).max(600) }).strict();
 
@@ -19,7 +20,10 @@ async function context(userId: string) {
 }
 export async function saveBody(userId: string, raw: unknown) {
   const input = bodyInput.parse(raw);
-  return prisma.fitnessProfile.update({ where: { userId }, data: { ...input, sex: input.sex === 'unspecified' ? null : input.sex } });
+  // a goal weight below a healthy BMI (18.5) is refused, e.g. 35 kg at 170 cm (BMI ~12)
+  const height = input.heightCm ?? (await prisma.fitnessProfile.findUnique({ where: { userId }, select: { heightCm: true } }))?.heightCm ?? null;
+  if (height && input.goalWeightKg && input.goalWeightKg / (height / 100) ** 2 < 18.5) throw new ApiError(400, 'GOAL_BMI_TOO_LOW');
+  return prisma.fitnessProfile.update({ where: { userId }, data: { ...input, ...(!input.heightCm || !input.birthYear || !input.sex ? {intakeVersion:0} : {}) } });
 }
 export async function logFood(userId: string, raw: unknown) {
   const input = foodInput.parse(raw); const { today } = await context(userId);
@@ -59,7 +63,8 @@ export async function energySummary(userId: string) {
   const todayRow = daily[6];
   return {
     today, body, bmr: bmr(body), baseline: base, weightGoal: goal, goalWeightKg: profile.goalWeightKg,
-    targetIntake: intakeTarget(body, goal, todayRow.activity + todayRow.workout), protein: nutritionGuidance(body.weightKg, profile.goal as Goal).proteinG,
+    // under 18: no calorie targets (growing bodies need individual advice)
+    targetIntake: body.birthYear && new Date().getFullYear() - body.birthYear < 18 ? null : intakeTarget(body, goal, todayRow.activity + todayRow.workout), protein: nutritionGuidance(body.weightKg, profile.goal as Goal, profile.weightGoal).proteinG,
     daily, avgBalance: avg, loggedDays: loggedDays.length, projection: avg === null ? null : projection(avg, body.weightKg, profile.goalWeightKg),
     foodsToday: foods.filter(f => f.day === today), activitiesToday: acts.filter(a => a.day === today),
     missing: [...(!body.weightKg ? ['weight'] : []), ...(!body.heightCm ? ['height'] : []), ...(!body.birthYear ? ['birthYear'] : [])],

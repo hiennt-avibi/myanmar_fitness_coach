@@ -1,0 +1,149 @@
+/* Interaction-only layer. Resting geometry, typography, colour and surfaces stay in ds.css. */
+.billing-route>.sidebar,.billing-route>.mobile-nav,.billing-route>.main-column>.topbar{display:none}
+.billing-route{display:block;background:var(--ds-bg);min-height:100dvh}
+.billing-route>.main-column{margin:0;width:100%;min-width:0}
+.billing-route .page-transition{padding:0;max-width:none;animation:none}
+.ds-plans.ds-billing-page{position:relative;inset:auto;transform:none;width:100%;max-width:760px;height:auto;max-height:none;min-height:100dvh;margin:0 auto;border:0;border-radius:0;display:flex;flex-direction:column;background:var(--ds-surface);color:var(--ds-ink);box-shadow:none}
+.ds-billing-page .ds-plans-head{padding:20px 20px 12px;padding-top:max(20px,env(safe-area-inset-top))}
+.ds-billing-page .ds-plans-head h1{font:700 24px/1.4 var(--ds-head);margin:12px 0 8px}
+.ds-billing-page .ds-plans-head p{color:var(--ds-muted);line-height:1.7}
+.ds-billing-page .ds-plans-body{overflow:visible;flex:1;padding:0 20px 24px}
+.ds-plans-actions{display:flex;flex-direction:column;gap:8px}
+.ds-billing-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:var(--ds-ink);font:500 14px/1.6 var(--ds-font)}
+.ds-billing-total strong{font-size:18px;font-variant-numeric:tabular-nums;text-align:right;flex-shrink:0}
+.ds-billing-total span{min-width:0}
+.ds-public-billing-note{padding:16px;background:var(--ds-surface-2);border:1px solid var(--ds-line);border-radius:var(--ds-r-lg);color:var(--ds-ink)}
+.ds-public-billing-note p{font:400 14px/1.75 var(--ds-font);color:var(--ds-muted);margin:8px 0 12px}
+.ds-public-loading{padding:24px;gap:16px}
+.ds-billing-back{padding:12px 20px;background:var(--ds-surface)}
+.ds-plans-actions>button{width:100%;white-space:normal;height:auto;min-height:48px}
+.ds-billing-page .ds-plans-cta{position:sticky;bottom:0;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:var(--ds-surface);border-top:1px solid var(--ds-line);z-index:3}
+.ds-billing-page .ds-plans-head .icon-button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--ds-primary)}
+.ds-billing-page .ds-confirm{position:fixed;z-index:50;overflow-y:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+/* Keep the existing lightweight SVG family, with one optical weight across controls. */
+:is(.app-shell,.auth-page) svg.lucide{stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.app-icon{flex-shrink:0;vertical-align:middle;overflow:visible}
+.app-icon .icon-plane{fill:currentColor;fill-opacity:.16;stroke:none;transition:fill-opacity var(--ds-motion-content) var(--ds-ease)}
+.app-icon .icon-core{fill:currentColor;fill-opacity:.5;stroke:none;transform-origin:12px 18px;transition:transform var(--ds-motion-content) var(--ds-ease)}
+.app-icon .icon-highlight{opacity:.45}
+.app-icon .icon-detail{transition:transform var(--ds-motion-content) var(--ds-ease),opacity var(--ds-motion-content) var(--ds-ease);transform-origin:12px 12px}
+.app-shell .ds-stat .ds-ring-ico svg.app-icon{width:22px;height:22px;fill:none}
+.app-shell :is(.mobile-nav,.sidebar nav) button.active .app-icon .icon-plane{fill-opacity:.3}
+.app-shell [data-ui-pressed] .app-icon .icon-plane{fill-opacity:.32}
+.app-shell [data-ui-pressed] .app-icon-water .icon-detail{transform:translateY(-1.5px)}
+.app-shell [data-ui-pressed] .app-icon-streak .icon-core{transform:scale(1.16)}
+.app-shell [data-ui-pressed] .app-icon-week .icon-detail{transform:translateY(-1px)}
+.app-shell [data-ui-pressed] .app-icon-bell .icon-detail{transform:translateX(1px)}
+.app-shell [data-ui-pressed] .app-icon-play .icon-plane{fill-opacity:.55}
+.app-shell .ds-cat[data-ui-pressed] .ds-cat-img{transform:scale(1.025)}
+:is(.app-shell,.auth-page) :where(button, summary, a[href], [role=button]),
+:is(.app-shell,.auth-page) .ds-stat.water{
+  transition-property:transform,scale,opacity,background-color,border-color;
+  transition-duration:var(--ds-motion-press),var(--ds-motion-content),var(--ds-motion-press),var(--ds-motion-press),var(--ds-motion-press);
+  transition-timing-function:var(--ds-ease);
+}
+:is(.app-shell,.auth-page) [data-ui-pressed]{scale:.985;transition-duration:var(--ds-motion-press)}
+/* A restrained surface highlight appears only while touching an existing card. */
+.app-shell :is(.ds-stat,.ds-cat)::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,transparent 15%,rgb(255 255 255/.18) 48%,transparent 82%);
+  opacity:0;transition:opacity var(--ds-motion-content) var(--ds-ease);
+}
+.app-shell :is(.ds-stat,.ds-cat)[data-ui-pressed]::after{opacity:1;transition-duration:var(--ds-motion-press)}
+/* Consolidate existing press scales so touch feedback never compounds. */
+:is(.app-shell,.auth-page) :is(.button,.ds-btn,.ds-cat,.icon-button,.ds-chip,.filter,.quiz-option,.start-bar-go,.progress-next,.ds-stat,.ds-stat-main,.ds-stat-add,.ds-quick button,.ds-list button):active{transform:none}
+:is(.app-shell,.auth-page) .ds-stat-main[data-ui-pressed]{scale:1}
+:is(.app-shell,.auth-page) .ds-ring-ico,:is(.app-shell,.auth-page) .ds-ring-ico svg{
+  transition:scale var(--ds-motion-press) var(--ds-ease),rotate var(--ds-motion-press) var(--ds-ease),translate var(--ds-motion-press) var(--ds-ease);
+}
+:is(.app-shell,.auth-page) .streak[data-ui-pressed] .ds-ring-ico{rotate:-6deg;scale:1.04}
+:is(.app-shell,.auth-page) .water[data-ui-pressed] .ds-ring-ico svg{translate:0 -2px}
+:is(.app-shell,.auth-page) .week[data-ui-pressed] .ds-ring-ico svg{scale:.94}
+/* A successful water write answers with the existing ring and droplet, never on a failed write. */
+:is(.app-shell,.auth-page) .water.splash .ds-ring{animation:ds-value-confirm var(--ds-motion-content) var(--ds-ease)}
+@keyframes ds-value-confirm{50%{scale:1.04}}
+/* Let later data changes transition after the initial draw instead of being held by its fill. */
+:is(.app-shell,.auth-page) .ds-ring-arc{animation-fill-mode:backwards}
+:is(.app-shell,.auth-page) :is(.ds-segmented button,.seg-switch button,.filter,.ds-chip,.onb-chip){
+  transition-duration:var(--ds-motion-press),var(--ds-motion-press),var(--ds-motion-press),var(--ds-motion-content),var(--ds-motion-content);
+}
+/* Existing sheets keep their entry path; only their backdrop gains a gentle fade. */
+:is(.app-shell,.auth-page) .dialog::backdrop{opacity:1;transition:opacity var(--ds-motion-content) var(--ds-ease)}
+@starting-style{:is(.app-shell,.auth-page) .dialog[open]::backdrop{opacity:0}}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :is(.app-shell,.auth-page) :is(.ds-stat-main,.ds-stat-add,.ds-list button,.icon-button):hover>svg{translate:0 -1px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-icon :is(.icon-plane,.icon-core,.icon-detail){transition:none!important;transform:none!important}
+  .app-shell .ds-cat[data-ui-pressed] .ds-cat-img{transform:none}
+  .app-shell :is(.ds-stat,.ds-cat)::after{display:none}
+  :is(.app-shell,.auth-page) [data-ui-pressed],:is(.app-shell,.auth-page) [data-ui-pressed] .ds-ring-ico,:is(.app-shell,.auth-page) [data-ui-pressed] .ds-ring-ico svg{scale:1;rotate:none;translate:none}
+  :is(.app-shell,.auth-page) :where(button,summary,a[href],[role=button]),:is(.app-shell,.auth-page) .ds-stat.water,:is(.app-shell,.auth-page) .ds-ring-ico,:is(.app-shell,.auth-page) .ds-ring-ico svg{transition:none!important}
+  :is(.app-shell,.auth-page) .water.splash .ds-ring{animation:none!important}
+  :is(.app-shell,.auth-page) .dialog::backdrop{transition:none}
+}
+
+/* one-button checkout: the items line above the button, and the item list in the Mytel confirmation */
+.ds-billing-items{margin:0;color:var(--ds-muted);font:500 13.5px/1.45 var(--ds-font);text-align:center}
+.ds-confirm-items{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;text-align:left}
+.ds-confirm-items li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:var(--ds-r-md);background:var(--ds-surface-2)}
+.ds-confirm-items li>span{display:grid;gap:2px;min-width:0}
+.ds-confirm-items strong{font:700 15px/1.4 var(--ds-font);color:var(--ds-ink)}
+.ds-confirm-items code{justify-self:start;padding:1px 6px;border-radius:var(--ds-r-sm);background:var(--ds-surface);color:var(--ds-muted);font:600 11.5px/1.5 ui-monospace,monospace}
+.ds-confirm-items small{display:inline-flex;align-items:center;gap:4px;color:var(--ds-primary);font:600 12.5px/1.45 var(--ds-font)}
+.ds-confirm-items small svg{fill:currentColor;flex:none}
+.ds-confirm-items b{flex:none;font:700 15px/1.4 var(--ds-head);font-variant-numeric:tabular-nums;color:var(--ds-ink)}
+:lang(my) .ds-confirm-items strong,:lang(my) .ds-confirm-items small,:lang(my) .ds-billing-items{line-height:1.7}
+.ds-confirm-items small{display:block}
+.ds-confirm-items small svg{display:inline;vertical-align:-1px;margin-right:4px}
+
+/* ---- Simple subscription page (Mytel feedback 2026-11-30): packages only, one column, one button ---- */
+.ds-simple-current{display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:10px 14px;border-radius:var(--ds-r-md);background:var(--ds-primary-soft);color:var(--ds-ink);font:500 14px/1.5 var(--ds-font)}
+.ds-simple-current svg{color:var(--ds-primary);flex:none}
+.ds-simple-pkgs{display:grid;gap:12px;margin-top:4px}
+.ds-simple-pkg.ds-pkg{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;min-height:88px;padding:16px;text-align:left}
+.ds-simple-pkg .ds-pkg-check{display:none}
+.ds-simple-radio{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--ds-line);color:var(--ds-on-primary);flex:none;transition:background-color var(--ds-motion-press) var(--ds-ease),border-color var(--ds-motion-press) var(--ds-ease)}
+.ds-simple-pkg.on .ds-simple-radio{background:var(--ds-primary);border-color:var(--ds-primary)}
+.ds-simple-main{display:grid;gap:3px;min-width:0}
+.ds-simple-name{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:700 17px/1.35 var(--ds-head);color:var(--ds-ink)}
+.ds-simple-name em{position:static;padding:2px 8px;border-radius:var(--ds-r-sm);background:var(--ds-primary);color:var(--ds-on-primary);font:600 11px/1.5 var(--ds-font);font-style:normal}
+.ds-simple-tag{color:var(--ds-muted);font:400 13.5px/1.45 var(--ds-font)}
+.ds-simple-meta{display:inline-flex;align-items:center;gap:4px;color:var(--ds-primary);font:600 12.5px/1.45 var(--ds-font);font-variant-numeric:tabular-nums}
+.ds-simple-meta svg{fill:currentColor;flex:none}
+.ds-simple-price{font:800 19px/1.2 var(--ds-head);color:var(--ds-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ds-simple-pkg.on .ds-simple-price{color:var(--ds-primary)}
+:lang(my) .ds-simple-name,:lang(my) .ds-simple-tag,:lang(my) .ds-simple-meta,:lang(my) .ds-simple-current{line-height:1.7}
+@media(min-width:768px){.ds-billing-page .ds-simple-pkgs{max-width:640px}}
+@media(prefers-reduced-motion:reduce){.ds-simple-radio{transition:none}}
+.ds-simple-topups{margin-top:24px}
+.ds-simple-topups h3{font:700 17px/1.4 var(--ds-head);color:var(--ds-ink);margin:0 0 4px}
+:lang(my) .ds-simple-topups h3{line-height:1.7}
+@media(min-width:768px){.ds-billing-page .ds-simple-topups{max-width:640px}}
+.ds-simple-meta{display:block;overflow-wrap:normal;word-break:keep-all}
+.ds-simple-meta svg{display:inline;vertical-align:-1px;margin-right:4px}
+@media(max-width:360px){.ds-simple-pkg.ds-pkg{gap:10px;padding:14px 12px}.ds-simple-price{font-size:17px}}
+/* ---- My plan card (countdown + credits) and the coach's billing notice (2026-11-30) ---- */
+.ds-my-plan{display:grid;gap:8px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--ds-line);border-radius:var(--ds-r-md);background:var(--ds-surface)}
+.ds-my-plan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ds-my-plan-name{display:inline-flex;align-items:center;gap:6px;font:700 17px/1.35 var(--ds-head);color:var(--ds-ink)}
+.ds-my-plan-name svg{color:var(--ds-primary);flex:none}
+.ds-my-plan-days{font:700 15px/1.4 var(--ds-font);color:var(--ds-primary);font-variant-numeric:tabular-nums}
+.ds-my-plan-row small,.ds-my-plan-ends,.ds-my-plan-credits small{color:var(--ds-muted);font:400 13px/1.5 var(--ds-font);font-variant-numeric:tabular-nums}
+.ds-my-plan-bar{height:6px;border-radius:999px;background:var(--ds-primary-soft);overflow:hidden}
+.ds-my-plan-bar i{display:block;height:100%;border-radius:999px;background:var(--ds-primary)}
+.ds-my-plan-credits{display:grid;gap:2px;padding-top:8px;border-top:1px solid var(--ds-line)}
+.ds-my-plan-credits span{display:inline-flex;align-items:center;gap:6px;color:var(--ds-ink);font:500 14px/1.5 var(--ds-font)}
+.ds-my-plan-credits strong{font:800 20px/1.2 var(--ds-head);font-variant-numeric:tabular-nums}
+.ds-my-plan-credits svg{color:var(--ds-primary);fill:currentColor;flex:none}
+.ds-coach-notice{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 12px;margin:8px 0 16px;padding:12px 14px;border-radius:var(--ds-r-md);background:var(--ds-primary-soft);color:var(--ds-ink)}
+.ds-coach-notice p{margin:0;font:500 14px/1.55 var(--ds-font)}
+.ds-coach-notice .button{grid-column:1/-1;justify-self:start;min-height:44px}
+:lang(my) .ds-my-plan-name,:lang(my) .ds-my-plan-row small,:lang(my) .ds-my-plan-ends,:lang(my) .ds-my-plan-credits small,:lang(my) .ds-coach-notice p{line-height:1.75}
+@media(min-width:768px){.ds-billing-page .ds-my-plan,.ds-billing-page .ds-coach-notice{max-width:640px}.ds-billing-page .ds-simple-current{max-width:640px}}
+/* ---- CMS: purchase history + AI settings (2026-11-30) ---- */
+.purchases-table td{vertical-align:top;font-variant-numeric:tabular-nums}
+.purchases-table td small{display:block}
+.purchases-table tr.purchase-failed strong{color:var(--ds-danger)}
+.purchases-table tr.purchase-reversed strong,.purchases-table tr.purchase-duplicate strong{color:var(--ds-muted)}
+.ds-ai-prompt{display:block;width:100%;max-width:900px;min-height:160px;padding:12px;border:1px solid var(--ds-line);border-radius:var(--ds-r-md);background:var(--ds-surface);color:var(--ds-ink);font:400 13.5px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}

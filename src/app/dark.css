@@ -9,7 +9,7 @@
 [data-theme=dark] .secondary{background:var(--surface-2)}
 [data-theme=dark] .ghost{border:1px solid var(--line)}
 [data-theme=dark] .panel{background:var(--surface)}
-[data-theme=dark] .brand-lockup.light .brand-mark{background:var(--surface)}
+[data-theme=dark] .brand-wordmark{color:#fff}
 [data-theme=dark] .sidebar{background:var(--surface)}
 [data-theme=dark] .sidebar button.active{background:var(--surface-2)}
 [data-theme=dark] .topbar{background:var(--surface)}

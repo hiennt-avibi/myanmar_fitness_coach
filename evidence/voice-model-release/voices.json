@@ -1,0 +1,46 @@
+{
+  "serverMyanmar": {
+    "voices": {
+      "my": {
+        "result": "PASS",
+        "bytes": 21549,
+        "firstWasCached": false,
+        "repeatWasCached": true
+      },
+      "en": {
+        "result": "PASS",
+        "bytes": 8492,
+        "firstWasCached": true,
+        "repeatWasCached": true
+      }
+    },
+    "llm": {
+      "inferenceTested": false,
+      "metadataStatus": 200,
+      "configuredModelListed": true
+    }
+  },
+  "modal": {
+    "voices": {
+      "my": {
+        "result": "PASS",
+        "bytes": 21549,
+        "firstWasCached": false,
+        "repeatWasCached": true
+      },
+      "en": {
+        "result": "PASS",
+        "bytes": 8492,
+        "firstWasCached": false,
+        "repeatWasCached": true
+      }
+    },
+    "llm": {
+      "inferenceTested": false,
+      "metadataStatus": 200,
+      "configuredModelListed": true
+    }
+  },
+  "llmInferenceCalls": 0,
+  "scope": "two fixed go cues per deployment, cached replay, metadata-only LLM check"
+}

@@ -6,7 +6,7 @@ import { track } from '@/shared/analytics';
 import { useTrainingLanguage } from '@/shared/training-language';
 import { Mascot } from './mascot';
 
-// "Do you enjoy Mingalar Fit?" — asked after the 2nd completed workout, at most once per 30 days, always skippable.
+// "Do you enjoy My Fitness?" — asked after the 2nd completed workout, at most once per 30 days, always skippable.
 // Stored only as an anonymous-ish usage event (score + optional favorite area).
 const RATED = 'mingalar-rated-at', LATER = 'mingalar-rate-later-at';
 const FAVS = ['workouts', 'voice', 'ai_coach', 'nutrition', 'progress', 'design'] as const;

@@ -4,16 +4,18 @@ import * as webpush from 'web-push';
 import { addDay, civilDay, localMinute, quietNow, weekday, weekOf } from './streak';
 import { gameSummary } from './gamification';
 import { persistDatabase } from './durability';
+import { featureOpen } from './billing';
+import { ApiError } from './validation';
 import en from '@/locales/game-en';
 import my from '@/locales/game-my';
-export const notificationSchema=z.object({enabled:z.boolean(),reminders:z.boolean(),milestones:z.boolean(),summaries:z.boolean(),restMessages:z.boolean(),reminderMinute:z.number().int().min(0).max(1439),quietStart:z.number().int().min(0).max(1439),quietEnd:z.number().int().min(0).max(1439)}).strict();
+export const notificationSchema=z.object({water:z.boolean().optional(),enabled:z.boolean(),reminders:z.boolean(),milestones:z.boolean(),summaries:z.boolean(),restMessages:z.boolean(),reminderMinute:z.number().int().min(0).max(1439),quietStart:z.number().int().min(0).max(1439),quietEnd:z.number().int().min(0).max(1439)}).strict();
 export function pushConfigured(){return Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY);}
 export const pushSubscriptionSchema=z.object({endpoint:z.string().url().max(2048).refine(value=>{
   const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&(u.hostname==='fcm.googleapis.com'||u.hostname==='web.push.apple.com'||u.hostname.endsWith('.push.services.mozilla.com')||u.hostname.endsWith('.notify.windows.com'));
 }),expirationTime:z.number().nullable().optional(),keys:z.object({p256dh:z.string().regex(/^[A-Za-z0-9_-]{87}$/),auth:z.string().regex(/^[A-Za-z0-9_-]{22}$/)}).strict()}).strict();
 export function noticeText(type:string,locale:string){
   const t=locale==='my-MM'?my:en;
-  return type==='water'?{title:t.notificationWater,body:t.notificationWaterBody}:type==='meal'?{title:t.notificationMeal,body:t.notificationMealBody}:type==='training'?{title:t.notificationTraining,body:t.notificationTrainingBody}:type==='rest'?{title:t.notificationRest,body:t.notificationRestBody}:type==='weekly'?{title:t.notificationWeekly,body:t.notificationWeeklyBody}:{title:t.notificationMilestone,body:t.notificationMilestoneBody};
+  return type==='plan'?{title:t.notificationPlan,body:t.notificationPlanBody}:type==='missed'?{title:t.notificationMissed,body:t.notificationMissedBody}:type==='water'?{title:t.notificationWater,body:t.notificationWaterBody}:type==='meal'?{title:t.notificationMeal,body:t.notificationMealBody}:type==='training'?{title:t.notificationTraining,body:t.notificationTrainingBody}:type==='rest'?{title:t.notificationRest,body:t.notificationRestBody}:type==='weekly'?{title:t.notificationWeekly,body:t.notificationWeeklyBody}:{title:t.notificationMilestone,body:t.notificationMilestoneBody};
 }
 export async function notificationState(userId:string){
   const preferences=await prisma.notificationPreference.upsert({where:{userId},create:{userId},update:{}});
@@ -25,11 +27,24 @@ export async function notificationState(userId:string){
     return {...job,summary:{week,count:days.filter(d=>d.kind==='complete').length,goal:days[0]?.weeklyGoal??0}};
   }));
   const state=await prisma.gameState.findUnique({where:{userId}});
-  return {preferences,items,timezone:state?.timezone??'Asia/Yangon',pushAvailable:pushConfigured(),publicKey:pushConfigured()?process.env.VAPID_PUBLIC_KEY:null};
+  const weeklyReportLocked=!(await weeklyReportOpen(userId));
+  return {preferences:{...preferences,summaries:preferences.summaries&&!weeklyReportLocked,water:await waterRemindersOn(userId,preferences.reminders)},weeklyReportLocked,items,timezone:state?.timezone??'Asia/Yangon',pushAvailable:pushConfigured(),publicKey:pushConfigured()?process.env.VAPID_PUBLIC_KEY:null};
 }
+// Water reminders have their own switch (Notifications screen, 2026-12-03). Stored as an owner-scoped key so no
+// column migration is needed; without a saved choice water follows the general reminder switch (previous behaviour).
+const WATER_KEY='notify:water';
+/** Weekly report (AI weekly progress review) is a package benefit: the server decides, never the client. */
+export const weeklyReportOpen=(userId:string)=>featureOpen(userId,'progress_review');
+export async function waterRemindersOn(userId:string,reminders:boolean){const v=(await prisma.aiMemory.findUnique({where:{userId_key:{userId,key:WATER_KEY}},select:{content:true}}))?.content;return v==='on'?true:v==='off'?false:reminders;}
 export async function saveNotificationPreferences(userId:string,raw:unknown){
-  const data=notificationSchema.parse(raw);
+  const {water,...data}=notificationSchema.parse(raw);
+  if(data.summaries&&!(await weeklyReportOpen(userId))){
+    // turning the Weekly report ON needs the package; an old stored ON (package ended) is only switched off, so other switches still save
+    if(!(await prisma.notificationPreference.findUnique({where:{userId},select:{summaries:true}}))?.summaries)throw new ApiError(403,'PREMIUM_REQUIRED',{feature:'progress_review'});
+    data.summaries=false;
+  }
   return prisma.$transaction(async tx=>{
+    if(water!==undefined){const content=water?'on':'off';await tx.aiMemory.upsert({where:{userId_key:{userId,key:WATER_KEY}},create:{userId,key:WATER_KEY,content},update:{content}});}
     const pref=await tx.notificationPreference.upsert({where:{userId},create:{userId,...data},update:{...data,...(!data.enabled?{pushEnabled:false}:{})}});
     if(!data.enabled){await tx.notificationJob.updateMany({where:{userId,status:'pending'},data:{status:'cancelled',pushState:'cancelled'}});await tx.pushDevice.deleteMany({where:{userId}});}
     return pref;
@@ -52,24 +67,41 @@ export async function unsubscribePush(userId:string,endpoint:string){
   if(!await prisma.pushDevice.count({where:{userId}}))await prisma.notificationPreference.updateMany({where:{userId},data:{pushEnabled:false}});
   return {unsubscribed:true};
 }
+async function planReminder(userId:string,today:string,zone:string):Promise<'plan'|'missed'|null>{
+  try{
+    const profile=await prisma.fitnessProfile.findUnique({where:{userId},select:{trainingLocation:true,intakeVersion:true}});
+    if(profile?.intakeVersion!==1)return null;
+    const { getPlan }=await import('./plan');
+    const plan=await getPlan(userId,profile.trainingLocation==='gym'?'gym':'home');
+    if(plan.admin)return null;
+    const trainedToday=await prisma.workoutSession.count({where:{userId,status:'completed',endedAt:{gte:new Date(Date.now()-36*3600000)}}}).then(async n=>n>0&&(await prisma.workoutSession.findMany({where:{userId,status:'completed',endedAt:{gte:new Date(Date.now()-36*3600000)}},select:{endedAt:true}})).some(x=>x.endedAt&&civilDay(x.endedAt,zone)===today));
+    if(trainedToday||!plan.days.some(d=>(d as {open?:boolean}).open))return null;
+    return (plan as {missed?:number}).missed?'missed':'plan';
+  }catch{return null;}
+}
 export async function tickUser(userId:string,now=new Date(),sendPush=false) {
   const pref=await prisma.notificationPreference.findUnique({where:{userId}});
   if(!pref?.enabled)return;
+  const waterOn=await waterRemindersOn(userId,pref.reminders);
+  const weeklyOn=pref.summaries&&await weeklyReportOpen(userId);
   const summary=await gameSummary(userId,now),today=summary.today,minute=localMinute(now,summary.state.timezone);
   await prisma.notificationPreference.update({where:{userId},data:{checkedAt:now}});
   if(quietNow(minute,pref.quietStart,pref.quietEnd))return;
   if(minute>=pref.reminderMinute){
     const kind=summary.mission.kind;
-    const type=kind==='open'&&pref.reminders?'training':['rest','recovery','transition'].includes(kind)&&pref.restMessages?'rest':null;
+    // Plan-aware reminder first: today's plan day is open and nothing was trained today -> "ready"; a missed day -> coach catch-up note.
+    const planType=pref.reminders?await planReminder(userId,today,summary.state.timezone):null;
+    if(planType)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:planType+':'+today}},create:{userId,key:planType+':'+today,type:planType,day:today},update:{}});
+    const type=planType?null:kind==='open'&&pref.reminders?'training':['rest','recovery','transition'].includes(kind)&&pref.restMessages?'rest':null;
     if(type)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:type+':'+today}},create:{userId,key:type+':'+today,type,day:today},update:{}});
     // gentle habit nudges, once per day each
-    if(pref.reminders&&minute>=15*60){const ml=(await prisma.waterLog.aggregate({where:{userId,day:today},_sum:{ml:true}}))._sum.ml??0;if(ml<800)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'water:'+today}},create:{userId,key:'water:'+today,type:'water',day:today},update:{}});}
+    if(waterOn&&minute>=15*60){const ml=(await prisma.waterLog.aggregate({where:{userId,day:today},_sum:{ml:true}}))._sum.ml??0;if(ml<800)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'water:'+today}},create:{userId,key:'water:'+today,type:'water',day:today},update:{}});}
     if(pref.reminders&&minute>=20*60&&!(await prisma.foodLog.count({where:{userId,day:today}})))await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'meal:'+today}},create:{userId,key:'meal:'+today,type:'meal',day:today},update:{}});
-    if(weekday(today)===0&&pref.summaries)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'weekly:'+today}},create:{userId,key:'weekly:'+today,type:'weekly',day:today},update:{}});
+    if(weekday(today)===0&&weeklyOn)await prisma.notificationJob.upsert({where:{userId_key:{userId,key:'weekly:'+today}},create:{userId,key:'weekly:'+today,type:'weekly',day:today},update:{}});
   }
   const jobs=await prisma.notificationJob.findMany({where:{userId,status:'pending'},orderBy:{createdAt:'asc'},take:10});
   for(const job of jobs){
-    const allowed=job.type==='milestone'?pref.milestones:['training','water','meal'].includes(job.type)?pref.reminders:job.type==='weekly'?pref.summaries:pref.restMessages;
+    const allowed=job.type==='water'?waterOn:job.type==='milestone'?pref.milestones:['training','water','meal','plan','missed'].includes(job.type)?pref.reminders:job.type==='weekly'?weeklyOn:pref.restMessages;
     if(!allowed||(job.type!=='milestone'&&job.day!==today)) {await prisma.notificationJob.update({where:{id:job.id},data:{status:'cancelled',pushState:'cancelled'}});continue;}
     const recent=await prisma.notificationJob.count({where:{userId,status:'delivered',deliveredAt:{gte:new Date(now.getTime()-86400000)}}});
     if(recent>=3)break;
@@ -80,7 +112,7 @@ export async function tickUser(userId:string,now=new Date(),sendPush=false) {
   const pending=await prisma.notificationJob.findMany({where:{userId,status:'delivered',pushState:'pending'},take:2,orderBy:{deliveredAt:'asc'}});
   const devices=await prisma.pushDevice.findMany({where:{userId}}),profile=await prisma.fitnessProfile.findUnique({where:{userId}});
   for(const job of pending){
-    const allowed=job.type==='milestone'?pref.milestones:['training','water','meal'].includes(job.type)?pref.reminders:job.type==='weekly'?pref.summaries:pref.restMessages;
+    const allowed=job.type==='water'?waterOn:job.type==='milestone'?pref.milestones:['training','water','meal','plan','missed'].includes(job.type)?pref.reminders:job.type==='weekly'?weeklyOn:pref.restMessages;
     if(!allowed){await prisma.notificationJob.update({where:{id:job.id},data:{pushState:'cancelled'}});continue;}
     if(job.deliveredAt&&now.getTime()-job.deliveredAt.getTime()>86400000){await prisma.notificationJob.update({where:{id:job.id},data:{pushState:'expired'}});continue;}
     for(const device of devices){

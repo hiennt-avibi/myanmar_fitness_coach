@@ -1,0 +1,123 @@
+{
+  "serverMyanmar": {
+    "webProcess": true,
+    "productionDatabase": true,
+    "environmentSource": "running Next.js process",
+    "fields": {
+      "LLM_BASE_URL": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "LLM_API_KEY": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "LLM_MODEL": {
+        "present": true,
+        "value": "google/gemma-4-31b-it",
+        "matchesLocal": true
+      },
+      "TTS_BASE_URL": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_API_KEY": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_MODEL": {
+        "present": true,
+        "value": "avibi-tts-burmese-1.0",
+        "matchesLocal": true
+      },
+      "TTS_VOICE": {
+        "present": true,
+        "value": "voice1",
+        "matchesLocal": true
+      },
+      "TTS_EN_BASE_URL": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_EN_API_KEY": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_EN_MODEL": {
+        "present": true,
+        "value": "avibi-tts-micro-1.0",
+        "matchesLocal": true
+      },
+      "TTS_EN_VOICE": {
+        "present": true,
+        "value": "bi_global_female_sophia_ads",
+        "matchesLocal": true
+      }
+    },
+    "voiceWarmup": "0",
+    "cachedMp3Files": 17,
+    "cachedBytes": 585580
+  },
+  "modal": {
+    "webProcess": true,
+    "productionDatabase": true,
+    "environmentSource": "running Next.js process",
+    "fields": {
+      "LLM_BASE_URL": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "LLM_API_KEY": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "LLM_MODEL": {
+        "present": true,
+        "value": "google/gemma-4-31b-it",
+        "matchesLocal": true
+      },
+      "TTS_BASE_URL": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_API_KEY": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_MODEL": {
+        "present": true,
+        "value": "avibi-tts-burmese-1.0",
+        "matchesLocal": true
+      },
+      "TTS_VOICE": {
+        "present": true,
+        "value": "voice1",
+        "matchesLocal": true
+      },
+      "TTS_EN_BASE_URL": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_EN_API_KEY": {
+        "present": true,
+        "matchesLocal": true
+      },
+      "TTS_EN_MODEL": {
+        "present": true,
+        "value": "avibi-tts-micro-1.0",
+        "matchesLocal": true
+      },
+      "TTS_EN_VOICE": {
+        "present": true,
+        "value": "bi_global_female_sophia_ads",
+        "matchesLocal": true
+      }
+    },
+    "voiceWarmup": "0",
+    "cachedMp3Files": 167,
+    "cachedBytes": 73829132
+  },
+  "providerCallsMade": false,
+  "keysPrinted": false,
+  "scope": "actual running web containers; configuration/cache inspection only"
+}

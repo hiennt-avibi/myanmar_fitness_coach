@@ -1,0 +1,296 @@
+/* UI sync, LIGHT theme, group B (docs/UI_SYNC_8766.md "Update 3").
+   Every rule is scoped to :root:not([data-theme=dark]) so dark mode is untouched, and the values come from
+   getComputedStyle measurements of the reference demo (390x844), not from guesses. Kept differences:
+   Be Vietnam Pro and the bright orange CTA tone (owner decision 2026-12-03). */
+
+/* ---------- Me (demo `me`, `me2`) ---------- */
+:root:not([data-theme=dark]) .mf-me3{gap:24px;margin-inline:-2px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-card{gap:16px;padding:17px;border-radius:16px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-av{width:72px;height:72px;background:#05070c;color:#fff;font:500 32px/1 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-who{gap:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-tier{gap:4px;color:#007a55;font:500 14px/1.45 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-tier.premium{color:#b28730}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-tier svg{width:16px;height:16px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-who h1{font-weight:500}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits{padding-top:16px;border-top:1px solid #e4e6ea}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits>span{gap:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits strong{gap:8px;font-weight:500}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits strong svg{width:24px;height:24px;color:#c2410c}
+/* Upgrade card: dark card with a gold hairline and a gold crown, in the light theme too (demo `.mg-prem`) */
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up{min-height:78px;padding:17px;gap:16px;border:1px solid rgb(212 168 67/.38);border-radius:16px;background:radial-gradient(130% 150% at 0% 0%,rgb(212 168 67/.24),transparent 60%),#15110a;color:#fff4d6}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-ic{width:44px;height:44px;background:rgb(212 168 67/.2);color:#f6dc92}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-ic svg{width:22px;height:22px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx{gap:2px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx strong{justify-self:start;font:500 15px/1.3 var(--ds-head);color:transparent;background:linear-gradient(90deg,#f6dc92,#d4a843);-webkit-background-clip:text;background-clip:text}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx small{font-size:13px;color:rgb(255 244 214/.72)}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up>svg{width:16px;height:16px;color:#d4a843}
+/* Rows: 56 px, 24 px icons, no divider before Notifications */
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row{min-height:56px;padding:0}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row.gap{margin-top:0;padding-top:0;border-top:0}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row>svg:first-child{width:24px;height:24px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row .mf-lr-go{width:20px;height:20px}
+/* Sign out: solid crimson pill with the sign-out icon (demo `.av-btn-danger`) */
+:root:not([data-theme=dark]) .mf-me3 .me2-signout{min-height:44px;margin-top:0;border:0;background:#c70036;color:#fff;font:500 15px/1.3 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-me3 .me2-signout svg{width:15px;height:15px}
+@media(hover:hover){:root:not([data-theme=dark]) .mf-me3 .me2-signout:hover{background:#a50036}}
+
+/* ---------- Sign in (demo `signin`): white pill field, 44 px CTA, ghost close, native language name ---------- */
+:root:not([data-theme=dark]) .member-login.is-cover{padding-inline:16px!important}
+:root:not([data-theme=dark]) .member-login label{display:flex;flex-wrap:wrap;align-items:center;column-gap:2px;row-gap:8px}
+:root:not([data-theme=dark]) .member-login label>input{flex:1 0 100%}
+:root:not([data-theme=dark]) .member-login .mg-auth-tag{font-size:14px;line-height:1.6}
+:root:not([data-theme=dark]) .member-login input{background:#fff!important;border:1px solid #d9dce2!important;color:#1c1f24!important}
+:root:not([data-theme=dark]) .member-login input::placeholder{color:#8a919e}
+:root:not([data-theme=dark]) .member-login .mg-auth-req{margin-left:2px;color:#c70036}
+:root:not([data-theme=dark]) .member-login .button.primary{min-height:44px;font:500 15px/1 var(--ds-font)}
+:root:not([data-theme=dark]) .member-login .mg-auth-x{width:40px;height:40px;border-radius:8px;background:transparent}
+:root:not([data-theme=dark]) .member-login .mg-auth-lang{min-height:40px;padding:4px 14px 4px 10px;border-color:rgb(255 255 255/.4);background:rgb(5 7 12/.28);font:500 14px/1 var(--ds-font)}
+
+/* ---------- Plans & credits (demo `billing`): photo fades into the page, dark centred title, glass plan cards with the
+   check on the right, "Best value" ribbon on the card edge, outline top-up pills, flat sticky CTA ---------- */
+:root:not([data-theme=dark]) .ds-plans.ds-billing-page::before{height:624px;opacity:1;
+  background:linear-gradient(to bottom,rgb(246 247 249/.35) 0,rgb(246 247 249/.62) 12%,rgb(246 247 249/.84) 22%,rgb(246 247 249/.9) 40%,#f6f7f9 70%),url(/images/poster/credit.webp) top/100% auto no-repeat}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head{position:relative;padding:max(20px,env(safe-area-inset-top)) 16px 12px;padding-top:141px;color:var(--ds-ink)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head .icon-button{position:absolute;top:12px;left:4px;float:none;color:var(--ds-ink)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head h1{margin:0 0 8px;color:var(--ds-ink);font:500 20px/1.3 var(--ds-head);text-shadow:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head p{color:#666d7a;font:400 14px/1.6 var(--ds-font);text-shadow:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-body{padding:0 16px 24px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkgs{gap:16px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkg.ds-pkg{position:relative;grid-template-columns:1fr auto auto;gap:12px;min-height:71px;padding:16px;overflow:visible;background:rgb(255 255 255/.45)!important;border:0!important;box-shadow:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkg.ds-pkg.on{background:rgb(255 255 255/.7)!important;box-shadow:inset 0 0 0 1.5px var(--mf-cta,#ff7e00)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-main{grid-column:1;grid-row:1;display:block}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-price{grid-column:2;grid-row:1;font:500 16px/1.3 var(--ds-head)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-radio{grid-column:3;grid-row:1;width:22px;height:22px;border:1.5px solid #d9dce2;background:transparent}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkg.on .ds-simple-radio{background:#1c1f24;border-color:#1c1f24;color:#f6f7f9}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-radio svg{width:12px;height:12px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-name{display:block;font:500 14px/1.3 var(--ds-head);margin-bottom:4px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-name em{position:absolute;top:-10px;left:16px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;background:#007a55;color:#f6f7f9;font:500 11px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-name em::before{content:"";width:12px;height:12px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6f7f9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E")}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-tag,:root:not([data-theme=dark]) .ds-billing-page .ds-simple-meta{display:inline;font:400 12px/1.4 var(--ds-font);color:#666d7a}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-tag::after{content:" · "}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-meta svg{display:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-topups{margin-top:24px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-topups h3{font:500 16px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-hint{font:400 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topups{gap:8px;padding-bottom:28px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;height:44px;padding:0 12px;border:1px solid #d9dce2;border-radius:999px;background:transparent;overflow:visible}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup b{font:400 15px/1 var(--ds-font);gap:6px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup b svg{width:15px;height:15px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup>span{position:absolute;top:100%;left:0;right:0;margin-top:8px;font:400 13px/1.6 var(--ds-font);color:#666d7a;text-align:center}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-cta{padding:16px 16px max(16px,env(safe-area-inset-bottom));background:#f6f7f9!important;border-top:1px solid #e4e6ea!important}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-cta>button{font:500 16px/1.3 var(--ds-font)}
+
+/* ---------- Profile & body (demo `profile`, `profileRisk`) ---------- */
+:root:not([data-theme=dark]) .me2-goal strong{font:600 24px/1.3 var(--ds-head)}
+:root:not([data-theme=dark]) .app-shell main .me2-goal small,:root:not([data-theme=dark]) .app-shell main .me2-level-row span,:root:not([data-theme=dark]) .app-shell main .me2-focus>span{font-size:13px;color:#666d7a}
+:root:not([data-theme=dark]) .me2-level{min-height:29px;padding:0 10px;border-radius:6px;background:rgb(194 65 12/.18);color:#1c1f24;font:500 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-weight-top strong{font:600 24px/1.25 var(--ds-head)}
+:root:not([data-theme=dark]) .me2-weight-top strong span{font:400 14px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .app-shell main .me2-weight small{color:#666d7a}
+:root:not([data-theme=dark]) .me2-facts{border-top-color:#e4e6ea}
+:root:not([data-theme=dark]) .me2-chip{min-height:36px;padding:6px 14px;border-color:#d9dce2;background:#fff;font:500 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-chip.on{border-color:var(--me2-accent);background:color-mix(in srgb,var(--me2-accent) 12%,#fff)}
+:root:not([data-theme=dark]) .me2-notes textarea{border-color:#d9dce2;border-radius:8px;font:500 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-notes>span{font-weight:400}
+
+/* ---------- Notifications + switches (demo `notif`, `notif2`, `notifications` switches) ----------
+   The in-card "Notifications" heading repeats the page title: kept for screen readers only. */
+:root:not([data-theme=dark]) .me2-list-hd{justify-content:flex-end}
+:root:not([data-theme=dark]) .me2-list-hd h2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:root:not([data-theme=dark]) .me2-empty img{width:96px;height:auto}
+:root:not([data-theme=dark]) .me2-sw{gap:12px;font:500 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-sw i{width:44px;height:24px}
+:root:not([data-theme=dark]) .me2-sw i::after{top:3px;left:3px;width:18px;height:18px}
+:root:not([data-theme=dark]) .me2-sw input:checked+i::after{transform:translateX(20px)}
+:root:not([data-theme=dark]) .me2-toggles{gap:0}
+
+/* ---------- Training schedule (demo `planSched`): seven 36 px day chips in one row, 16 px stat cards, white save bar ---------- */
+:root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-intro{font-size:14px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-ps-group legend{font:500 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-group .mf-ps-chips.wrap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+:root:not([data-theme=dark]) .mf-ps-group .mf-ps-chip{justify-content:center;min-height:36px;padding:0;border-color:#d9dce2;font:500 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-group .mf-ps-chip.on{border-color:var(--ps-or)}
+:root:not([data-theme=dark]) .mf-ps-stats{gap:8px}
+:root:not([data-theme=dark]) .mf-ps-stats div{padding:16px;gap:4px}
+:root:not([data-theme=dark]) .mf-ps-stats small{font-size:14px}
+:root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-cta{background:#fff;border-top-color:#e4e6ea}
+:root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-go{min-height:44px;font:500 15px/1.4 var(--ds-font)}
+
+/* ---------- Water & meals (demo `water`, `water2`, `water3`): 3 equal add buttons, outline pills, flat tips ---------- */
+:root:not([data-theme=dark]) .wm-label{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .wm-head h1{font-weight:500}
+:root:not([data-theme=dark]) .water-view .wm-card:first-of-type .wm-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+:root:not([data-theme=dark]) .water-view .wm-chip{justify-content:center;min-height:44px;border-color:#d9dce2;font:600 15px/1.2 var(--ds-font)}
+:root:not([data-theme=dark]) .water-view .wm-chip:disabled{font-weight:500}
+:root:not([data-theme=dark]) .wm-stats strong{font:500 32px/1.2 var(--ds-head)}
+:root:not([data-theme=dark]) .wm-stats small{font-size:14px}
+:root:not([data-theme=dark]) .wm-qh{margin:4px 0 0;font:500 13px/1.6 var(--ds-font);color:#666d7a}
+:root:not([data-theme=dark]) .water-view .tips-fold{border:0;border-radius:0;background:transparent;box-shadow:none}
+:root:not([data-theme=dark]) .water-view .tips-fold>summary{min-height:44px;padding:8px 4px;font:500 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .water-view .tips-fold>summary>svg:first-child{display:none}
+:root:not([data-theme=dark]) .water-view .tips-fold[open]>:not(summary){margin:0 0 12px}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel h2{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel h3{font:500 15px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel :is(li,p){font-size:14px;line-height:1.6}
+
+/* ---------- AI Coach + settings/insights sheets (demo `coach`, `coachSet`, `coachNote`) ---------- */
+:root:not([data-theme=dark]) .mf-ch-cp{background:#fff}
+:root:not([data-theme=dark]) .mf-ch-send{width:40px;height:40px;background:#e8edf5}
+:root:not([data-theme=dark]) .mf-ch dialog{border-radius:16px 16px 0 0}
+:root:not([data-theme=dark]) .mf-ch dialog h2{font:600 20px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ch dialog .mf-ch-lead{font-size:14px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-ch dialog label{color:#666d7a;font:400 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ch dialog textarea{min-height:128px;border-color:#d9dce2;border-radius:8px;color:#1c1f24;font:400 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ch dialog .button.primary{min-height:44px;font:500 15px/1.3 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ch dialog h2+h2{font:500 16px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ch dialog h3{font:500 16px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ch dialog li{font-size:14px;line-height:1.6}
+
+/* ---------- Onboarding (demo obW, ob1..ob19, ob12r, ob18, obMake). The flow is the same dark photo design in both
+   themes, so these are not theme-scoped. Kept: bright orange selected state / CTA with dark text (owner decision). ---------- */
+.ob3-top small{font-weight:400}
+.ob3:not(.ob3-cover) .ob3-next{min-height:44px;font:500 15px/1.3 var(--ds-font)}
+.ob3-cover{padding-inline:20px}
+.ob3 .ob3c-text h1{font:500 20px/1.3 var(--ds-head)}
+.ob-pill{border-color:rgb(255 255 255/.2);background:rgb(255 255 255/.06);font:400 15px/1.3 var(--ds-font)}
+.ob-pill.on{font-weight:500}
+.ob3[data-step=year] .ob-wheel{margin-block:auto;padding-bottom:104px}
+/* Summary rows (demo `.mg-ob-sr`): 70 px, bold label, muted value, quiet Edit */
+.ob3 .ob3-review button{min-height:70px;padding-block:16px}
+.ob3-review strong{font-weight:600}
+.ob3-review em{font:400 13px/1 var(--ds-font);color:rgb(255 255 255/.65)}
+/* Days per week and time per workout are segmented pills (demo `.mg-gseg`) */
+.ob3[data-step=schedule] .ob-pills{display:flex;flex-wrap:nowrap;gap:3px;padding:4px;border:1px solid rgb(255 255 255/.14);border-radius:999px;background:rgb(255 255 255/.08)}
+.ob3[data-step=schedule] .ob-pills .ob-pill,.ob3[data-step=schedule] .ob-pills.round .ob-pill{flex:1 1 0;width:auto;min-width:0;min-height:40px;padding:0 4px;border:0;background:transparent;text-align:center;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ob3[data-step=schedule] .ob-pills .ob-pill.on{background:#ff7e00;color:#1c1f24}
+.ob3[data-step=schedule] .ob3-label{margin:16px 0 0;font:400 14px/1.6 var(--ds-font);color:rgb(255 255 255/.7)}
+
+/* Water & meals, second pass against demo `water` (390x844): Undo is a ghost button on its own row; goal % line gone,
+   Edit goal is a text link after the rule; meals get the empty line, "Log a meal" label with Estimate inside the
+   input pill and the AI note; Eating tips sits below the card. Both themes, light colours first. */
+.water-view .wm-undo{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:7px 24px 7px 16px;border:0;border-radius:999px;background:transparent;color:var(--ink,#1c1f24);font:400 15px/1.2 var(--ds-font);cursor:pointer}
+.water-view .wm-undo:disabled{color:#7d8ba2;cursor:default}
+.water-view .wm-link{display:inline;padding:0;border:0;background:none;color:var(--mf-cta,#ff7e00);font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.water-view .wm-empty{margin:4px 0 0;font:400 14px/1.6 var(--ds-font);color:#666d7a}
+.water-view .wm-log label{display:flex;flex-direction:column;gap:8px;font:500 14px/1.6 var(--ds-font);color:var(--ink,#1c1f24)}
+.water-view .wm-log .quick-row{position:relative;display:block}
+.water-view .wm-log .quick-row input{width:100%;height:44px;padding:0 112px 0 16px;border:.8px solid #d9dce2;border-radius:999px;background:#fff;font:400 16px/24px var(--ds-font);color:#1c1f24;box-sizing:border-box}
+.water-view .wm-log .quick-row .button{position:absolute;top:6px;right:6px;height:32px;min-height:32px;padding:0 10px;gap:6px;border:0;border-radius:999px;background:#e8edf5;color:#7d8ba2;font:600 13px/1 var(--ds-font)}
+.water-view .wm-log .quick-row .button:not(:disabled){background:var(--mf-cta,#ff7e00);color:#fff}
+.water-view .wm-log .quick-row .button svg{width:14px;height:14px}
+.water-view .wm-ainote{margin:8px 0 0;font:400 13px/1.6 var(--ds-font);color:#666d7a}
+.water-view .wm-tips{padding:0 4px}
+[data-theme=dark] .water-view .wm-log .quick-row input{background:transparent;border-color:rgb(255 255 255/.18);color:#fff}
+[data-theme=dark] .water-view .wm-empty,[data-theme=dark] .water-view .wm-ainote{color:rgb(255 255 255/.6)}
+[data-theme=dark] .water-view .wm-log label,[data-theme=dark] .water-view .wm-undo{color:#fff}
+[data-theme=dark] .water-view .wm-log .quick-row .button{background:rgb(255 255 255/.1);color:rgb(255 255 255/.5)}
+/* Short chip labels never break ("+150 ml" wrapped on phones with a larger system font). */
+.water-view .wm-chip,.water-view .wm-undo,.water-view .wm-log .quick-row .button{white-space:nowrap}
+.water-view .wm-card:first-of-type .wm-chips .wm-chip{padding-left:6px;padding-right:6px;min-width:0}
+
+/* Edit goal sheet: label, full-width stepper (-/+ 250 ml), recommendation line, then full-width actions. */
+.wm-goal{display:flex;flex-direction:column;gap:12px}
+.wm-goal .wm-goal-lab{font:500 14px/1.5 var(--ds-font);color:var(--ink,#1c1f24)}
+.wm-goal .wm-step{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px}
+.wm-goal .wm-step>button{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;border:.8px solid #d9dce2;border-radius:999px;background:transparent;color:var(--ink,#1c1f24);cursor:pointer}
+.wm-goal .wm-step>button:disabled{opacity:.4;cursor:default}
+.wm-goal .wm-step-val{display:flex;align-items:baseline;justify-content:center;gap:6px;height:52px;border:.8px solid #d9dce2;border-radius:16px;align-items:center}
+.wm-goal .wm-step-val input{width:5.5ch;padding:0;border:0;background:transparent;text-align:right;font:500 24px/1 var(--ds-head,var(--ds-font));color:var(--ink,#1c1f24);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.wm-goal .wm-step-val input::-webkit-inner-spin-button,.wm-goal .wm-step-val input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.wm-goal .wm-step-val input:focus{outline:none}
+.wm-goal .wm-step-val:focus-within{border-color:var(--mf-cta,#ff7e00);box-shadow:0 0 0 3px rgb(255 126 0/.18)}
+.wm-goal .wm-step-val span{font:400 15px/1 var(--ds-font);color:#666d7a}
+.wm-goal .wm-note{margin:0;text-align:center}
+.wm-goal .wm-goal-act{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.wm-goal .wm-goal-act .button{width:100%;min-height:48px;justify-content:center;white-space:nowrap}
+[data-theme=dark] .wm-goal .wm-step>button,[data-theme=dark] .wm-goal .wm-step-val{border-color:rgb(255 255 255/.18);color:#fff}
+[data-theme=dark] .wm-goal .wm-step-val input,[data-theme=dark] .wm-goal .wm-goal-lab{color:#fff}
+[data-theme=dark] .wm-goal .wm-step-val span{color:rgb(255 255 255/.6)}
+.water-view .wm-goal{align-items:stretch;text-align:left}
+.water-view .wm-goal .wm-goal-act .button.secondary{background:transparent!important;border:.8px solid #d9dce2!important;color:var(--ink,#1c1f24)!important;box-shadow:none!important}
+[data-theme=dark] .water-view .wm-goal .wm-goal-act .button.secondary{border-color:rgb(255 255 255/.18)!important;color:#fff!important}
+
+/* Edit plan, Focus area: the 7-column day grid above was also catching these chips (labels clipped and overlapping).
+   Focus chips wrap as normal pills. */
+.mf-ps-group .mf-ps-chips.wrap.mf-ps-focus{display:flex!important;flex-wrap:wrap;gap:8px}
+.mf-ps-group .mf-ps-chips.mf-ps-focus .mf-ps-chip{min-height:40px;padding:0 16px!important;font:500 14px/1.3 var(--ds-font);white-space:nowrap}
+/* ===== Me tab, pass 2 (demo view2 `me`, light, 390x844) =====================================================
+   Appended block, Me only. Layout fixes carry a [data-theme=dark] counterpart so both themes share the structure;
+   colours stay with the rules above (light) and mf-me2.css (dark). Kept on purpose: Settings row, Upgrade copy. */
+:root:not([data-theme=dark]) .mf-me3,:root[data-theme=dark] .mf-me3{margin-inline:0;padding-top:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-card,:root[data-theme=dark] .mf-me3 .mf-me-card{padding:16px;border:.8px solid transparent;border-radius:16px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-who small,:root[data-theme=dark] .mf-me3 .mf-me-who small{font-size:13px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits,:root[data-theme=dark] .mf-me3 .mf-me-credits{column-gap:16px;row-gap:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits>span,:root[data-theme=dark] .mf-me3 .mf-me-credits>span{gap:3px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits small,:root[data-theme=dark] .mf-me3 .mf-me-credits small{font-size:13px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits strong,:root[data-theme=dark] .mf-me3 .mf-me-credits strong{line-height:32px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits .mf-me-note,:root[data-theme=dark] .mf-me3 .mf-me-credits .mf-me-note{grid-column:1/-1}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up,:root[data-theme=dark] .mf-me3 .mf-me-up{padding:16px;gap:12px;border-width:.8px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx,:root[data-theme=dark] .mf-me3 .mf-me-up-tx{gap:3px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx small,:root[data-theme=dark] .mf-me3 .mf-me-up-tx small{font-size:13px;line-height:1.4;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme=dark]) .mf-me3:not(:lang(my)) .mf-me-row strong,:root[data-theme=dark] .mf-me3:not(:lang(my)) .mf-me-row strong{line-height:24px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row em,:root[data-theme=dark] .mf-me3 .mf-me-row em{line-height:20px;white-space:nowrap}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row strong,:root[data-theme=dark] .mf-me3 .mf-me-row strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme=dark]) .mf-me3 .me2-signout,:root[data-theme=dark] .mf-me3 .me2-signout{min-height:44px;padding:7px 24px 7px 16px;font-weight:400}
+/* ===== end Me tab, pass 2 ===== */
+/* ---------- Streak & badges (demo `streak`, Progress > streak row) ----------
+   Layout rules use classes that exist only on this screen (.mf-sb*), so they apply to both themes; colours come
+   from the tokens below, set per theme. Light values measured from the demo at 390x844; dark values from the
+   demo's t=dark. Kept differences: Be Vietnam Pro, brand orange #ff7e00 for fills and the CTA. */
+:root:not([data-theme=dark]) .mf-sb{--sb-success:#007a55;--sb-primary:#c2410c;--sb-warning:#f5b93e;--sb-on-now:#f6f7f9;--sb-medal-r:60%;--sb-medal-o:75%;--sb-medal-i:55%}
+[data-theme=dark] .mf-sb{--sb-success:#00d492;--sb-primary:#ff9a3c;--sb-warning:#f5b93e;--sb-on-now:#0d0d0e;--sb-medal-r:58%;--sb-medal-o:60%;--sb-medal-i:70%}
+.mf-sb{gap:12px}
+.mf-sb .mf-pgx-card{padding:16px}
+.mf-sb .mf-pgx-sec{gap:16px}
+.mf-sb .mf-pgx-sec>.mf-pgx-h2{margin:0;font:500 16px/1.3 var(--ds-head)}
+.mf-sb .mf-pgx-streak{gap:12px}
+.mf-sb .mf-pgx-streak-tx{gap:8px}
+.mf-sb .mf-pgx-pill{font:400 14px/1.3 var(--ds-font);color:var(--sb-primary)}
+.mf-sb .mf-pgx-num{gap:8px;margin:4px 0}
+.mf-sb .mf-pgx-shield{margin-top:4px;font-size:14px;line-height:1.4}
+.mf-sb .mf-pgx-streak .bee-message{gap:12px;margin:0;padding:12px;border-radius:12px}
+.mf-sb .mf-pgx-streak .bee-message p{margin:0}
+.mf-sb-next{margin:0;font:400 16px/1.5 var(--ds-font);color:var(--pg-muted)}
+/* Weekly goal: number, pace line, date range, then the week as medals (done / planned / missed / rest) */
+.mf-sb-week{gap:12px}
+.mf-sb-ct{margin:0 0 -4px;font:500 16px/1.5 var(--ds-head);color:var(--pg-ink)}
+.mf-sb-stat{display:flex;flex-direction:column;gap:4px}
+.mf-sb-stat strong{font:500 32px/1.15 var(--ds-head);color:var(--pg-ink);font-variant-numeric:tabular-nums}
+.mf-sb-stat span{font:400 14px/22px var(--ds-font);color:var(--pg-muted)}
+.mf-sb-range{margin:0;text-align:center;font:400 13px/1.6 var(--ds-font);color:var(--pg-muted)}
+.mf-sb-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mf-sb-d{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.mf-sb-m{display:block;flex:none;width:36px;height:40px}
+.mf-sb-mr{fill:color-mix(in srgb,var(--pg-muted) var(--sb-medal-r),var(--pg-card))}
+.mf-sb-mo{fill:color-mix(in srgb,var(--pg-muted) var(--sb-medal-o),var(--pg-card))}
+.mf-sb-mi{fill:color-mix(in srgb,var(--pg-muted) var(--sb-medal-i),var(--pg-card))}
+.mf-sb-mk{stroke:var(--pg-card)}
+.mf-sb-d.is-done .mf-sb-mr{fill:color-mix(in srgb,var(--sb-success) 55%,var(--pg-card))}
+.mf-sb-d.is-done .mf-sb-mo{fill:var(--sb-success)}
+.mf-sb-d.is-done .mf-sb-mi{fill:color-mix(in srgb,var(--sb-success) 78%,#fff)}
+.mf-sb-d.is-rest .mf-sb-m{opacity:.5}
+.mf-sb-d.is-plan .mf-sb-mr{fill:color-mix(in srgb,#ff7e00 16%,var(--pg-card))}
+.mf-sb-d.is-plan .mf-sb-mo{fill:color-mix(in srgb,#ff7e00 26%,var(--pg-card));stroke:color-mix(in srgb,#ff7e00 38%,transparent);stroke-width:1}
+.mf-sb-d.is-plan .mf-sb-mi{fill:color-mix(in srgb,#ff7e00 14%,var(--pg-card))}
+.mf-sb-d.is-miss .mf-sb-m{opacity:.7}
+.mf-sb-d.is-miss .mf-sb-mr{fill:none;stroke:var(--pg-muted);stroke-width:1;stroke-dasharray:2 2}
+.mf-sb-d.is-miss .mf-sb-mo{fill:none;stroke:var(--pg-muted);stroke-width:1.5;stroke-dasharray:3 3}
+.mf-sb-d.is-miss .mf-sb-mi{fill:none;stroke:var(--pg-muted);stroke-opacity:.5;stroke-width:1}
+.mf-sb-n{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:32px;height:28px;padding:0 8px;border-radius:999px;font:500 14px/20px var(--ds-font);color:var(--pg-muted);font-variant-numeric:tabular-nums}
+.mf-sb-d.is-now .mf-sb-n{background:var(--pg-ink);color:var(--sb-on-now);font-weight:700}
+/* Badges: one card, 3 columns, round icons tinted per badge when earned */
+.mf-sb-bd{gap:12px}
+.mf-sb-bd-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.mf-sb-bd-top h2{margin:0;font:500 16px/1.3 var(--ds-head);color:var(--pg-ink)}
+.mf-sb-bd-top span{font:400 13px/1.6 var(--ds-font);color:var(--pg-muted)}
+.mf-sb-bd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mf-sb-b{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;text-align:center}
+.mf-sb-bc{display:inline-flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;background:var(--px-cell);color:var(--pg-muted)}
+.mf-sb-b.is-got .mf-sb-bc{color:var(--bc);background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--bc) 30%,transparent),color-mix(in srgb,var(--bc) 12%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bc) 35%,transparent)}
+.mf-sb-bn{font:500 13px/18px var(--ds-font);color:var(--pg-muted);overflow-wrap:anywhere}
+.mf-sb-b.is-got .mf-sb-bn{color:var(--pg-ink)}
+/* Rest-day / start note under the cards (no CTA: the demo has none) */
+.mf-sb .mf-pgx-note{padding:12px 16px;border-left:2.4px solid #ff7e00;border-radius:0 8px 8px 0;font:400 14px/1.6 var(--ds-font);color:var(--pg-muted)}
+:lang(my) .mf-sb :is(.mf-sb-next,.mf-sb-ct,.mf-sb-stat span,.mf-sb-range,.mf-sb-bd-top h2,.mf-sb-bd-top span,.mf-sb-bn){line-height:1.7}
+:lang(my) .mf-sb .mf-sb-bd-top h2{font-size:16px}

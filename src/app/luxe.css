@@ -1,0 +1,118 @@
+/* Luxe layer (loaded last): pearl-white ground, frosted chrome, a restrained palette with one job per colour,
+   the honey AI coach as Home's focal point, and one button system. Every effect is light and short.
+   Palette roles: violet = brand/primary · honey = AI coach + streak (mascot colour) · red = Start only ·
+   mint = done/success only · sky = water only. */
+:root{
+  --lx-violet:var(--ds-primary);--lx-violet-2:var(--ds-primary);--lx-violet-3:var(--ds-primary);--lx-violet-soft:var(--ds-primary-soft);
+  --lx-honey:#f5b82e;--lx-honey-2:#ffd36b;--lx-honey-deep:#b7791f;--lx-honey-ink:#4a3008;--lx-honey-soft:#fff6dd;
+  --lx-mint:#16a34a;--lx-mint-soft:#e8f8ee;--lx-sky:#2563eb;
+  --lx-pearl-1:#ffffff;--lx-pearl-2:#f7f6fb;--lx-hair:rgb(194 65 12/.09);
+  --lx-lift-1:0 1px 2px rgb(30 20 70/.05),0 8px 24px -14px rgb(30 20 70/.18);
+  --lx-lift-2:0 2px 4px rgb(30 20 70/.05),0 18px 40px -18px rgb(60 30 160/.30);
+  --lx-gloss:inset 0 1px 0 rgb(255 255 255/.9);
+}
+
+/* ---- pearl-white ground: white with two very soft light pools (violet top-left, honey top-right) ---- */
+html:not([data-theme=dark]) body{background:
+  radial-gradient(900px 520px at -10% -12%,rgb(194 65 12/.10),transparent 60%),
+  radial-gradient(760px 460px at 112% -6%,rgb(245 184 46/.10),transparent 58%),
+  linear-gradient(180deg,var(--lx-pearl-1) 0%,var(--lx-pearl-2) 100%) fixed!important}
+[data-theme=dark] body{background:
+  radial-gradient(900px 520px at -10% -12%,rgb(194 65 12/.16),transparent 60%),
+  radial-gradient(760px 460px at 112% -6%,rgb(245 184 46/.07),transparent 58%),
+  linear-gradient(180deg,#0f0d1a 0%,#0b0a12 100%) fixed!important}
+
+/* ---- frosted chrome: top bar + bottom tab bar ---- */
+.topbar{background:rgb(255 255 255/.72)!important;backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--lx-hair)!important}
+.mobile-nav{background:rgb(255 255 255/.80)!important;backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--lx-hair)!important;box-shadow:0 -10px 30px -20px rgb(40 20 120/.25)}
+[data-theme=dark] .topbar{background:rgb(15 13 26/.72)!important;border-bottom-color:rgb(185 168 255/.10)!important}
+[data-theme=dark] .mobile-nav{background:rgb(15 13 26/.82)!important;border-top-color:rgb(185 168 255/.10)!important}
+
+/* ---- surfaces: white with a top gloss line and soft layered shadow ---- */
+html:not([data-theme=dark]) :is(.panel,.link-list,.ex-set-list button,.wi-exercises li,.media-card,.quick-card,.music-chip,.ps-day,.me-stats .stat-tile,.welcome-points li){
+  background:linear-gradient(180deg,#ffffff 0%,#fcfbff 100%)!important;border-color:var(--lx-hair)!important;box-shadow:var(--lx-gloss),var(--lx-lift-1)!important}
+
+/* ---- AI coach: Home's focal point, in the mascot's honey ---- */
+.hv-coach{position:relative;overflow:hidden;isolation:isolate;border:1px solid rgb(245 184 46/.45)!important;
+  background:linear-gradient(135deg,#fffaf0 0%,#fff1cc 55%,#ffe6a6 100%)!important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.95),0 14px 34px -18px rgb(183 121 31/.55)!important}
+.hv-coach strong{color:var(--lx-honey-ink)!important}
+.hv-coach small{color:#6b4f1d!important}
+.hv-coach>svg{color:var(--lx-honey-deep)!important;background:rgb(255 255 255/.7);border-radius:50%;padding:6px;width:32px;height:32px;box-shadow:0 2px 8px -2px rgb(183 121 31/.35)}
+.hv-coach .bee-avatar{position:relative;background:radial-gradient(circle at 50% 40%,#fff,#ffe9a8)!important;box-shadow:0 0 0 3px rgb(255 255 255/.9),0 0 0 6px rgb(245 184 46/.28);animation:coach-halo 3.2s ease-in-out infinite}
+.hv-coach .bee-avatar::after{content:'';position:absolute;right:1px;bottom:3px;width:12px;height:12px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2.5px #fff7e0}
+@keyframes coach-halo{0%,100%{box-shadow:0 0 0 3px rgb(255 255 255/.9),0 0 0 6px rgb(245 184 46/.22)}50%{box-shadow:0 0 0 3px rgb(255 255 255/.9),0 0 0 11px rgb(245 184 46/.10)}}
+.hv-coach::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgb(255 255 255/.75) 48%,transparent 66%);background-size:260% 100%;background-position:140% 0;animation:mt-sheen 1.6s var(--m-std,ease) 450ms 1 both}
+[data-theme=dark] .hv-coach{background:linear-gradient(135deg,#2a2112 0%,#3a2b10 60%,#4a360f 100%)!important;border-color:rgb(245 184 46/.35)!important;box-shadow:0 14px 34px -18px rgb(0 0 0/.6)!important}
+[data-theme=dark] .hv-coach strong{color:#ffe7a8!important}[data-theme=dark] .hv-coach small{color:#e9cf95!important}
+[data-theme=dark] .hv-coach>svg{background:rgb(255 255 255/.08);color:#ffd36b!important}
+
+/* ---- Today strip: streak takes the honey (no extra orange/red), water stays sky, week stays violet ---- */
+.hv-stat.streak{--glow:rgb(183 121 31/.45);background:linear-gradient(135deg,#ffe08a 0%,#ffc94a 45%,#f5a524 100%)!important;color:var(--lx-honey-ink)!important}
+.hv-stat.streak strong,.hv-stat.streak small{color:var(--lx-honey-ink)!important;text-shadow:none!important}
+.hv-stat.streak small{opacity:.85}
+.hv-stat.streak .hv-ico{background:rgb(255 255 255/.55)!important;color:#9a5b05!important}
+
+/* ---- done = mint, only for completion ---- */
+.ps-day.done{border-color:rgb(22 163 74/.35)!important;background:linear-gradient(180deg,#ffffff,#f4fbf6)!important}
+.ps-day.done .ps-dot{background:var(--lx-mint)!important;color:#fff!important}
+.ps-done{color:var(--lx-mint)!important}
+[data-theme=dark] .ps-day.done{background:linear-gradient(180deg,#121a15,#0f1612)!important;border-color:rgb(34 197 94/.35)!important}
+
+/* ---- one button system ---- */
+main .button.primary,.admin-main .button.primary,dialog .button.primary{background:linear-gradient(180deg,var(--lx-violet-2) 0%,var(--lx-violet) 55%,var(--lx-violet-3) 100%)!important;color:#fff!important;border:0!important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 10px 22px -10px rgb(194 65 12/.65)!important}
+main .button.primary:active:not(:disabled),dialog .button.primary:active:not(:disabled){box-shadow:inset 0 2px 6px rgb(30 10 90/.35)!important}
+main .button.secondary,dialog .button.secondary{background:linear-gradient(180deg,#ffffff,#f6f4ff)!important;color:var(--lx-violet-3)!important;border:1px solid rgb(194 65 12/.22)!important;box-shadow:var(--lx-gloss),0 4px 12px -8px rgb(60 30 160/.35)!important}
+main .button.secondary:active:not(:disabled){box-shadow:inset 0 2px 5px rgb(60 30 160/.18)!important}
+[data-theme=dark] main .button.secondary{background:linear-gradient(180deg,#1d1930,#171427)!important;color:#d9ceff!important;border-color:rgb(185 168 255/.22)!important;box-shadow:none!important}
+.icon-button,.audio-btn{transition:transform 160ms,box-shadow 200ms,background-color 200ms}
+html:not([data-theme=dark]) .topbar .icon-button,html:not([data-theme=dark]) .topbar .avatar{background:rgb(255 255 255/.75);box-shadow:var(--lx-gloss),0 2px 8px -4px rgb(40 20 120/.25)}
+.icon-button:active,.topbar .avatar:active{transform:scale(.92)}
+.text-button{text-underline-offset:3px}
+:is(button,a,summary):focus-visible{outline:3px solid rgb(194 65 12/.55)!important;outline-offset:2px}
+
+/* ---- first impression: slow light drifting behind sign-in and welcome, one shimmer across the title ---- */
+.auth-hero,.welcome-hero{position:relative;isolation:isolate}
+.auth-hero::after,.welcome-hero::after{content:'';position:absolute;inset:-20%;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:.55;
+  background:radial-gradient(40% 35% at 20% 25%,rgb(194 65 12/.55),transparent 70%),radial-gradient(35% 30% at 85% 15%,rgb(255 211 107/.45),transparent 70%);
+  animation:luxe-drift 14s ease-in-out infinite alternate}
+@keyframes luxe-drift{from{transform:translate3d(-4%,-2%,0) scale(1)}to{transform:translate3d(4%,3%,0) scale(1.08)}}
+.auth-hero>*,.welcome-hero>*{position:relative;z-index:1}
+.auth-hero h1,.welcome-hero h1{background:linear-gradient(100deg,#fff 0%,#fff 40%,#ffe7a8 50%,#fff 60%,#fff 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:luxe-title 2.4s var(--m-std,ease) 600ms 1 both}
+@keyframes luxe-title{from{background-position:100% 0}to{background-position:0 0}}
+.welcome-points li{transition:transform 200ms}
+.welcome-points .hv-ico{background:linear-gradient(135deg,var(--lx-violet-soft),#fff)!important}
+.welcome-cta .start-bar-go{animation:mt-breathe 2.4s var(--m-std,ease) 900ms infinite}
+
+/* ---- home header glow under the coach card, very soft ---- */
+.home-v2{position:relative}
+.home-v2::before{content:'';position:absolute;left:0;right:0;top:-40px;height:260px;z-index:-1;pointer-events:none;background:radial-gradient(60% 60% at 30% 40%,rgb(255 211 107/.18),transparent 70%)}
+
+@media (prefers-reduced-motion: reduce){
+  .hv-coach .bee-avatar,.hv-coach::after,.auth-hero::after,.welcome-hero::after,.auth-hero h1,.welcome-hero h1,.welcome-cta .start-bar-go{animation:none!important}
+  .auth-hero h1,.welcome-hero h1{color:#fff!important;background:none}
+}
+/* legibility fixes: tab bar stays frosted but opaque enough; online dot sits on the avatar edge */
+.mobile-nav{background:rgb(255 255 255/.93)!important;backdrop-filter:saturate(1.8) blur(22px);-webkit-backdrop-filter:saturate(1.8) blur(22px)}
+[data-theme=dark] .mobile-nav{background:rgb(15 13 26/.94)!important}
+.hv-coach .bee-avatar{overflow:visible!important}
+.hv-coach .bee-avatar img{border-radius:50%}
+.hv-coach .bee-avatar::after{right:-3px!important;bottom:-1px!important;width:13px!important;height:13px!important}
+/* celebration card always above the tab bar */
+.celebrate{z-index:1000!important}
+@media(max-width:799px){.celebrate{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}}
+/* streak card pops while its celebration is on screen */
+.hv-stat.streak.pop{animation:streak-pop 900ms cubic-bezier(.2,.8,.2,1) 2}
+.hv-stat.streak.pop .hv-ico{animation:flame-flick 600ms ease-in-out 3}
+@keyframes streak-pop{0%,100%{transform:none}40%{transform:scale(1.06)}70%{transform:scale(.98)}}
+@keyframes flame-flick{0%,100%{transform:none}50%{transform:scale(1.18) rotate(-6deg)}}
+@media (prefers-reduced-motion: reduce){.hv-stat.streak.pop,.hv-stat.streak.pop .hv-ico{animation:none}}
+
+/* CMS destructive confirm: red, beats the violet primary gradient above */
+body .button.primary.admin-danger{background:#c62828!important;color:#fff!important;box-shadow:0 6px 16px rgba(198,40,40,.25)!important}body .button.primary.admin-danger:disabled{opacity:.45}
+
+/* the drifting glow (inset:-20%) must not widen the page on phones */
+.auth-hero,.welcome-hero{overflow:hidden}
+/* bee tips: the light-theme brown text is unreadable on the dark card */
+[data-theme="dark"] .bee-message p{color:#f5e6cf}

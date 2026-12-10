@@ -1,4 +1,6 @@
 'use client';
+import { billingRefusal, loadBilling } from '../billing/use-billing';
+import { plansUi } from '@/locales/plans-ui';
 import { useRef, useState } from 'react';
 import { Camera, Check, Footprints, Sparkles } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
@@ -29,10 +31,11 @@ export function MealPhoto({ onSaved }: { onSaved?: () => void }) {
     try {
       const image = await shrink(file); setPreview(image);
       const r = await trainingApi<{ items: Item[]; confidence: string }>('energy/photo', { image, locale });
-      setItems(r.items.map(i => ({ ...i, on: true }))); setConfidence(r.confidence);
+      setItems(r.items.map(i => ({ ...i, on: true }))); setConfidence(r.confidence); void loadBilling(true);
       if (!r.items.length) setError(u.photoNoFood);
     } catch (e) {
       const code = e instanceof RequestError ? e.code : '';
+      if (billingRefusal(e, 'meal_ai')) { setError(code === 'NO_CREDITS' ? plansUi[locale === 'my-MM' ? 'my' : 'en'].noCreditsBody : plansUi[locale === 'my-MM' ? 'my' : 'en'].lockedBody); return; }
       setError(code === 'PHOTO_NOT_SUPPORTED' ? u.photoUnsupported : code === 'LLM_NOT_CONFIGURED' ? u.photoNoAi : u.photoFailed);
     } finally { setBusy(false); }
   }
@@ -50,7 +53,7 @@ export function MealPhoto({ onSaved }: { onSaved?: () => void }) {
     } catch { notify(u.photoFailed); } finally { setBusy(false); }
   }
   const total = items?.filter(i => i.on).reduce((n, i) => n + i.kcal, 0) ?? 0;
-  return <section className="panel meal-photo">
+  return <section className="wm-card meal-photo">
     <div className="meal-photo-head"><div><h2><Camera size={20}/> {u.mealPhoto}</h2><small className="muted">{u.mealPhotoHint}</small></div>
       <button type="button" className="button primary" disabled={busy} onClick={() => input.current?.click()}><Camera size={18}/>{busy && !items ? u.photoReading : u.photoTake}</button></div>
     <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={e => { void pick(e.target.files?.[0]); e.target.value = ''; }}/>

@@ -1,7 +1,12 @@
 node_modules/
 .next/
+.next-ui-*/
+data/cms-media/
+output/
+output/*.db
 .env
 .env.*
+.env.local
 !.env.example
 *.db
 *.db-journal
@@ -11,3 +16,5 @@ node_modules/
 __pycache__/
 myanmar-fitness-coach/
 .setup-unused/
+.playwright-cli/
+.next-*/

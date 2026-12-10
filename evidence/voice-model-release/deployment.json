@@ -1,0 +1,11 @@
+{
+  "release": "20261113T105909Z",
+  "server": "deployed, web and scheduler healthy",
+  "modal": "deployed",
+  "productionBuilds": "PASS",
+  "targetedTests": 2,
+  "targetedTestFiles": 2,
+  "mockedProviderForTests": true,
+  "userDataReset": false,
+  "llmInferenceTested": false
+}

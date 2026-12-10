@@ -1,6 +1,7 @@
 'use client';
+import { Dumbbell } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { PlayCircle, Dumbbell, CalendarDays } from 'lucide-react';
+import { PlayCircle, CalendarDays } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';

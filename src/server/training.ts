@@ -1,13 +1,21 @@
+import { requireTrainingPlace, resolveTrainingPlace, requireModeExercises } from './training-modes';
+import { activeCatalog } from './catalog';
+import { libraryFilter, planMovesFor, requireFeature, stretchAccess } from './billing';
+import { mirrorsSides } from '@/shared/sides';
+import { civilDay } from './streak';
+import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
 import { sequenceInput, sequenceWorkout, elapsedPhase, SequenceError, LOCATION_EQUIPMENT, type Routine } from './sequencer';
 import { syncDays } from './gamification';
 import { getSession, sessionInclude } from './services';
+import { isStretch } from '@/shared/stretch';
+import { PROGRAMS } from '@/shared/plan';
 
 // Free Workout: manual exercises/sets/reps/weight/rest. No total-duration limit exists for this mode.
 const prescription = z.object({ exerciseId: z.string().min(1).max(100), sets: z.number().int().min(1).max(8), reps: z.number().int().min(1).max(600), restSeconds: z.number().int().min(10).max(600), targetKg: z.number().min(0).max(400).default(0), supersetGroup: z.string().regex(/^[A-J]$/).nullable().optional(), timed: z.boolean().optional() }).strict();
-export const freeInput = z.object({ name: z.string().trim().min(2).max(100), exercises: z.array(prescription).min(1).max(20), program: z.object({ key: z.enum(['personal', 'four_day', 'gym_beginner']), day: z.number().int().min(1).max(60) }).strict().optional() }).strict()
+export const freeInput = z.object({ requestId:z.string().min(8).max(80).regex(/^[a-zA-Z0-9-]+$/).optional(), name: z.string().trim().min(2).max(100), exercises: z.array(prescription).min(1).max(20), location: z.enum(['home','gym']).optional(), custom: z.literal(true).optional(), program: z.object({ key: z.enum(PROGRAMS), day: z.number().int().min(1).max(60) }).strict().optional() }).strict()
   .refine(v => Object.values(v.exercises.reduce<Record<string, number>>((m, e) => (e.supersetGroup ? { ...m, [e.supersetGroup]: (m[e.supersetGroup] ?? 0) + 1 } : m), {})).every(n => n >= 2 && n <= 4), 'A superset groups 2-4 exercises');
 const ranks = ['beginner', 'intermediate', 'advanced'] as const;
 // Phase timers tolerate 1 s of client/server clock rounding.
@@ -17,13 +25,23 @@ const TOLERANCE_MS = 1000, MIN_REP_PHASE_MS = 3000, MS_PER_LOGGED_REP = 1000;
 export async function previewRoutine(userId: string, raw: unknown) {
   const input = sequenceInput.parse(raw), profile = await prisma.fitnessProfile.findUnique({ where: { userId } });
   if (!profile?.onboarded) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
+  if (input.location === 'any') input.location = await resolveTrainingPlace(profile.trainingLocation === 'gym' ? 'gym' : 'home', userId);
+  await requireTrainingPlace(input.location, userId);
   // Location is the user's explicit statement of what is available right now (e.g. at the gym today).
-  const allowed = new Set([...(profile.equipment as string[]), 'body weight', ...(input.location === 'any' ? [] : LOCATION_EQUIPMENT[input.location])]);
+  const allowed = new Set([...(profile.equipment as string[]), 'body weight', ...LOCATION_EQUIPMENT[input.location]]);
   const missing = input.equipment.filter(e => !allowed.has(e));
   if (missing.length) throw new ApiError(400, 'EQUIPMENT_UNAVAILABLE', { missing });
   // Never generate above the user's stated experience level.
   const level = ranks[Math.min(ranks.indexOf(input.difficulty), ranks.indexOf(profile.experience as typeof ranks[number]))] ?? 'beginner';
-  try { return sequenceWorkout(await prisma.exercise.findMany(), { ...input, difficulty: level }); }
+  try {
+    const all = await prisma.exercise.findMany({ where: activeCatalog });
+    const own = all.filter(e=>availableAt({...e,equipment:e.equipment as string[],tags:e.tags as string[]}, input.location==='gym'?'gym':'home') && hasCollectionVideo({...e,equipment:e.equipment as string[],tags:e.tags as string[]}));
+    // Gentle, real supplied arm-circle clip for the legacy sequencer's preparation.
+    // Banner workouts use the reviewed Quick plan and the unified player instead.
+    const preparation = all.find(e=>e.id==='vid-arm-circles');
+    const prep = preparation ? [{...preparation,tags:['warmup','cooldown']}] : [];
+    return sequenceWorkout([...own.filter(e=>e.id!==preparation?.id),...prep], { ...input, difficulty: level });
+  }
   catch (error) { if (error instanceof SequenceError) throw new ApiError(422, error.code, error.details); throw error; }
 }
 
@@ -33,8 +51,49 @@ export async function createTraining(userId: string, mode: 'free' | 'follow', ra
   const rows = input?.exercises ?? Object.values(routine!.phases.filter(p => p.kind === 'exercise').reduce((all, p) => {
     const key = p.exerciseId!; all[key] ??= { exerciseId: key, sets: 0, reps: p.reps || 1, restSeconds: routine!.settings.restSeconds, targetKg: 0 }; all[key].sets++; return all;
   }, {} as Record<string, { exerciseId: string; sets: number; reps: number; restSeconds: number; targetKg: number }>));
+  // Build a workout declares itself with custom:true (the server cannot tell it from a free workout otherwise): needs the package benefit
+  if (input?.custom) await requireFeature(userId, 'custom_workout');
+  await requireModeExercises(rows.map(r => r.exerciseId), userId);
+  const profile=await prisma.fitnessProfile.findUnique({where:{userId}});
+  const requested = input?.location ?? (mode === 'follow' ? sequenceInput.parse(raw).location : undefined);
+  const location = requested === 'home' || requested === 'gym' ? requested : profile?.intakeVersion===1 ? await resolveTrainingPlace(profile.trainingLocation==='gym'?'gym':'home', userId) : null;
+  if (location) await requireTrainingPlace(location, userId);
+  // timed one-sided clips (bird dog, heel digs…) alternate sides, so it needs an even number of sets (player integrity, not a restriction)
+  if(input&&rows.some(r=>mirrorsSides(r.exerciseId)&&(r as {timed?:boolean}).timed&&r.sets%2!==0))throw new ApiError(400,'INVALID_SET');
+  // Premium moves (CMS) need the package's full library in every session; nothing else limits free workouts.
+  if(input){const allowedMove=await libraryFilter(userId);if(!(await prisma.exercise.findMany({where:{id:{in:rows.map(r=>r.exerciseId)}},select:{tags:true}})).every(allowedMove))throw new ApiError(403,'PREMIUM_REQUIRED',{feature:'full_library'});}
+  // Free workouts are fully open (any move, any place); only plan sessions are checked.
+  // closing stretches (CMS "Giãn cơ") are not moves of the plan: they never count toward the package limit or the place
+  const stretchIds = new Set((await prisma.exercise.findMany({ where: { id: { in: rows.map(r => r.exerciseId) } }, select: { id: true, tags: true } })).filter(isStretch).map(e => e.id));
+  // stretch videos beyond the package's number (CMS) need a bigger package
+  if (stretchIds.size) { const ok = await stretchAccess(userId); if ([...stretchIds].some(id => !ok({ id }))) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'full_library' }); }
+  if (input && input.program) { const limit = await planMovesFor(userId); if (limit > 0 && new Set(rows.map(r => r.exerciseId).filter(id => !stretchIds.has(id))).size > limit) throw new ApiError(403, 'PREMIUM_REQUIRED', { feature: 'plan' }); }
+  if (input && location && input.program) {
+    const allowedRows=await prisma.exercise.findMany({where:{id:{in:rows.map(r=>r.exerciseId)}}});
+    // Plan days may include over-level moves (the coach warns instead of blocking), so only place + video are checked.
+    if(allowedRows.some(e=>!hasCollectionVideo({...e,equipment:e.equipment as string[],tags:e.tags as string[]})||!stretchIds.has(e.id)&&!availableAt({...e,equipment:e.equipment as string[],tags:e.tags as string[]},location)))throw new ApiError(400,'EXERCISE_LOCATION_MISMATCH');
+  }
   if (new Set(rows.map(p => p.exerciseId)).size !== rows.length) throw new ApiError(400, 'DUPLICATE_EXERCISE');
+  if (await prisma.exercise.count({ where: { AND: [activeCatalog, { id: { in: rows.map(row => row.exerciseId) } }] } }) !== rows.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+  // Plan days: only the current unfinished day can start, or a day already finished today can be trained again.
+  // Days after current stay closed even when the calendar already opened them (sequential catch-up). Admins too.
+  if (input?.program) {
+    const { getPlan } = await import('./plan');
+    const plan = await getPlan(userId, location ?? 'home').catch(() => null); // legacy/incomplete profiles: no plan to check against
+    if (plan) {
+    const zone = profile?.timezone ?? 'Asia/Yangon', today = civilDay(new Date(), zone);
+    const day = plan.days.find(d => d.day === input.program!.day);
+    const redoToday = !!day?.done && !!day.doneOn && civilDay(new Date(day.doneOn), zone) === today;
+    const isCurrent = plan.current !== null && input.program.day === plan.current;
+    if (!redoToday && !isCurrent) throw new ApiError(409, 'PLAN_DAY_NOT_OPEN');
+    if (!redoToday && !plan.admin) {
+      const openToday = !!(day as { open?: boolean } | undefined)?.open;
+      if (!openToday) throw new ApiError(409, plan.lockedToday ? 'PLAN_DAY_LOCKED' : 'PLAN_DAY_NOT_OPEN');
+    }
+    }
+  }
   return prisma.$transaction(async tx => {
+    if(input?.requestId){const saved=await tx.aiMemory.findUnique({where:{userId_key:{userId,key:`session-start:${input.requestId}`}}});if(saved){const prior=await tx.workoutSession.findFirst({where:{id:saved.content,userId},include:sessionInclude});if(prior)return prior;}}
     const existing = await tx.workoutSession.findFirst({ where: { userId, status: { in: ['active', 'paused'] } } });
     if (existing) throw new ApiError(409, 'ACTIVE_WORKOUT_EXISTS', { sessionId: existing.id });
     if (await tx.exercise.count({ where: { id: { in: rows.map(p => p.exerciseId) } } }) !== rows.length) throw new ApiError(400, 'UNKNOWN_EXERCISE');
@@ -42,7 +101,9 @@ export async function createTraining(userId: string, mode: 'free' | 'follow', ra
     const name = input?.name.normalize('NFC') ?? 'Follow Along';
     const plan = await tx.workoutPlan.create({ data: { userId, name, goal: mode, status: 'session_template', source: mode, days: { create: { name: mode, week: 1, weekday: 0, order: 0, exercises: { create: rows.map((r, order) => { const { supersetGroup: _g, timed: _t, ...p } = r as typeof r & { supersetGroup?: string | null; timed?: boolean }; void _g; void _t; return { ...p, order }; }) } } } }, include: { days: true } });
     const target = mode === 'follow' ? routine!.exerciseCount : rows.reduce((n, p) => n + p.sets, 0);
-    return tx.workoutSession.create({ data: { userId, planId: plan.id, dayId: plan.days[0].id, mode, programKey: input?.program?.key ?? null, programDay: input?.program?.day ?? null, creditTimezone: state.timezone, playerPlan: routine ?? undefined, phaseStartedAt: routine ? new Date() : null, creditTargetSets: target, prescriptions: { create: rows.map((p, order) => ({ ...p, originalExerciseId: p.exerciseId, order })) } }, include: sessionInclude });
+    const session=await tx.workoutSession.create({ data: { userId, planId: plan.id, dayId: plan.days[0].id, mode, programKey: input?.program?.key ?? null, programDay: input?.program?.day ?? null, creditTimezone: state.timezone, playerPlan: routine ?? undefined, phaseStartedAt: routine ? new Date() : null, creditTargetSets: target, prescriptions: { create: rows.map((p, order) => ({ ...p, originalExerciseId: p.exerciseId, order })) } }, include: sessionInclude });
+    if(input?.requestId)await tx.aiMemory.upsert({where:{userId_key:{userId,key:`session-start:${input.requestId}`}},create:{userId,key:`session-start:${input.requestId}`,content:session.id},update:{content:session.id}});
+    return session;
   });
 }
 
@@ -104,7 +165,7 @@ export async function trainingAction(userId: string, sessionId: string, raw: unk
       const current = session.prescriptions.find(p => p.id === input.prescriptionId);
       if (input.kind === 'add') {
         const p = prescription.parse(input.prescription);
-        if (!await tx.exercise.findUnique({ where: { id: p.exerciseId } })) throw new ApiError(400, 'UNKNOWN_EXERCISE');
+        if (!await tx.exercise.findFirst({ where: { AND: [activeCatalog, { id: p.exerciseId }] } })) throw new ApiError(400, 'UNKNOWN_EXERCISE');
         if (session.prescriptions.some(x => x.exerciseId === p.exerciseId)) throw new ApiError(400, 'DUPLICATE_EXERCISE');
         if (session.prescriptions.length >= 20) throw new ApiError(400, 'INVALID_INPUT');
         await tx.sessionExercise.create({ data: { sessionId, ...p, originalExerciseId: p.exerciseId, order: session.prescriptions.length } });
@@ -113,6 +174,7 @@ export async function trainingAction(userId: string, sessionId: string, raw: unk
         if (!current) throw new ApiError(404, 'NOT_FOUND');
         if (input.kind === 'skip') await tx.sessionExercise.update({ where: { id: current.id }, data: { skipped: true } });
         else if (input.kind === 'replace') {
+          if (!await tx.exercise.findFirst({ where: { AND: [activeCatalog, { id: input.exerciseId ?? '' }] } })) throw new ApiError(400, 'INVALID_REPLACEMENT');
           const original = await tx.exercise.findUniqueOrThrow({ where: { id: current.originalExerciseId } });
           if (!(original.alternatives as string[]).includes(input.exerciseId ?? '') || session.sets.some(s => s.exerciseId === current.exerciseId) || session.prescriptions.some(x => x.exerciseId === input.exerciseId)) throw new ApiError(400, 'INVALID_REPLACEMENT');
           await tx.sessionExercise.update({ where: { id: current.id }, data: { exerciseId: input.exerciseId } });

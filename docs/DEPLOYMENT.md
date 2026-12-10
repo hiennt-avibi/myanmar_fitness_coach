@@ -25,16 +25,7 @@ Gamification deployment also requires `scripts/provision-notification-secret.py`
 
 ## Google sign-in
 
-Fill `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the same local `.env`. These are uploaded as runtime secrets alongside gateway values; neither is included in the browser bundle or image. Leave both blank to keep Google sign-in disabled. Email/password remains available. No database migration is needed: existing Account/Session/Verification models support OAuth.
-
-In [Google Cloud Console](https://console.cloud.google.com/), configure the OAuth consent screen and create an OAuth client of type **Web application**. Set:
-
-- Authorized JavaScript origin: `https://avibigateway--myanmar-fitness-coach.modal.run`
-- Authorized redirect URI: `https://avibigateway--myanmar-fitness-coach.modal.run/api/auth/callback/google`
-
-Choose audience **External** so other people can use their own Google accounts. For a public release, set publishing status **In production**. Google documents an exception to the testing allowlist for basic identity-only scopes (`openid`, `email`, `profile`), which are the only scopes this app requests; Workspace administrators may still restrict access. See [Google's audience rules](https://support.google.com/cloud/answer/15549945). Copy Client ID/Client Secret into `.env`, then use the stop/deploy commands below. Do not change the stable auth secret. Setup follows [Better Auth's Google provider documentation](https://better-auth.com/docs/authentication/google).
-
-Google uses the same app identity, onboarding and workout database. Better Auth's verified-email, same-email account-linking checks remain enabled; different-email linking is disabled. The callback commits the Volume before returning its redirect. Failure returns to a localized sign-in error. OAuth authorization initiation and invalid-state rejection are testable without real credentials; successful Google token exchange requires your OAuth client and consent in a real browser.
+Removed (2026-12-04): sign-in is phone-only, `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are no longer read or uploaded. `tests/google-auth.test.ts` still proves Google and email entry cannot authenticate.
 
 ## Gateway configuration
 

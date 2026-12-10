@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { allowedAppOrigin } from '@/server/origins';
 import { prisma } from '@/shared/lib/prisma';
 import { requiredUser } from '@/server/auth';
 import { trackAppOpen, trackRoute } from '@/server/analytics';
@@ -6,20 +7,22 @@ import { persistDatabase } from '@/server/durability';
 import { ApiError, toKg } from '@/server/validation';
 import { approveProposal, createPlan, dashboard, exerciseList, finishSession, getSession, logSet, plansForUser, saveProfile, sessionInclude, startSession } from '@/server/services';
 import { chat, gatewayConfigured } from '@/server/agent';
+import { withCredits } from '@/server/billing';
+import { logRouteError } from '@/server/support-log';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function handler(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const write = request.method !== 'GET';
-  let authenticated = false;
+  let authenticated = false, uid: string | null = null, routeName = '';
   try {
     if (write) {
       const origin = request.headers.get('origin');
-      if (origin && origin !== process.env.BETTER_AUTH_URL) throw new ApiError(403, 'INVALID_ORIGIN');
+      if (!allowedAppOrigin(origin)) throw new ApiError(403, 'INVALID_ORIGIN');
       if (Number(request.headers.get('content-length') ?? 0) > 65536) throw new ApiError(413, 'REQUEST_TOO_LARGE');
     }
     const user = await requiredUser(request);
-    authenticated = true;
+    authenticated = true; uid = user.id; routeName = (await context.params).path.join('/');
     const path = (await context.params).path;
     const route = path.join('/');
     const url = new URL(request.url);
@@ -30,7 +33,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       try { body = JSON.parse(raw || '{}'); } catch { throw new ApiError(400, 'INVALID_INPUT'); }
     }
     let result: unknown;
-    if (!write && route === 'bootstrap') result = { user: { id: user.id, name: user.name, email: user.email }, ...await dashboard(user.id), gatewayConfigured: gatewayConfigured() };
+    if (!write && route === 'bootstrap') result = { user: { id: user.id, name: user.name, email: user.isAnonymous || user.email.endsWith('@demo.mingalar.invalid') ? "" : user.email, isAnonymous: user.isAnonymous, createdAt: user.createdAt }, ...await dashboard(user.id), gatewayConfigured: await gatewayConfigured() };
     else if (!write && route === 'exercises') result = await exerciseList((url.searchParams.get('q') ?? '').slice(0, 100));
     else if (!write && route === 'plans') result = await plansForUser(user.id);
     else if (request.method === 'POST' && route === 'profile') result = await saveProfile(user.id, body);
@@ -43,7 +46,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
     else if (request.method === 'POST' && route === 'sessions') result = await startSession(user.id, z.object({ dayId: z.string().min(1) }).strict().parse(body).dayId);
     else if (!write && path[0] === 'sessions' && path.length === 2) result = await getSession(user.id, path[1]);
     else if (request.method === 'POST' && path[0] === 'sessions' && path[2] === 'sets' && path.length === 3) result = await logSet(user.id, path[1], body);
-    else if (request.method === 'POST' && path[0] === 'sessions' && path[2] === 'finish' && path.length === 3) result = await finishSession(user.id, path[1], z.object({ note: z.string().max(1000).default('') }).strict().parse(body).note);
+    else if (request.method === 'POST' && path[0] === 'sessions' && path[2] === 'finish' && path.length === 3) { result = await finishSession(user.id, path[1], z.object({ note: z.string().max(1000).default('') }).strict().parse(body).note); void import('@/server/ai-plan').then(m => m.afterWorkout(user.id)); }
     else if (request.method === 'POST' && route === 'measurements') {
       const input = z.object({ weight: z.number().positive().max(700), unit: z.enum(['kg', 'lb']), waistCm: z.number().min(40).max(200).nullable().optional() }).strict().parse(body);
       const weightKg = toKg(input.weight, input.unit);
@@ -53,10 +56,11 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       const exerciseId = url.searchParams.get('exerciseId')?.slice(0, 100) || undefined;
       const conversation = await prisma.aiConversation.findFirst({ where: { userId: user.id }, orderBy: { updatedAt: 'desc' }, include: { messages: { where: exerciseId ? { exerciseId } : {}, orderBy: { createdAt: 'desc' }, take: exerciseId ? 20 : 50 } } });
       if (conversation) conversation.messages.reverse();
-      result = { configured: gatewayConfigured(), messages: conversation?.messages ?? [], proposals: await prisma.planProposal.findMany({ where: { userId: user.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 10 }), memories: await prisma.aiMemory.findMany({ where: { userId: user.id, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, take: 10 }) };
+      result = { configured: await gatewayConfigured(), messages: conversation?.messages ?? [], proposals: await prisma.planProposal.findMany({ where: { userId: user.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 10 }), memories: await prisma.aiMemory.findMany({ where: { userId: user.id, key: { in: ['user_note', 'injuries', 'preferences', 'schedule'] } }, take: 10 }) };
     } else if (request.method === 'POST' && route === 'coach/chat') {
       const input = z.object({ message: z.string().trim().min(1).max(2000), locale: z.enum(['my-MM', 'en']), exerciseId: z.string().max(100).optional() }).strict().parse(body);
-      result = await chat(user.id, input.message.normalize('NFC'), input.locale, input.exerciseId);
+      // package feature + credits held first (parallel requests cannot overspend), returned if the coach fails
+      result = await withCredits(user.id, 'ai_coach', () => chat(user.id, input.message.normalize('NFC'), input.locale, input.exerciseId));
     } else if (request.method === 'POST' && path[0] === 'proposals' && path[2] === 'approve' && path.length === 3) {
       z.object({ confirm: z.literal(true) }).strict().parse(body);
       result = await approveProposal(user.id, path[1]);
@@ -70,6 +74,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
     if (write||route==='bootstrap') await persistDatabase();
     return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    await logRouteError(uid, routeName, error); // support trail for the CMS
     // A gateway/tool error may follow a durable proposal write; commit before exposing the result.
     if (write && authenticated) { try { await persistDatabase(); } catch { return Response.json({ error: 'STORAGE_UNAVAILABLE' }, { status: 503 }); } }
     if (error instanceof ApiError) return Response.json({ error: error.code }, { status: error.status });

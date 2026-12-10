@@ -1,0 +1,33 @@
+{
+  "target": "https://fitness.aibinhdan.vn",
+  "credentials": {
+    "ADMIN_USERNAME": {
+      "present": true,
+      "matchesLocal": true
+    },
+    "ADMIN_PASSWORD": {
+      "present": true,
+      "matchesLocal": true
+    }
+  },
+  "before": [
+    200,
+    {
+      "configured": true,
+      "signedIn": false
+    }
+  ],
+  "login": {
+    "status": 200,
+    "error": null,
+    "ok": true
+  },
+  "after": [
+    200,
+    {
+      "configured": true,
+      "signedIn": true
+    }
+  ],
+  "secretsPrinted": false
+}

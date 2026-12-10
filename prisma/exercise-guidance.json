@@ -156,12 +156,12 @@
   "curated-plank": {
     "perSide": false,
     "home": [
-      "Use a mat or carpet under your forearms.",
-      "Look at the floor between your hands to keep your neck long."
+      "Use a mat with a stable, non-slip surface.",
+      "Look at the floor between your hands and keep breathing."
     ],
     "gym": [
-      "Use a mat; for an easier version, rest your forearms on a bench.",
-      "Clasp your hands or keep forearms parallel, whichever is comfortable for your shoulders."
+      "Use a mat. An elevated hand position on a stable bench is an easier variation.",
+      "Keep your hands under your shoulders; stop if your wrists hurt."
     ]
   },
   "curated-side-plank": {
@@ -553,7 +553,7 @@
     ]
   },
   "gym-cable-biceps-curl": {
-    "perSide": false,
+    "perSide": true,
     "home": [
       "At home, do dumbbell or band curls."
     ],
@@ -630,6 +630,314 @@
     "gym": [
       "An EZ bar is easier on the wrists.",
       "Keep your body still; no swinging."
+    ]
+  },
+  "vid-arm-circles": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-bicycle-crunch": {
+    "perSide": false,
+    "home": [
+      "Lay a mat or towel on a non-slip floor.",
+      "Keep water nearby and stop if anything hurts."
+    ],
+    "gym": [
+      "Lay a mat or towel on a non-slip floor.",
+      "Keep water nearby and stop if anything hurts."
+    ]
+  },
+  "vid-butt-kicks": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-high-knees": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-jumping-jacks": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-mountain-climbers": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-reverse-lunge": {
+    "perSide": true,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-reverse-crunch": {
+    "perSide": false,
+    "home": [
+      "Lay a mat or towel on a non-slip floor.",
+      "Keep water nearby and stop if anything hurts."
+    ],
+    "gym": [
+      "Lay a mat or towel on a non-slip floor.",
+      "Keep water nearby and stop if anything hurts."
+    ]
+  },
+  "vid-shadow-boxing": {
+    "perSide": true,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-knee-to-elbow": {
+    "perSide": true,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-sumo-squat": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-front-kicks": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-heel-digs": {
+    "perSide": true,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-side-steps": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-side-crunch": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-v-step": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-cross-jacks": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-fast-feet": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-forearm-plank": {
+    "perSide": false,
+    "home": [
+      "Use a mat with a stable, non-slip surface.",
+      "Look at the floor between your hands and keep breathing."
+    ],
+    "gym": [
+      "Use a mat. An elevated hand position on a stable bench is an easier variation.",
+      "Keep your hands under your shoulders; stop if your wrists hurt."
+    ]
+  },
+  "vid-half-squat-arm-swing": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-jogging-in-place": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-knee-lift-kick": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-knee-lift-arm-pull": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-lateral-shuffle": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-power-march": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-standing-bicycle-crunch": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-toe-touches": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ]
+  },
+  "vid-step-jacks": {
+    "perSide": false,
+    "home": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
+    ],
+    "gym": [
+      "Clear about 2 metres of space around you.",
+      "Wear shoes or train on a non-slip floor; stop if anything hurts."
     ]
   }
 }

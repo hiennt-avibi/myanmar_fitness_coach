@@ -1,0 +1,133 @@
+/* Motion layer (Material motion patterns: fade through for tabs, shared axis X for push/pop, staggered entrance).
+   Loaded last. Durations stay short (<= 320 ms) so training never feels slower. Fully disabled for reduced motion. */
+:root{--m-std:cubic-bezier(.2,0,0,1);--m-decel:cubic-bezier(0,0,0,1);--m-accel:cubic-bezier(.3,0,1,1)}
+
+/* ---- screen transitions (View Transitions API; browsers without it switch instantly) ---- */
+html[data-nav-kind=tab]::view-transition-old(page){animation:mt-fade-out 90ms var(--m-accel) both}
+html[data-nav-kind=tab]::view-transition-new(page){animation:mt-fade-through 210ms var(--m-decel) 90ms both}
+html[data-nav-kind=push]::view-transition-old(page){animation:mt-axis-out-left 180ms var(--m-accel) both}
+html[data-nav-kind=push]::view-transition-new(page){animation:mt-axis-in-right 300ms var(--m-decel) 60ms both}
+html[data-nav-kind=pop]::view-transition-old(page){animation:mt-axis-out-right 180ms var(--m-accel) both}
+html[data-nav-kind=pop]::view-transition-new(page){animation:mt-axis-in-left 300ms var(--m-decel) 60ms both}
+@keyframes mt-fade-out{to{opacity:0}}
+@keyframes mt-fade-through{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@keyframes mt-axis-out-left{to{opacity:0;transform:translateX(-30px)}}
+@keyframes mt-axis-in-right{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes mt-axis-out-right{to{opacity:0;transform:translateX(30px)}}
+@keyframes mt-axis-in-left{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+
+/* ---- inner screens opened without a route change (intro, exercise detail, plan, welcome) ---- */
+.workout-intro,.ex-intro,.plan-screen{animation:mt-axis-in-right 300ms var(--m-decel) both}
+
+/* ---- staggered entrance for lists and cards (first 8 items, 40 ms apart) ---- */
+@keyframes mt-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+:is(.wi-exercises>li,.ex-set-list>li,.ps-day,.media-grid>.media-card,.link-list>button,.hv-banners>.hv-banner,.music-list>li,.quick-row>.quick-card){animation:mt-rise 320ms var(--m-decel) both}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(2){animation-delay:40ms}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(3){animation-delay:80ms}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(4){animation-delay:120ms}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(5){animation-delay:160ms}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(6){animation-delay:200ms}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(7){animation-delay:240ms}
+:is(.wi-exercises,.ex-set-list,.media-grid,.link-list,.hv-banners,.music-list,.quick-row)>:nth-child(n+8){animation-delay:280ms}
+.plan-screen>.ps-day:nth-of-type(2){animation-delay:40ms}.plan-screen>.ps-day:nth-of-type(3){animation-delay:80ms}.plan-screen>.ps-day:nth-of-type(n+4){animation-delay:120ms}
+
+/* ---- bottom tab bar: the chosen tab's icon pops, label settles ---- */
+.mobile-nav button svg{transition:transform 220ms var(--m-std),color 200ms}
+.mobile-nav button.active svg{animation:mt-tab-pop 360ms var(--m-decel)}
+@keyframes mt-tab-pop{0%{transform:scale(.8)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
+.mobile-nav button:active svg{transform:scale(.9)}
+
+/* ---- expandable plan days, length picker, selections ---- */
+.ps-day[open]>.ps-list{animation:mt-rise 240ms var(--m-decel) both}
+.wi-length button.on,.music-row.on{animation:mt-select 260ms var(--m-decel)}
+@keyframes mt-select{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:none}}
+.wi-video{animation:mt-fade-through 240ms var(--m-decel) both}
+
+/* ---- player: each set / rest card fades in, red Start breathes once to draw the eye ---- */
+.minimal-player .minimal-caption{animation:mt-rise 260ms var(--m-decel) both}
+.start-bar-go{animation:mt-breathe 1.6s var(--m-std) 400ms 1 both}
+@keyframes mt-breathe{0%,100%{box-shadow:0 10px 24px rgb(220 38 38/.32)}50%{box-shadow:0 10px 34px rgb(220 38 38/.55),0 0 0 6px rgb(220 38 38/.12)}}
+
+/* ---- toasts slide up ---- */
+.toast{animation:mt-toast 260ms var(--m-decel) both}
+@keyframes mt-toast{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+
+@media (prefers-reduced-motion: reduce){
+  ::view-transition-old(page),::view-transition-new(page){animation:none!important}
+  .workout-intro,.ex-intro,.plan-screen,.minimal-player .minimal-caption,.start-bar-go,.toast,.wi-video,
+  :is(.wi-exercises>li,.ex-set-list>li,.ps-day,.media-grid>.media-card,.link-list>button,.hv-banners>.hv-banner,.music-list>li,.quick-row>.quick-card,.hv-today>*),
+  .mobile-nav button.active svg,.ps-day[open]>.ps-list,.wi-length button.on,.music-row.on{animation:none!important}
+}
+
+/* ---- theme switch: new colours reveal as a circle from the toggle ---- */
+html[data-vt=theme]::view-transition-old(root),html[data-vt=theme]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-vt=theme]::view-transition-new(root){animation:mt-theme-reveal 520ms var(--m-std) both}
+html[data-vt=theme]::view-transition-old(page),html[data-vt=theme]::view-transition-new(page),html[data-vt=theme]::view-transition-old(tabbar),html[data-vt=theme]::view-transition-new(tabbar){animation:none}
+html[data-vt=theme] .page-transition,html[data-vt=theme] .mobile-nav{view-transition-name:none}
+@keyframes mt-theme-reveal{from{clip-path:circle(0 at var(--vt-x,90%) var(--vt-y,4%))}to{clip-path:circle(150vmax at var(--vt-x,90%) var(--vt-y,4%))}}
+.theme-toggle svg{transition:transform 420ms var(--m-std)}.theme-toggle:active svg{transform:rotate(-40deg) scale(.9)}
+
+/* ---- cards: gentle lift + soft violet glow on hover/press, a light sheen across hero cards ---- */
+:is(.hv-plan,.hv-banner,.media-card,.quick-card,.wi-row,.ex-set-list button,.link-list>button,.music-chip,.hv-stat,.hv-water){transition:transform 220ms var(--m-std),box-shadow 260ms var(--m-std)}
+@media(hover:hover){
+  :is(.hv-plan,.hv-banner,.media-card,.quick-card,.hv-stat){will-change:transform}
+  :is(.hv-plan,.hv-banner,.media-card,.quick-card):hover{transform:translateY(-3px);box-shadow:0 16px 34px -14px rgb(104 66 255/.38),0 0 0 1px rgb(138 109 255/.18)}
+  :is(.wi-row,.ex-set-list button,.link-list>button):hover{box-shadow:0 10px 24px -14px rgb(104 66 255/.35)}
+}
+:is(.media-card,.quick-card,.wi-row,.ex-set-list button,.link-list>button):active{box-shadow:0 0 0 3px rgb(138 109 255/.22)}
+.hv-plan,.hv-banner{position:relative;overflow:hidden}
+.hv-plan::after,.hv-banner::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:1;
+  background:linear-gradient(115deg,transparent 35%,rgb(255 255 255/.22) 50%,transparent 65%);background-size:250% 100%;background-position:130% 0;transition:background-position 900ms var(--m-std)}
+@media(hover:hover){.hv-plan:hover::after,.hv-banner:hover::after{background-position:-30% 0}}
+.hv-plan:active::after,.hv-banner:active::after{background-position:-30% 0}
+/* one slow sheen on the plan card when Home opens, to invite the first tap */
+.hv-plan::after{animation:mt-sheen 1.4s var(--m-std) 700ms 1 both}
+@keyframes mt-sheen{from{background-position:130% 0}to{background-position:-30% 0}}
+[data-theme=dark] :is(.hv-plan,.hv-banner,.media-card,.quick-card):hover{box-shadow:0 16px 34px -14px rgb(138 109 255/.45),0 0 0 1px rgb(185 168 255/.18)}
+
+/* ---- active tab: soft glow under the icon ---- */
+.mobile-nav button.active svg{filter:drop-shadow(0 4px 10px rgb(104 66 255/.45))}
+
+/* ---- scroll reveal: cards rise gently as they scroll into view (CSS scroll-driven; ignored where unsupported) ---- */
+@keyframes mt-reveal{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+@supports (animation-timeline: view()){
+  :is(.panel,.ex-set,.hv-banner,.media-grid>.media-card,.ps-day,.session-summary>section){animation:mt-reveal linear both!important;animation-timeline:view()!important;animation-range:entry 0% entry 70%!important;animation-delay:0s!important}
+}
+@media (prefers-reduced-motion: reduce){
+  html[data-vt=theme]::view-transition-new(root),.hv-plan::after,:is(.panel,.ex-set,.hv-banner,.media-grid>.media-card,.ps-day,.session-summary>section){animation:none!important}
+  :is(.hv-plan,.hv-banner,.media-card,.quick-card):hover{transform:none}
+}
+
+/* ---- first impression: sign-in hero settles once, the form follows ---- */
+.auth-hero{animation:mt-settle 1.4s var(--m-decel) both}
+@keyframes mt-settle{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.auth-form-panel>*{animation:mt-rise 360ms var(--m-decel) both}
+.auth-form-panel>:nth-child(2){animation-delay:80ms}.auth-form-panel>:nth-child(3){animation-delay:160ms}.auth-form-panel>:nth-child(n+4){animation-delay:220ms}
+
+/* ---- player: countdown ticks pop (each number mounts), rest gently frames the next move ---- */
+.minimal-count{animation:mt-tick 320ms var(--m-decel) both}
+@keyframes mt-tick{0%{opacity:.35;transform:scale(.82)}60%{opacity:1;transform:scale(1.06)}100%{transform:none}}
+.minimal-player .player-media{transition:transform 360ms var(--m-std),box-shadow 360ms var(--m-std)}
+.minimal-player.phase-rest .player-media{transform:scale(.985)}
+
+/* ---- after a workout: feedback choices and result ring arrive in order ---- */
+.quick-feedback>*,.feedback-faces>*{animation:mt-rise 320ms var(--m-decel) both}
+.feedback-faces>:nth-child(2){animation-delay:60ms}.feedback-faces>:nth-child(3){animation-delay:120ms}
+.result-pct{animation:mt-fade-through 420ms var(--m-decel) both}
+
+/* ---- AI coach chat: each new message rises from its side ---- */
+.messages .message{animation:mt-bubble 260ms var(--m-decel) both;transform-origin:bottom left}
+.messages .message.user{transform-origin:bottom right}
+@keyframes mt-bubble{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ---- settings, goals, inbox: sections settle in once (first 6) ---- */
+:is(.profile-page,.target-view,.inbox-layout)>*{animation:mt-rise 320ms var(--m-decel) both}
+:is(.profile-page,.target-view,.inbox-layout)>:nth-child(2){animation-delay:40ms}
+:is(.profile-page,.target-view,.inbox-layout)>:nth-child(3){animation-delay:80ms}
+:is(.profile-page,.target-view,.inbox-layout)>:nth-child(4){animation-delay:120ms}
+:is(.profile-page,.target-view,.inbox-layout)>:nth-child(n+5){animation-delay:160ms}
+
+@media (prefers-reduced-motion: reduce){
+  .auth-hero,.auth-form-panel>*,.minimal-count,.quick-feedback>*,.feedback-faces>*,.result-pct,.messages .message,:is(.profile-page,.target-view,.inbox-layout)>*{animation:none!important}
+  .minimal-player.phase-rest .player-media{transform:none}
+}

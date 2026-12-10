@@ -1,0 +1,18 @@
+.cms-language-select{width:auto;max-width:160px;min-height:48px;padding:8px 30px 8px 12px;font-size:14px;line-height:1.8;background:var(--ds-surface);color:var(--ds-ink);border-color:var(--ds-line)}
+.admin-shell[lang=my-MM] :is(h1,h2,h3,button,label,legend,th){line-height:1.8;letter-spacing:0}
+.admin-shell :is(.ds-section-head,.ds-filter-fields,.admin-wallet-now)>*{min-width:0}
+.admin-shell :is(.ds-btn,.button){height:auto;white-space:normal}
+.admin-shell :is(.ds-support,.admin-user,.ds-video-body,.admin-wallet-box){overflow-wrap:anywhere}
+.admin-shell .ds-billing-pkgs-head{flex-wrap:wrap;gap:12px}
+.admin-shell .ds-month{max-width:100%;min-width:0;flex-wrap:wrap}
+.admin-shell .admin-grant-list li{min-width:0;max-width:100%;flex-wrap:wrap}
+.admin-shell .admin-grant-list li>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:767px){
+ .admin-header{padding:12px 16px!important;align-items:flex-start}
+ .ds-admin-actions{gap:8px;max-width:100%}
+ .cms-language-select{min-height:44px;font-size:16px}
+ .admin-shell :is(input,select,textarea){font-size:16px}
+ .admin-shell .admin-main{padding:20px 16px}
+ .admin-shell .ds-filter-fields{flex-wrap:wrap}
+ .admin-shell .ds-cms-tabs{max-width:100%;min-width:0}
+}

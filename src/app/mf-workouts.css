@@ -1,0 +1,140 @@
+/* Quick workout detail (owner v3 design w3/w4, 2026-12-03): photo hero, chips, numbered exercise rows,
+   music + Start bar. Scoped to .mf-qw (WorkoutIntro). .mf-qw-sheet still styles the quit sheet. */
+.mf-qw{max-width:760px;margin:0 auto;padding-bottom:24px;font-family:var(--ds-font);color:var(--ds-ink)}
+
+/* hero */
+.mf-qw-hero{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:280px;margin:0 0 20px;padding:16px 20px 20px;
+  border-radius:16px;overflow:hidden;background-color:#17171a;background-size:cover;background-position:center 30%;isolation:isolate}
+.mf-qw-hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgb(0 0 0/.32) 0%,rgb(0 0 0/0) 32%,rgb(0 0 0/.15) 55%,rgb(13 13 14/.88) 100%)}
+.mf-qw-back{position:absolute;top:12px;left:8px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:#fff;cursor:pointer}
+.mf-qw-back:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mf-qw-head h1{margin:0;color:#fff;font:500 24px/1.35 var(--ds-head);letter-spacing:0}
+.mf-qw-head p{margin:2px 0 0;color:rgb(255 255 255/.82);font:400 14px/1.5 var(--ds-font)}
+:lang(my) .mf-qw-head h1{font-size:22px;line-height:1.7}
+:lang(my) .mf-qw-head p{line-height:1.7}
+
+.mf-qw-lead{margin:0 0 12px;color:var(--ds-muted);font:400 14px/1.55 var(--ds-font)}
+:lang(my) .mf-qw-lead{line-height:1.7}
+.mf-qw .ds-note{margin:0 0 12px}
+
+/* chips */
+.mf-qw-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.mf-qw-chips span{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-muted);font:400 13px/1.5 var(--ds-font)}
+
+/* exercise rows */
+.mf-qw-list{display:grid;gap:12px;margin:0 0 16px;padding:0;list-style:none}
+.mf-qw-list>li{border-radius:16px;background:var(--ds-surface);overflow:hidden}
+.mf-qw-row{display:flex;align-items:center;gap:12px;width:100%;min-height:96px;padding:0 12px 0 0;border:0;background:transparent;color:var(--ds-ink);text-align:left;cursor:pointer;font:inherit}
+.mf-qw-thumb{position:relative;flex:none;align-self:stretch;width:100px;background:#e9e7e3}
+.mf-qw-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mf-qw-row-tx{display:grid;gap:4px;flex:1;min-width:0;padding:10px 0}
+.mf-qw-row-tx strong{font:500 16px/1.4 var(--ds-font);overflow-wrap:anywhere}
+:lang(my) .mf-qw-row-tx strong{font-size:15px;line-height:1.7}
+.mf-qw-row-m{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ds-muted);font:400 13px/1.5 var(--ds-font)}
+.mf-qw-row-m>span{display:inline-flex;align-items:center;gap:4px}
+.mf-qw .mf-qw-row .load-hint{color:var(--mf-link);font:400 13px/1.5 var(--ds-font)}
+.mf-qw-go{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-ink)}
+.mf-qw-row:focus-visible{outline:2px solid var(--ds-primary);outline-offset:-2px;border-radius:16px}
+
+/* change moves */
+.mf-qw-shuffle{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
+.mf-qw-shuffle button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid var(--mf-chip-line);border-radius:999px;background:transparent;color:var(--ds-ink);font:500 14px/1.4 var(--ds-font);cursor:pointer}
+.mf-qw-shuffle button:disabled{opacity:.5;cursor:not-allowed}
+.mf-qw .mf-qw-shuffle small{color:var(--ds-muted);font:400 13px/1.5 var(--ds-font)}
+
+/* music + Start (StartBar) */
+.mf-qw .start-bar{z-index:25;gap:8px;margin:8px 0 0;padding:12px 0;background:#0d0d0e;border-top:1px solid var(--ds-line)}
+:root:not([data-theme=dark]) .mf-qw .start-bar{background:#f4f5f7}
+.mf-qw .start-bar .music-chip{box-sizing:border-box;flex:none;width:auto;height:40px;min-height:40px!important;max-height:40px;max-width:40%;padding:0 14px 0 12px;gap:6px;border:1px solid var(--mf-chip-line)!important;border-radius:999px;background:transparent!important;background-image:none!important;color:var(--ds-ink);box-shadow:none!important;align-items:center}
+:root:not([data-theme=dark]) .mf-qw .start-bar .music-chip{border-color:var(--mf-chip-line)!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
+.mf-qw .start-bar .music-chip:hover,:root:not([data-theme=dark]) .mf-qw .start-bar .music-chip:hover{border-color:var(--ds-ink)!important}
+.mf-qw .music-chip svg{width:16px;height:16px;color:var(--ds-ink)}
+.mf-qw .music-chip span{display:flex;align-items:center;min-width:0}
+.mf-qw .music-chip small{display:none!important}
+.mf-qw .music-chip strong{display:block;font:500 14px/1 var(--ds-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-qw .start-bar-go{min-height:48px;border-radius:999px!important;background:var(--mf-cta)!important;color:var(--mf-on-cta)!important;box-shadow:none!important;font:500 16px/1.4 var(--ds-font)}
+.mf-qw .start-bar-go:hover:not(:disabled){background:var(--mf-cta-hover)!important}
+.mf-qw .start-bar-go svg{width:20px;height:20px}
+
+/* bottom sheet (w4) */
+.mf-qw-sheet[data-slot=sheet-content]{gap:0;max-width:560px;margin:0 auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-radius:24px 24px 0 0;
+  background:var(--ds-surface);color:var(--ds-ink);font-family:var(--ds-font)}
+:root[data-theme=dark] .mf-qw-sheet[data-slot=sheet-content]{background:#1f1f23}
+.mf-qw-grab{display:block;width:40px;height:4px;margin:0 auto 16px;border-radius:999px;background:var(--mf-track)}
+.mf-qw-sheet-t{margin:0 0 16px;font:500 20px/1.4 var(--ds-head)!important;color:var(--ds-ink)}
+.mf-qw-sheet h3{margin:0 0 8px;font:500 15px/1.5 var(--ds-font);color:var(--ds-ink)}
+:lang(my) .mf-qw-sheet-t,:lang(my) .mf-qw-sheet h3{line-height:1.7}
+.mf-qw-apply{width:100%;min-height:48px;margin:4px 0 0;border:0;border-radius:999px;background:var(--mf-cta);color:var(--mf-on-cta);font:500 16px/1.4 var(--ds-font);cursor:pointer}
+.mf-qw-apply:hover{background:var(--mf-cta-hover)}
+.mf-qw-apply:focus-visible{outline:2px solid var(--ds-ink);outline-offset:2px}
+
+/* phone: full-bleed hero like the design */
+@media(max-width:760px){
+  .mf-qw-hero{min-height:300px;margin:-12px calc(50% - 50vw) 20px;padding:16px 20px 20px;border-radius:0}
+}
+@media(min-width:761px){.mf-qw-hero{min-height:320px}}
+@media(min-width:800px){.mf-qw .start-bar{max-width:none;width:100%}}
+@media(prefers-reduced-motion:reduce){.mf-qw-go{transition:none}}
+
+/* exercise preview sheet (reuses Coach Modal: grip, centred title, X, dim overlay) */
+.mf-qw:has(dialog[open]:has(.mf-ex-body)) .start-bar{visibility:hidden;pointer-events:none}
+.dialog:has(.music-sheet){pointer-events:auto;visibility:visible}
+.dialog:has(.mf-ex-body){width:min(420px,calc(100vw - 32px));max-height:90dvh;padding:8px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:20px;background:var(--ds-surface);color:var(--ds-ink);font-family:var(--ds-font)}
+.dialog:has(.mf-ex-body)::before{content:'';display:block;width:40px;height:4px;margin:0 auto 8px;border-radius:999px;background:var(--mf-track,rgb(255 255 255/.35))}
+.dialog:has(.mf-ex-body)::backdrop{background:rgb(0 0 0/.55)}
+.dialog:has(.mf-ex-body) .dialog-heading{margin:0 0 12px}
+.dialog:has(.mf-ex-body) .dialog-heading h2{font:600 16px/1.4 var(--ds-head)!important;overflow-wrap:anywhere}
+:lang(my) .dialog:has(.mf-ex-body) .dialog-heading h2{font-size:15px;line-height:1.7}
+.mf-ex-body{display:grid;gap:12px}
+.mf-ex-frame{position:relative;display:grid;place-items:center;width:100%;border-radius:12px;overflow:hidden;background:#111}
+.mf-ex-frame video,.mf-ex-frame img{display:block;width:auto;height:auto;max-width:100%;max-height:50dvh;object-fit:contain;object-position:center;image-rendering:auto;background:#111}
+.mf-ex-frame.is-fallback{min-height:180px;background:var(--ds-surface-2);color:var(--ds-muted);text-align:center}
+.mf-ex-frame.is-fallback img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;opacity:.45}
+.mf-ex-frame.is-fallback p{position:relative;z-index:1;margin:0;padding:12px;font:500 15px/1.5 var(--ds-font);color:var(--ds-ink)}
+.mf-ex-frame.is-wide,.mf-ex-frame:fullscreen,.mf-ex-frame:-webkit-full-screen{position:fixed;inset:0;z-index:80;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;background:#000;display:grid;place-items:center;overflow:hidden}
+.mf-ex-frame.is-wide video,.mf-ex-frame.is-wide img,.mf-ex-frame:fullscreen video,.mf-ex-frame:-webkit-full-screen video,.mf-ex-frame:fullscreen img,.mf-ex-frame:-webkit-full-screen img,.mf-ex-frame video:fullscreen,.mf-ex-frame video:-webkit-full-screen,.mf-ex-frame img:fullscreen,.mf-ex-frame img:-webkit-full-screen{width:auto!important;height:auto!important;max-width:100dvw!important;max-height:100dvh!important;object-fit:contain!important;object-position:center!important}
+.mf-ex-hud{position:absolute;inset:0;display:grid;grid-template-rows:1fr auto;pointer-events:none;opacity:1;transition:opacity .2s}
+.mf-ex-frame.is-idle .mf-ex-hud,.mf-ex-frame.is-idle .mf-ex-hud *{opacity:0;pointer-events:none}
+.mf-ex-toggle{place-self:center;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:rgb(0 0 0/.4);color:#fff;cursor:pointer;pointer-events:auto}
+.mf-ex-toggle:focus-visible,.mf-ex-ico:focus-visible,.mf-ex-bar input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mf-ex-bar{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;background:linear-gradient(180deg,transparent,rgb(0 0 0/.72));color:#fff;pointer-events:auto}
+.mf-ex-ico{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;background:transparent;color:#fff;cursor:pointer}
+.mf-ex-time{flex:none;font:500 12px/1.2 var(--ds-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mf-ex-bar input[type=range]{--pct:0%;flex:1;min-width:0;height:28px;margin:0;padding:0;border:0;border-radius:0;background:transparent;accent-color:#fff;-webkit-appearance:none;appearance:none;cursor:pointer}
+.mf-ex-bar input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:999px;background:linear-gradient(to right,#fff var(--pct),rgb(255 255 255/.35) var(--pct))}
+.mf-ex-bar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;margin-top:-4.5px;border:0;border-radius:50%;background:#fff;box-shadow:none}
+.mf-ex-bar input[type=range]::-moz-range-track{height:3px;border:0;border-radius:999px;background:rgb(255 255 255/.35)}
+.mf-ex-bar input[type=range]::-moz-range-progress{height:3px;border-radius:999px;background:#fff}
+.mf-ex-bar input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+@media(max-width:760px){
+  .dialog:has(.mf-ex-body){width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .dialog:has(.mf-ex-body),.dialog:has(.mf-ex-body)::backdrop,.mf-ex-hud{animation:none!important;transition:none!important}
+}
+
+/* Stretching (owner request 2026-12-04): Home "Explore" tabs, stretch rows, and "Stretch to finish" under a workout */
+.mf-stretch-th{position:relative;flex:none;width:56px;height:56px;border-radius:12px;overflow:hidden;background:var(--ds-surface-2)}
+.mf-stretch-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mf-stretch-tx{display:grid;gap:2px;flex:1;min-width:0}
+.mf-stretch-tx strong{font:500 16px/1.4 var(--ds-font);overflow-wrap:anywhere}
+.mf-stretch-tx small{color:var(--ds-muted);font:400 13px/1.5 var(--ds-font)}
+:lang(my) .mf-stretch-tx strong{font-size:15px;line-height:1.7}
+.mf-stretch{margin:0 0 16px}
+.mf-stretch h3{margin:8px 0 4px;color:var(--ds-ink);font:500 17px/1.4 var(--ds-head)}
+.mf-stretch>p{margin:0 0 12px;color:var(--ds-muted);font:400 14px/1.5 var(--ds-font)}
+:lang(my) .mf-stretch>p{line-height:1.8}
+.mf-stretch ol{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.mf-stretch li{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px;border-radius:16px;background:var(--ds-surface)}
+/* quit sheet (owner design "Thoát giữa chừng", 2026-12-04) */
+.mf-quit .mf-qw-sheet-t{margin-bottom:6px}
+.mf-quit-hint{margin:0 0 16px;font:400 14px/1.6 var(--ds-font);color:var(--ds-muted)}
+.mf-quit-reasons{display:flex;flex-direction:column;gap:8px;margin:0 0 16px}
+.mf-quit-reasons button{display:flex;align-items:center;width:100%;min-height:48px;padding:0 16px;border:1.5px solid transparent;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-ink);font:500 15px/1.4 var(--ds-font);text-align:left;cursor:pointer}
+:root[data-theme=dark] .mf-quit-reasons button{background:rgb(255 255 255/.08)}
+.mf-quit-reasons button:hover{border-color:var(--mf-cta)}
+.mf-quit-reasons button:focus-visible{outline:none;border-color:var(--mf-cta)}
+:lang(my) .mf-quit-reasons button,:lang(my) .mf-quit-hint{line-height:1.8}
+.mf-stretch-total{font-weight:400;color:var(--ds-muted)}
+/* DEV-WRK-02: Close stays reachable while the clip is full screen (the dialog's own close is outside the frame) */
+.mf-ex-close{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:2;width:44px;height:44px;border-radius:50%;background:rgb(0 0 0/.55);color:#fff;display:grid;place-items:center;border:0}

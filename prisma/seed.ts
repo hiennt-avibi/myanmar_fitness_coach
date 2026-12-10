@@ -1,4 +1,7 @@
 import { PrismaClient, type Prisma } from '@prisma/client';
+import { seedHomeCollections } from '../src/server/home-collection-seed';
+import { seedHomeSections } from '../src/server/home-section-seed';
+import { seedCatalogGroups } from '../src/server/catalog-groups';
 import exercises from './exercises.json';
 import catalog from './exercise-catalog.json';
 import stepsEn from './exercise-steps.json';
@@ -19,6 +22,12 @@ const translations: Record<string, { name: string; instructions: string }> = {
   'core-157': { name: 'Barbell reverse lunges — နောက်ဆုတ်ခြေလှမ်း', instructions: 'ဘားကို ပခုံးနောက်တွင် ထိန်းထားပြီး ခြေတစ်ဖက် နောက်သို့ ဆုတ်ပါ။ ဒူးကို ဖြည်းဖြည်းကွေးပြီး မူလအနေအထားသို့ ပြန်ထပါ။ ဘားမပါဘဲ လှုပ်ရှားမှုကို အရင်လေ့လာပါ။' },
 };
 async function main(db: Prisma.TransactionClient) {
+  // Older seeds changed names/canonicalId without updating curated unique keys.
+  // Reconcile existing IDs first, before a new movement reuses a former key.
+  for (const entry of catalog) {
+    const normalizedName=entry.name.toLowerCase();
+    await db.exercise.updateMany({where:{id:entry.id,source:'mingalar-curation',OR:[{sourceId:{not:entry.canonicalId}},{normalizedName:{not:normalizedName}}]},data:{sourceId:entry.canonicalId,normalizedName}});
+  }
   for (const exercise of exercises) {
     await db.exercise.upsert({ where: { id: exercise.id }, create: exercise, update: {} });
     const translation = translations[exercise.id];
@@ -30,18 +39,26 @@ async function main(db: Prisma.TransactionClient) {
     // Real-person demo clips from wger (CC BY-SA 4.0) replace older clips; step illustrations are kept.
     const base0=(media as Record<string,MediaEntry>)[id], w=(originalMedia as Record<string,Partial<MediaEntry>>)[id] ?? (wgerMedia as Record<string,Partial<MediaEntry>>)[id];
     const m:MediaEntry|undefined=w?{...(base0??{steps:{}}),...w,variationNote:'',steps:base0?.steps??{}} as MediaEntry:base0, en=(stepsEn as Record<string,string[]>)[id]??[], my=(stepsMy as Record<string,{name:string;steps:string[]}>)[id];
-    // Demo media: licence-checked Wikimedia Commons sources (attribution shown in UI); technique NOT coach-reviewed (mediaStatus).
-    const mediaFields=m?.videoUrl?{videoUrl:m.videoUrl,thumbnailUrl:m.thumbnailUrl??null,mediaType:'video',mediaLicenseStatus:'verified',mediaStatus:'demo_unreviewed',mediaSource:`${m.mediaSource}${m.variationNote?` [${m.variationNote}]`:''} ${m.page}`}:{};
+    // Demo media: licence-checked sources (attribution shown in UI). Owner-supplied clips (vid-*, *-owner) are approved by the
+    // product owner; third-party demo clips stay 'demo_unreviewed' (badge shown).
+    const mediaFields=m?.videoUrl?{videoUrl:m.videoUrl,thumbnailUrl:m.thumbnailUrl??null,mediaType:'video',mediaLicenseStatus:'verified',mediaStatus:/\/media\/video\/(?:vid-[\w-]+|[\w-]+-owner)\.mp4$/.test(m.videoUrl)?'owner_approved':'demo_unreviewed',mediaSource:`${m.mediaSource}${m.variationNote?` [${m.variationNote}]`:''} ${m.page}`}:{};
     const steps=en.map((text,i)=>({en:text,my:my?.steps[i]??null,image:m?.steps[String(i+1)]?.image??null,credit:m?.steps[String(i+1)]?.credit??null}));
     const g=(guidanceEn as Record<string,{perSide:boolean;home:string[];gym:string[]}>)[id], gm=(guidanceMy as Record<string,{home:string[];gym:string[]}>)[id];
     const pair=(en:string[],my?:string[])=>en.map((text,i)=>({en:text,my:my?.[i]??null}));
     const mistakes=pair(base.commonMistakes,(mistakesMy as Record<string,{mistakes:string[]}>)[id]?.mistakes);
     const guidance=g?{perSide:g.perSide,home:pair(g.home,gm?.home),gym:pair(g.gym,gm?.gym),mistakes}:{mistakes};
+    const managed=await db.exercise.findUnique({where:{id},select:{cmsManaged:true}});
+    if(managed?.cmsManaged)continue; // CMS is authoritative; release seeds must not overwrite owner changes.
     const data={...base,...mediaFields,steps,guidance};
     await db.exercise.upsert({where:{id},create:{id,...data,normalizedName:data.name.toLowerCase(),muscles:data.primaryMuscles,source:'mingalar-curation',sourceId:data.canonicalId,sourceUrl:'',dataLicense:'Original curated text',attribution:'Mingalar Fit curated movement metadata'},update:{...data,muscles:data.primaryMuscles}});
     if(my)await db.exerciseTranslation.upsert({where:{exerciseId_locale:{exerciseId:id,locale:'my-MM'}},create:{exerciseId:id,locale:'my-MM',name:my.name,instructions:my.steps.join(' '),reviewStatus:'provisional'},update:{name:my.name,instructions:my.steps.join(' '),reviewStatus:'provisional'}});
   }
-  return {seeded:catalog.length,demoVideos:new Set([...Object.keys(media as Record<string,MediaEntry>).filter(k=>(media as Record<string,MediaEntry>)[k].videoUrl),...Object.keys(wgerMedia)]).size,steps:Object.keys(stepsEn).length,provisionalMyanmar:Object.keys(translations).length};
+  const clips=await db.exercise.findMany({where:{cmsManaged:false,videoUrl:{not:null}}});
+  for(const e of clips)if(e.videoUrl)await db.catalogVideo.upsert({where:{id:'legacy-'+e.id},create:{id:'legacy-'+e.id,exerciseId:e.id,title:e.name,url:e.videoUrl,posterUrl:e.thumbnailUrl,status:'published'},update:{}});
+  const collections=await seedHomeCollections(db);
+  const groups=await seedCatalogGroups(db);
+  const sections=await seedHomeSections(db);
+  return {seeded:catalog.length,demoVideos:new Set([...Object.keys(media as Record<string,MediaEntry>).filter(k=>(media as Record<string,MediaEntry>)[k].videoUrl),...Object.keys(wgerMedia)]).size,steps:Object.keys(stepsEn).length,provisionalMyanmar:Object.keys(translations).length,collections,groups,sections};
 }
 // One commit instead of hundreds of fsyncs on the remote SQLite Volume.
 const startedAt = Date.now();

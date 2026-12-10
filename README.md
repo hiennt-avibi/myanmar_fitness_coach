@@ -1,4 +1,4 @@
-# Mingalar Fit
+# My Fitness
 
 Myanmar-first fitness POC: one Next.js/TypeScript app, Better Auth, Prisma/SQLite and one HTTPS entrypoint. All authenticated features are free. English is the secondary language. Myanmar translations are provisional.
 

@@ -11,7 +11,7 @@ gateway_values = {}
 if modal.is_local():
     from dotenv import dotenv_values
     local_values = dotenv_values(ROOT / '.env', interpolate=False, encoding='utf-8-sig')
-    gateway_values = {key: local_values.get(key) or '' for key in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TTS_BASE_URL', 'TTS_API_KEY', 'TTS_MODEL', 'TTS_VOICE', 'TTS_EN_BASE_URL', 'TTS_EN_API_KEY', 'TTS_EN_MODEL', 'TTS_EN_VOICE', 'ADMIN_EMAILS')}
+    gateway_values = {key: local_values.get(key) or '' for key in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TTS_BASE_URL', 'TTS_API_KEY', 'TTS_MODEL', 'TTS_VOICE', 'TTS_EN_BASE_URL', 'TTS_EN_API_KEY', 'TTS_EN_MODEL', 'TTS_EN_VOICE', 'ADMIN_EMAILS', 'ADMIN_USERNAME', 'ADMIN_PASSWORD')}
     llm_values = [gateway_values[key] for key in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL')]
     if any(llm_values) and not all(value.strip() for value in llm_values):
         raise ValueError('Fill all three LLM_* variables in myanmar-fitness-coach/.env, or leave all three blank.')
@@ -24,14 +24,15 @@ notification_config=modal.Secret.from_name('myanmar-fitness-coach-notifications'
 def ignored(path):
     relative = Path(path)
     if relative.is_absolute(): relative = relative.relative_to(ROOT)
-    return any(part in {'.git', 'node_modules', '.next', '__pycache__', 'myanmar-fitness-coach', '.setup-unused'} for part in relative.parts) or Path(path).name.startswith('.env') or str(path).endswith(('.db', '.tsbuildinfo'))
+    return any(part in {'.git', 'node_modules', '.next', '__pycache__', '.playwright-cli', 'myanmar-fitness-coach', '.setup-unused'} for part in relative.parts) or Path(path).name.startswith('.env') or str(path).endswith(('.db', '.db-wal', '.db-shm', '.db-journal', '.tsbuildinfo', '.env', '.pem', '.key', '.ppk'))
 
 image = (modal.Image.from_registry('node:22-bookworm-slim', add_python='3.12')
     .apt_install('openssl').workdir('/app')
     .env({'NEXT_TELEMETRY_DISABLED': '1', 'VOICE_WARMUP': '0'})
     .add_local_dir(ROOT, '/app', copy=True, ignore=ignored)
     .run_commands('npm ci --no-audit --no-fund',
-        'DATABASE_URL=file:/tmp/build.db BETTER_AUTH_URL=http://localhost:3000 BETTER_AUTH_SECRET=build-only-placeholder-secret-not-for-runtime npm run build'))
+        'DATABASE_URL=file:/tmp/build.db BETTER_AUTH_URL=http://localhost:3000 BETTER_AUTH_SECRET=build-only-placeholder-secret-not-for-runtime npm run build',
+        'DATABASE_URL=file:/tmp/intake-release-tests.db PERSISTENCE_MODE=test BETTER_AUTH_URL=http://localhost:3000 BETTER_AUTH_SECRET=test-only-release-check-not-runtime sh -c "npm run db:migrate && npm run db:seed && npm test && npm run check:locales && rm -f /tmp/intake-release-tests.db /tmp/intake-release-tests.db-journal /tmp/intake-release-tests.db-wal /tmp/intake-release-tests.db-shm"'))
 
 @app.function(image=image, volumes={'/data': volume}, secrets=[config, gateway,notification_config], cpu=2, memory=4096,
               min_containers=0, max_containers=1, scaledown_window=300, timeout=600)
@@ -52,7 +53,25 @@ def web():
     with sqlite3.connect('/data/fitness.db') as connection:
         connection.execute('PRAGMA journal_mode=DELETE')
         connection.execute('PRAGMA busy_timeout=30000')
+        # Preserve the current customer database before the complete-intake migration.
+        if connection.execute("SELECT count(*) FROM sqlite_master WHERE name='FitnessProfile'").fetchone()[0]:
+            columns = {row[1] for row in connection.execute('PRAGMA table_info(FitnessProfile)')}
+            intake_backup = Path('/data/backups/pre-intake-v1.db')
+            if 'intakeVersion' not in columns and not intake_backup.exists():
+                intake_backup.parent.mkdir(exist_ok=True)
+                with sqlite3.connect(intake_backup) as backup:
+                    connection.backup(backup)
+                    if backup.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                        raise RuntimeError('Intake backup integrity check failed')
+                volume.commit()
         # Capture the existing database before this release's additive migrations.
+        functional_backup = Path('/data/backups/pre-functional-v1.db')
+        if connection.execute("SELECT count(*) FROM sqlite_master WHERE name='WorkoutSession'").fetchone()[0] and not functional_backup.exists():
+            functional_backup.parent.mkdir(exist_ok=True)
+            with sqlite3.connect(functional_backup) as backup:
+                connection.backup(backup)
+                if backup.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                    raise RuntimeError('Functional release backup integrity check failed')
         adaptive_backup = Path('/data/backups/pre-adaptive-v2.db')
         if connection.execute("SELECT count(*) FROM sqlite_master WHERE name='WorkoutSession'").fetchone()[0] and not adaptive_backup.exists():
             adaptive_backup.parent.mkdir(exist_ok=True)

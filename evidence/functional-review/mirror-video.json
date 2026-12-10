@@ -1,0 +1,92 @@
+[
+  {
+    "source": "/media/video/curated-bird-dog-owner.mp4",
+    "mirror": "/media/video/mirror/curated-bird-dog-owner.mp4",
+    "sourceSha256": "8633527f99bdb9b4aa1dd0d92eb8e69bcf8237450edc9c9d9e09c51cfbd1648f",
+    "sha256": "97e699b3c0647ce6a0b89a4e77804aff72165d893cd13501d958a5c71114aa53",
+    "bytes": 1434769,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/gym-cable-biceps-curl.mp4",
+    "mirror": "/media/video/mirror/gym-cable-biceps-curl.mp4",
+    "sourceSha256": "2a8c5b61ed208882fb194bcfa6a507a2645250de7bafb6f9f4efb051ecccb469",
+    "sha256": "17d88737e7725bb28f6a6f16f30e45509442e56d10d2102a26dd2bc423b2b8e1",
+    "bytes": 838325,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/gym-triceps-kickback.mp4",
+    "mirror": "/media/video/mirror/gym-triceps-kickback.mp4",
+    "sourceSha256": "220e56d2279dc0763a53c15ff49d3436702a0ee52a5b1759a892a5677e611913",
+    "sha256": "6ad282551081a3267cb99720591b0507cc41bcd7dff0158be0723f44952e61c6",
+    "bytes": 844747,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/vid-heel-digs.mp4",
+    "mirror": "/media/video/mirror/vid-heel-digs.mp4",
+    "sourceSha256": "5dfb1112804d53fc9d6df5e34732da86a4a06f3ec3cd8ba254e49f9d478c74b6",
+    "sha256": "bfed02919f51baa6ee1b2f5f999d90f4dd9beb01de748c02b7c18efdeec15cff",
+    "bytes": 1521458,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/vid-knee-to-elbow.mp4",
+    "mirror": "/media/video/mirror/vid-knee-to-elbow.mp4",
+    "sourceSha256": "65c23b0f1507cd78e58f5f6ba70e81ca1961dab4f11a9f54d26bdea0e34370b4",
+    "sha256": "1625899e444687ee8625db1c75411dcf62cdac7f986bda60c92d6dd2d81eefa2",
+    "bytes": 1403073,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/vid-shadow-boxing.mp4",
+    "mirror": "/media/video/mirror/vid-shadow-boxing.mp4",
+    "sourceSha256": "b0aeee5cf60acf3291e039d37bd3b080121232bade4c6ffb02a7d940f574f7b5",
+    "sha256": "374018837bcecc84c526fabe9445cf90909a4be8e36f158b689827bcfb7a9926",
+    "bytes": 2636183,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/mobile/curated-bird-dog-owner.mp4",
+    "mirror": "/media/video/mobile/mirror/curated-bird-dog-owner.mp4",
+    "sourceSha256": "f0d67bcdca9cd4ebda263d3f26259212fe69a850af31109feaf9f9833cc054cc",
+    "sha256": "685ce722ab1f1212017f44300124178dbc5a53b2e4351f1d989fe99df03237e3",
+    "bytes": 182430,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/mobile/vid-heel-digs.mp4",
+    "mirror": "/media/video/mobile/mirror/vid-heel-digs.mp4",
+    "sourceSha256": "7bf5025ab0fec8c58d4c4061e1b5afc7949551638ea59e50c23c2d5a886f29ae",
+    "sha256": "bf48eba9a12e09bdfa5d1fd524518c8714e7b0b5fd91fde27f8b6c5fab82a0b3",
+    "bytes": 139209,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/mobile/vid-knee-to-elbow.mp4",
+    "mirror": "/media/video/mobile/mirror/vid-knee-to-elbow.mp4",
+    "sourceSha256": "9a7e2f0f621e98b9fdeb5dd7e388315cd024985eec9f0af797ef79ae58fbaba9",
+    "sha256": "81459aa1213ffd05b59ec00444cbb0d3ffe1de09234c153127dd181c1db4774b",
+    "bytes": 117231,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  },
+  {
+    "source": "/media/video/mobile/vid-shadow-boxing.mp4",
+    "mirror": "/media/video/mobile/mirror/vid-shadow-boxing.mp4",
+    "sourceSha256": "30e607472345f6effb50c82aad3ed82fc96eb6994cfe71c1de49b136c1268e8f",
+    "sha256": "eedb109bc7650f63bd77908028e46ca6a0a54a288fc12dc0a545e79b2a78102c",
+    "bytes": 244683,
+    "method": "ffmpeg 5.1 hflip; originals libx264 crf18 slow; mobile variants use the mobile encoding from the original",
+    "date": "2026-11-15"
+  }
+]

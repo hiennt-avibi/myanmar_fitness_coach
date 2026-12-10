@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { allowedAppOrigin } from '@/server/origins';
 import { requiredUser } from '@/server/auth';
 import { prisma } from '@/shared/lib/prisma';
 import { gameSummary, updateGameSettings,updateSchedule } from '@/server/gamification';
@@ -9,7 +10,7 @@ export const dynamic='force-dynamic';export const runtime='nodejs';
 async function handler(request:Request,context:{params:Promise<{path:string[]}>}){
   try{
     const write=request.method==='POST';
-    if(write&&request.headers.get('origin')&&request.headers.get('origin')!==process.env.BETTER_AUTH_URL)throw new ApiError(403,'INVALID_ORIGIN');
+    if(write&&!allowedAppOrigin(request.headers.get('origin')))throw new ApiError(403,'INVALID_ORIGIN');
     const user=await requiredUser(request),route=(await context.params).path.join('/');
     let body:unknown={};
     if(write){const raw=await request.text();if(raw.length>16384)throw new ApiError(413,'REQUEST_TOO_LARGE');try{body=JSON.parse(raw);}catch{throw new ApiError(400,'INVALID_INPUT');}}
@@ -19,7 +20,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
     else if(write&&route==='schedule')result=await updateSchedule(user.id,body);
     else if(!write&&route==='notifications'){await tickUser(user.id);result=await notificationState(user.id);}
     else if(write&&route==='notifications/preferences')result=await saveNotificationPreferences(user.id,body);
-    else if(write&&route==='notifications/read'){z.object({}).strict().parse(body);result=await prisma.notificationJob.updateMany({where:{userId:user.id,status:'delivered',readAt:null},data:{readAt:new Date()}});}
+    else if(write&&route==='notifications/read'){const {id}=z.object({id:z.string().min(1).max(64).optional()}).strict().parse(body);result=await prisma.notificationJob.updateMany({where:{userId:user.id,status:'delivered',readAt:null,...(id?{id}:{})},data:{readAt:new Date()}});}
     else if(write&&route==='push/subscribe')result=await subscribePush(user.id,body);
     else if(write&&route==='push/unsubscribe')result=await unsubscribePush(user.id,z.object({endpoint:z.string().max(2048)}).strict().parse(body).endpoint);
     else throw new ApiError(404,'NOT_FOUND');
