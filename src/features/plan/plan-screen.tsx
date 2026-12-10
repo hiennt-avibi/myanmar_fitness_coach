@@ -103,8 +103,8 @@ export function PlanScreen() {
   useHideNav(screen.kind !== 'plan');
   if (!plan) return <section className="mf-ps"><div className="sk sk-title"/><div className="sk sk-card"/><div className="sk sk-card"/></section>;
 
-  if (screen.kind === 'edit') return <EditPlan plan={plan} back={() => fromProfile ? go('me') : setScreen({ kind: 'plan' })} openSchedule={() => setScreen({ kind: 'schedule' })}
-    saved={async () => { await refresh(); await load(location); notify(p.saved); if (fromProfile) go('me'); else setScreen({ kind: 'plan' }); }}/>;
+  if (screen.kind === 'edit') return <EditPlan plan={plan} back={() => fromProfile ? go('profile') : setScreen({ kind: 'plan' })} openSchedule={() => setScreen({ kind: 'schedule' })}
+    saved={async () => { await refresh(); await load(location); notify(p.saved); if (fromProfile) go('profile'); else setScreen({ kind: 'plan' }); }}/>; // opened from Me > Profile & body: both Back and Save return there (the 'profile' view opens Profile & body by default)
   if (screen.kind === 'schedule') return <Schedule initial={plan.trainingWeekdays ?? []} back={() => (fromMe ? go(fromMe) : setScreen({ kind: 'edit' }))}
     saved={async () => { await refresh(); await load(location); if (fromMe) go(fromMe); else setScreen({ kind: 'edit' }); notify(p.daysSaved); }}/>;
   if (screen.kind === 'programs') return <ProgramsScreen active={plan.program} gymOn={data.trainingModes?.gym !== false} atHome={location === 'home'} busy={programBusy}
@@ -121,7 +121,7 @@ export function PlanScreen() {
         .sort((a, b) => Number(groupOf(b) === g) - Number(groupOf(a) === g) || Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 8); };
     const places = enabledPlaces(data.trainingModes);
     return <section className="mf-ps mf-ps-sub">
-      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={u.back} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
+      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={p.backPlan} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
       <article className="mf-ps-hero">
         <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
         {(canStart || again || data.activeSession)
@@ -133,6 +133,7 @@ export function PlanScreen() {
       </article>
       <div className="mf-ps-meta"><span>{d.minutes} {u.min}</span><span>{d.items.length} {u.exercises}</span><span>{tt[location]}</span><span>{tt.levels[(data.profile?.experience ?? 'beginner') as keyof typeof tt.levels] ?? data.profile?.experience}</span></div>
       {places.length > 1 && <div className="mf-ps-chips" role="radiogroup" aria-label={`${tt.home} / ${tt.gym}`}>{places.map(l => <button key={l} type="button" role="radio" aria-checked={location === l} className={`mf-ps-chip ${location === l ? 'on' : ''} ${l === 'gym' && gymLocked ? 'locked' : ''}`} onClick={() => guardPlace(gymLocked, switchTo)(l)}>{l === 'home' ? <Home size={18}/> : <Dumbbell size={18}/>}{tt[l]}{l === 'gym' && gymLocked && <Crown size={14} className="mf-place-lock" aria-label="Premium"/>}</button>)}</div>}
+      {d.done && <p className="mf-ps-note" role="note">{p.doneNote}</p>}
       {d.split === 'cardio' && <p className="mf-ps-note">{u.cardioNote.replace('{bmi}', plan.bmi ? String(plan.bmi) : '—')}</p>}
       {!d.items.length && <p className="mf-ps-note">{tt.adaptive.noMatch}</p>}
       <ul className="mf-ps-exlist">{d.items.map(i => { const e = ex(i.id);
@@ -245,7 +246,7 @@ function EditPlan({ plan, back, openSchedule, saved }: { plan: PersonalPlan; bac
 function Schedule({ initial, back, saved }: { initial: number[]; back: () => void; saved: () => Promise<void> }) {
   const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const p = personalUi[locale === 'my-MM' ? 'my' : 'en'];
   const [days, setDays] = useState<number[]>(() => [...initial].sort((a, b) => a - b)); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  const toggle = (i: number) => setDays(d => d.includes(i) ? d.filter(x => x !== i) : d.length >= 6 ? d : [...d, i].sort((a, b) => a - b));
+  const toggle = (i: number) => setDays(d => d.includes(i) ? d.filter(x => x !== i) : [...d, i].sort((a, b) => a - b)); // all 7 can be picked: the rule below explains why Save stays off
   async function save() {
     setBusy(true); setError('');
     try { await gameApi('schedule', { weekdays: days }); await saved(); } catch (e) { setError(errorText(e, t)); } finally { setBusy(false); }
@@ -256,7 +257,7 @@ function Schedule({ initial, back, saved }: { initial: number[]; back: () => voi
     <p className="mf-ps-intro">{p.scheduleIntro}</p>
     <fieldset className="mf-ps-group"><legend>{p.trainingDays}</legend>
       <div className="mf-ps-chips wrap">{t.weekdaysShort.map((w, i) => <button key={w} type="button" aria-pressed={days.includes(i)} className={`mf-ps-chip ${days.includes(i) ? 'on' : ''}`} onClick={() => toggle(i)}>{w}</button>)}</div>
-      <p className="mf-ps-muted">{p.daysRule}</p></fieldset>
+      {valid ? <p className="mf-ps-muted">{p.daysRule}</p> : <p className="error-text" role="alert">{days.length === 0 ? p.pickOneDay : p.keepRestDay}</p>}</fieldset>
     <div className="mf-ps-stats"><div><strong>{days.length}</strong><small>{p.perWeek}</small></div><div><strong>{7 - days.length}</strong><small>{p.restDays}</small></div></div>
     <label className="mf-ps-field"><span>{p.timezone}</span><span className="mf-ps-select is-disabled"><select value="Asia/Yangon" disabled><option value="Asia/Yangon">Asia/Yangon</option></select><ChevronDown size={20} aria-hidden="true"/></span></label>
     <p className="mf-ps-muted">{p.timezoneNote}</p>

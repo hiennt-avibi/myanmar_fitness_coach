@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Award, CalendarCheck, Check, ChevronLeft, Moon, Shield, Sparkles } from 'lucide-react';
+import { Award, Check, ChevronLeft, Moon, Shield, Sparkles } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
-import { openPlanSchedule } from '../plan/plan-screen';
 import { useLanguage } from '@/shared/language';
 import { useGameLanguage } from '@/shared/game-language';
 import { fill } from '@/shared/training-language';
@@ -21,6 +20,8 @@ export function StreakView({ game, back, reload }: { game: GameSummary | null; b
   const [motivation, setMotivation] = useState<string | null>(null);
   useEffect(() => { let live = true; trainingApi<{ line: string | null }>(`motivation?locale=${locale}`).then(r => { if (live) setMotivation(r.line); }).catch(() => {}); return () => { live = false; }; }, [locale]);
   useEffect(() => { if (!game) reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // next planned training day from the week calendar (today still counts while it is open); changing days lives in Me > Training schedule
+  const nextTraining = game?.calendar.find(d => d.day >= game.today && d.kind === 'open') ?? null;
   const wd = (day: string) => (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7;
   return <section className="ds-journey mf-pg mf-pgx">
     <header className="mf-pgx-top"><button type="button" className="mf-pgx-back" onClick={back} aria-label={p.back}><ChevronLeft size={24} aria-hidden="true"/></button><h1 className="mf-pg-title">{p.streakTitle}</h1></header>
@@ -49,7 +50,7 @@ export function StreakView({ game, back, reload }: { game: GameSummary | null; b
           <small>{base.weekdaysShort[wd(d.day)]}</small>
           <span>{d.kind === 'complete' ? <Check size={16} aria-hidden="true"/> : d.kind === 'protected' ? <Shield size={15}/> : ['rest', 'recovery', 'transition'].includes(d.kind) && d.day !== game.today ? <Moon size={15} aria-hidden="true"/> : new Date(d.day + 'T12:00:00Z').getUTCDate()}</span>
         </div>)}</div>
-        <span className="mf-pgx-meta">{fill(p.zoneToday, { tz: game.state.timezone, day: base.weekdaysShort[wd(game.today)] })}</span>
+        {nextTraining && <span className="mf-pgx-meta">{fill(p.nextDay, { day: base.weekdaysShort[wd(nextTraining.day)] })}</span>}
       </article>
       <p className="mf-pgx-note">{p.restNote}</p>
       <div className="mf-pgx-sec">
@@ -59,7 +60,6 @@ export function StreakView({ game, back, reload }: { game: GameSummary | null; b
           <strong>{id === 'week' ? g.weeklyBadge : g[id]}</strong><span className="mf-pgx-meta">{game.adminPreview ? g.adminPreview : earned ? g.earned : g.locked}</span>
         </article>; })}</div>
       </div>
-      <button type="button" className="mf-pgx-outline" onClick={() => openPlanSchedule(go, 'journey')}><CalendarCheck size={20} aria-hidden="true"/>{p.changeDays}</button>
     </>}
   </section>;
 }
