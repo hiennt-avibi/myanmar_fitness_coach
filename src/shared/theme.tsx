@@ -12,7 +12,7 @@ export function applyTheme(mode: Mode) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 const EVENT = 'mingalar-theme-change';
-export function readThemeMode(): Mode { try { const v = localStorage.getItem(KEY); return v === 'system' || v === 'light' || v === 'dark' ? v : 'dark'; } catch { return 'dark'; } }
+export function readThemeMode(): Mode { try { const v = localStorage.getItem(KEY); return v === 'system' || v === 'light' || v === 'dark' ? v : 'system'; } catch { return 'system'; } }
 /** Settings screen: save + apply a mode and tell every mounted toggle (topbar) so they stay in sync. */
 export function setThemeMode(mode: Mode) {
   try { localStorage.setItem(KEY, mode); } catch { /* optional */ }
@@ -20,7 +20,7 @@ export function setThemeMode(mode: Mode) {
 }
 /** Current mode + live updates; also follows the OS while the mode is "system". */
 export function useThemeMode() {
-  const [mode, setMode] = useState<Mode>('dark');
+  const [mode, setMode] = useState<Mode>('system');
   useEffect(() => {
     setMode(readThemeMode());
     const on = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
@@ -30,7 +30,7 @@ export function useThemeMode() {
 }
 export function ThemeToggle() {
   const tt = useTrainingLanguage();
-  const [mode, setMode] = useState<Mode>('dark');
+  const [mode, setMode] = useState<Mode>('system');
   useEffect(() => {
     setMode(readThemeMode());
     const on = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
