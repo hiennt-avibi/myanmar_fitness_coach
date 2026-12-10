@@ -84,12 +84,12 @@ export function MusicControl({onOpenChange}:{onOpenChange?:(open:boolean)=>void}
 /** Compact chip that opens the track list; shown next to every Start button. `iconOnly`: round icon button (Personal tab). */
 export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean } = {}) {
   const { locale } = useLanguage(); const v = workoutVoice[locale === 'my-MM' ? 'my' : 'en'];
-  const [open, setOpen] = useState(false), [choice, setChoice] = useState('pump'), [draft, setDraft] = useState('pump'), [preview, setPreview] = useState<string | null>(null);
+  const [open, setOpen] = useState(false), [choice, setChoice] = useState(musicChoice), [draft, setDraft] = useState(musicChoice), [preview, setPreview] = useState<string | null>(null);
   useEffect(() => { const sync = () => setChoice(musicChoice()); sync(); music.preload(); listeners.add(sync); return () => { listeners.delete(sync); }; }, []);
   const [loudness,setLoudness]=useState(FULL);
   useEffect(()=>{setLoudness(volume());},[]);
   const current = track(choice);
-  const label = current?.title ?? v.noMusic;
+  const label = current?.title ?? (iconOnly ? v.noMusic : v.music);
   function openList() { const saved = musicChoice(); setChoice(saved); setDraft(saved); setPreview(null); setLoudness(volume()); setOpen(true); }
   function dismiss() { music.stopPreview(); setPreview(null); setOpen(false); }
   function ok() { const next = musicChoiceAfter(choice, draft, 'ok'); music.choose(next); setChoice(next); setPreview(null); setOpen(false); }

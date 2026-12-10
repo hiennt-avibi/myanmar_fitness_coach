@@ -1,13 +1,22 @@
 import { createElement } from 'react';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 vi.mock('@/shared/language', () => ({
   useLanguage: () => ({ locale: 'en', setLocale: () => {}, t: { close: 'Close' } }),
 }));
 
+const store: Record<string, string> = {};
+vi.stubGlobal('localStorage', {
+  getItem: (k: string) => store[k] ?? null,
+  setItem: (k: string, v: string) => { store[k] = v; },
+  removeItem: (k: string) => { delete store[k]; },
+});
+
 import { MusicPicker } from '../src/features/plan/workout-music';
+
+afterEach(() => { for (const k of Object.keys(store)) delete store[k]; });
 
 function html(iconOnly = false) {
   return renderToStaticMarkup(createElement(MusicPicker, { iconOnly }));
@@ -35,4 +44,32 @@ test('Personal Today music button is a 44px frosted icon at every width', () => 
   expect(css).toContain('.mf-ps-now .mf-ps-day-act{padding:8px 16px 16px;gap:8px}');
   expect(css).not.toContain('@container (max-width:360px)');
   expect(css).not.toContain('container-type:inline-size');
+});
+
+test('Workouts music chip shows the track name', () => {
+  const markup = html();
+  expect(markup).toContain('class="music-chip"');
+  expect(markup).toContain('aria-label="Music: Pump"');
+  expect(markup).toContain('<strong>Pump</strong>');
+});
+
+test('Workouts music chip shows Music when no track is chosen', () => {
+  store['mingalar-music'] = 'none';
+  const markup = html();
+  expect(markup).toContain('class="music-chip"');
+  expect(markup).toContain('<strong>Music</strong>');
+  expect(markup).not.toContain('<strong>No music</strong>');
+});
+
+test('Workouts music chip is an 8px outline control', () => {
+  const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
+  const block = css.slice(css.indexOf('.mf-qw .music-chip{'));
+  expect(block).toContain('min-height:44px');
+  expect(block).toContain('border-radius:8px');
+  expect(block).toContain('padding:0 16px');
+  expect(block).toContain('gap:8px');
+  expect(block).toContain('border:1px solid var(--ds-muted)');
+  expect(block).toContain('max-width:40%');
+  expect(css).toContain('.mf-qw .music-chip:hover{border-color:var(--ds-ink)}');
+  expect(css).toContain('.mf-qw .music-chip strong{font:500 15px/1.4 var(--ds-font)}');
 });
