@@ -202,4 +202,7 @@ test('auto cardio groups are Intense without stored videos; Today cards keep the
   const css = readFileSync(new URL('../src/app/mf-v3.css', import.meta.url), 'utf8');
   expect(css).toContain('.mf-wk-copy{');
   expect(css).not.toMatch(/\.mf-wk-sub\{margin:-12px/);
+  expect(css).toContain('.mf-hc .mf-wk-list{display:flex;flex-direction:column');
+  expect(css).toContain('@media(min-width:700px)');
+  expect(css).not.toContain('@media(min-width:900px){.mf-hc .mf-wk{width:240px}}');
 });
