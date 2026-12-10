@@ -41,6 +41,16 @@ test('DEV-WRK-02: full-screen exercise video has Exit full screen and a Close bu
   expect(adaptiveEn.exitFullscreen).toBe('Exit full screen');
 });
 
+test('Exercise detail screen is gone: rows open the video box everywhere', () => {
+  const view = read('features/exercises/exercise-view.tsx');
+  const coach = read('features/training/coach-plan.tsx');
+  const ctx = read('shared/app-context.tsx');
+  expect(view).not.toContain('ExerciseDetail');
+  expect(ctx).not.toContain('openExercise');
+  expect(coach).toContain('<ExerciseVideoSheet');
+  expect(coach).not.toContain('openExercise');
+});
+
 test('DEV-WRK-04/05: Workouts magnifier opens search directly, Close returns to Workouts, a result opens the video box', () => {
   const discover = read('features/discover/discover-view.tsx');
   const lib = read('features/exercises/exercise-library.tsx');

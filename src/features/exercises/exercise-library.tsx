@@ -14,6 +14,7 @@ import { libraryUi, type LibraryArea } from '@/locales/library-ui';
 import { guardPlace, openPlans, useBilling } from '../billing/use-billing';
 import { useLocationPref } from './exercise-guidance';
 import { MuscleMap } from './muscle-map';
+import { track } from '@/shared/analytics';
 import { ExerciseVideoSheet } from '../plan/exercise-video-sheet';
 
 /** The Workouts magnifier opens search directly (DEV-WRK-04); Close then returns to Workouts. */
@@ -40,7 +41,7 @@ const rank = (level: string) => Math.max(0, LEVELS.indexOf(level as Level));
 const thumbOf = (e: Exercise) => e.thumbnailUrl || e.steps?.find(s => s.image)?.image || null;
 
 export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[]; loading: boolean }) {
-  const { data, go, openExercise } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
+  const { data, go } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
   const u = libraryUi[locale === 'my-MM' ? 'my' : 'en'];
   const billing = useBilling(), libraryLocked = billing.locked('full_library'), gymLocked = billing.locked('gym');
   const [place, setPlace] = useLocationPref();
@@ -61,10 +62,10 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
     return [u.levels[e.difficulty as Level] ?? e.difficulty, a ? u.areas[a] : '', equipmentLabel(e.equipment[0] ?? 'body weight')].filter(Boolean).join(' · ')
       + (rank(e.difficulty) > rank(mine) ? ` · ${u.aboveLevel}` : '');
   };
-  const open = (e: Exercise) => { if (libraryLocked && isPremiumMove(e)) { openPlans('full_library'); return; } openExercise(e.id); };
-  const row = (e: Exercise, inSearch = false) => {
+  const open = (e: Exercise) => { if (libraryLocked && isPremiumMove(e)) { openPlans('full_library'); return; } track({ name: 'exercise_opened' }); setVideo(e); };
+  const row = (e: Exercise) => {
     const locked = libraryLocked && isPremiumMove(e), image = thumbOf(e);
-    return <li key={e.id}><button type="button" className={`mf-lib-row ${locked ? 'locked' : ''}`} onClick={() => inSearch ? (libraryLocked && isPremiumMove(e) ? openPlans('full_library') : setVideo(e)) : open(e)} data-exercise={e.canonicalId ?? e.id}>
+    return <li key={e.id}><button type="button" className={`mf-lib-row ${locked ? 'locked' : ''}`} onClick={() => open(e)} data-exercise={e.canonicalId ?? e.id}>
       <span className="mf-lib-thumb" aria-hidden="true">{image ? <img src={image} alt="" loading="lazy" decoding="async"/> : <MuscleMap primary={e.primaryMuscles ?? []} secondary={e.secondaryMuscles ?? []} compact/>}</span>
       <span className="mf-lib-tx"><strong>{localExercise(e, locale).name}</strong><small>{meta(e)}</small></span>
       {locked ? <Lock size={16} aria-label="Premium"/> : <ChevronRight size={18} aria-hidden="true"/>}
@@ -89,7 +90,7 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
         <div className="mf-lib-chips mf-lib-wrap">{AREAS.filter(a => a !== 'all' && areaHas.has(a)).map(a => <button key={a} type="button" className="mf-lib-chip" onClick={() => setQuery(u.areas[a])}>{u.areas[a]}</button>)}</div>
         <h2 className="mf-lib-h">{u.equipment}</h2>
         <div className="mf-lib-chips mf-lib-wrap">{equipmentChips.map(k => <button key={k} type="button" className="mf-lib-chip" onClick={() => setQuery(equipmentLabel(k))}>{equipmentLabel(k)}</button>)}</div>
-      </> : hits.length ? <ul className="mf-lib-list">{hits.map(e => row(e, true))}</ul>
+      </> : hits.length ? <ul className="mf-lib-list">{hits.map(e => row(e))}</ul>
         : <div className="mf-lib-empty" role="status"><strong>{u.noSearch}</strong><p>{u.noSearchHint}</p><button type="button" className="mf-lib-link" onClick={() => setQuery('')}>{u.clearSearch}</button></div>}
       <ExerciseVideoSheet exercise={video} open={!!video} onClose={() => setVideo(null)}/>
     </section>;
@@ -123,5 +124,6 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
         <button type="button" className="mf-qw-apply" onClick={() => { setLevelFilter(draft); setExpanded(false); setSheet(false); }}>{u.apply}</button>
       </SheetContent>
     </Sheet>
+    <ExerciseVideoSheet exercise={video} open={!!video} onClose={() => setVideo(null)}/>
   </section>;
 }
