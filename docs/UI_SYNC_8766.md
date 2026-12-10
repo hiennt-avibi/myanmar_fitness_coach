@@ -76,3 +76,37 @@ Status of previously OPEN screens (compared by text; layout screenshots were unr
 | Player / Ready to go / Rest / Done | OPEN: the app player is a different, working layout (video + controls, 8 s countdown, "Prev/Next"); the demo is a full-bleed mock with a large 10 s countdown and a Start button. Not changed to avoid regressions in the timing and voice logic. Needs a dedicated pass |
 | Sign in | OPEN: not compared |
 | Onboarding "n of N days picked" note | Already present in the app as "Choose N days. x/N" |
+
+## Light sync, group A (Today, plan, workouts, library, programmes, player, progress)
+
+Scope: light theme only (every rule in `src/app/ui-sync-light-a.css` is scoped with `:root:not([data-theme=dark])`, loaded last from `layout.tsx`). Measured side by side at 390x844 with `getComputedStyle` / `getBoundingClientRect` on the demo (`localhost:8767`) and the app (light theme, English). Screenshots could not be saved to disk by the Browser pane, so evidence is the measured values below. Demo main has a 55px status-bar padding, so vertical gaps (not absolute y) were compared.
+
+Method note: the demo reference source for each block is in `js/app-view2.js` (`.mg-tl-*`, `.mg-wc`, `.mg-sr-*`, `.mg-px-*`), which gave exact sizes where the measurement was ambiguous.
+
+Legend: Matches / Fixed / Intentional / Open.
+
+| Screen (demo code) | Result | Details |
+|---|---|---|
+| Today (`home`) | Fixed + Intentional | Fixed: section titles 18/600 -> 16/500, View all 14/400, workout card title 20 -> 16/500, level badge is now a white 8px-radius pill with a hairline (was glass), 24px gap under the coach card. Intentional: the real Premium line "Basic plan - N moves a day" in Active plan is kept (compacted); card is about 26px taller than the demo. Open: page side padding is 18px vs 16px in the demo (global `main` padding, shared by every screen; changing it needs the `-18px` bleed margins of ~15 rules to change together). |
+| Today empty | Open | No separate screen code in the demo `screens.txt`, not compared. |
+| Your plan (`plan`) | Fixed | Edit: borderless pen + text (13/400). Plan name 20 -> 16/500, Change 14/500 (brand orange kept). Week card: grey `#eceef2`, 80px high, bee without circle, 16/500 name, `0/3` 15/500. Explanatory notes (AI rationale, time budget) moved below the timeline in `.mf-ps-foot`, small and muted (they are real product copy, kept). Timeline 12px gaps, dots 14px below card top, today card has a hairline grey border and a flat 28% overlay (no orange border, no gradient), Day title 32/700, Upcoming badge 22px white tag, Day title 28/700, subtitle 15/500. Today card now 240px high like the demo. |
+| Your plan Day 1 done (`plan2`) | Fixed (CSS only) | Done colours `#007a55` on `#ecfdf5` as in the demo. Not reproduced in the browser (no finished workout in the local DB). |
+| Plan Gym / Music (`planGym`, `planMusic`) | Not compared | Same components as `plan`; Gym needs a Premium entitlement in the test user; music sheet unchanged. |
+| Workouts (`wkQ`) | Fixed + Intentional | Fixed: section titles 16/500, View all 13/500, cards 258x323 (4:5, next card peeks), chips are the demo glass (dark 28% + white 14%, 12/400), card title 20/600 with 2-line clamp, Home/Gym switch `#f8f8f8` with a 1px ring, page background `#f6f7f9` (was `#f4f5f7`). Intentional: CMS groups and names (no description line under the title, CMS has none). |
+| View all (`wkQsec`) | Fixed | Wide cards 358x269 (4:3) instead of 2:1. Open: the demo has a group description paragraph under the title, the CMS does not provide one. |
+| Quick workout intro (`wkIntro`) | Fixed + Intentional | Hero 300px, lead 13/400, tags 22px/12px, exercise rows 88px with a 108px thumbnail, titles 15/500, meta 12/400. Intentional: "Change moves" and the bee avatar are real features. The Duration / Intensity row is hidden for curated CMS workouts (decision recorded earlier), so `wkIntroSheet` is not reachable in the app. |
+| Exercise library (`workoutsLib`) | Fixed + Intentional | Chips 40px with soft shadow, selected chip tinted `#f6e4dd` (rust text), count 13/400, level pill 32px `#eceef2`, row title 14/600 and meta 13/400, chevron-left back icon. Intentional (DEV-WRK-04): the Workouts magnifier opens the search page directly; the library page is reachable only without that flag. |
+| Search (`searchEx`) | Fixed | Focus areas are now round 64px photos with labels (4 per row, photo taken from the first exercise of the area), grey 40px pill input, 16/600 headings, grey equipment chips. |
+| Library empty (`libEmpty`) | Not compared in the browser | Copy "No exercises match" unchanged. |
+| Library from Build (`libFromBuild`) | Open | The app's Build a workout has its own picker (not the Exercise library page); not changed. |
+| My programmes (`routines`, `routines2`) | Fixed | Section titles 16/500 ink, intro 14/400, cards radius 16 (active 200px, others 126px), title 24/600 and 16/500, "Use this" is white text on glass, 44px buttons, "Build a workout" is a grey pill with a plus icon, chevron-left back icon. |
+| Build a workout (`routineNew`) | Fixed | Cards without outline, Remove 13/400 in `#c70036`, labels 14/400, inputs 40px white pills with a grey border, Start now / Save as programme switch is the demo segmented control. Open: the "Add exercise from the library" link exists in the app (and in `screens.txt`) but was not in the demo DOM dump for this state. |
+| Player Ready to go (`player`) | Fixed in part, Open | Start button is full width, 64px, 20px corners; clock 56/800 left aligned; name 20/500. Open: the demo is a full-bleed photo with a "Ready to go!" heading and a 140px countdown over it; the app keeps its working layout (video on top, panel below, spoken cues, music, full screen). Reproducing it needs a player layout change that touches timing and voice code. |
+| Player active / Rest / Done / Exit (`active`, `rest`, `done`, `doneP`, `endq`) | Open | Not compared in this pass (the Ready state only was captured). |
+| Progress (`progressP`) | Fixed | "0 of 3 workouts" 16/500, streak icon circle 44px `#eceef2`, heatmap cells radius 3. |
+| Session detail (`session`) | Open | No finished session in the local test DB to compare. |
+| Streak & badges (`streak`) | Intentional | The app renders the real gamification screen (protection, weekly goal, six badges). Owned by the gamification work, not restyled here. |
+
+Back icons: plan sub-screens, programmes, Build and the library use `ChevronLeft` like the demo (was `ArrowLeft`).
+
+Checks run: `npx tsc --noEmit` and `npm run check:locales` (both pass). Not run locally: vitest (needs DB, left to CI), `npm run build`, dark theme, Myanmar language, 320px and 1440px reviews.

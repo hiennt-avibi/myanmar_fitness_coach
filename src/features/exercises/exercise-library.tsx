@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, Lock, Search } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronRight, Lock, Search } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useApp } from '@/shared/app-context';
 import { localExercise } from '@/shared/client';
@@ -53,6 +53,8 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
   const mine = (LEVELS.includes(data.profile?.experience as Level) ? data.profile?.experience : 'beginner') as Level;
   const equipmentLabel = (k: string) => t.equipmentLabels[k as keyof typeof t.equipmentLabels] ?? k;
   const pool = useMemo(() => exercises.filter(e => availableAt(e, place) && hasCollectionVideo(e)), [exercises, place]);
+  // Focus-area tiles (searchEx): a round photo taken from the first exercise of that area that has a thumbnail.
+  const areaImage = (a: LibraryArea) => { const hit = pool.find(e => inArea(e, a) && thumbOf(e)); return hit ? thumbOf(hit) : null; };
   const areaHas = useMemo(() => new Set(pool.flatMap(e => AREAS.filter(a => a !== 'all' && inArea(e, a)))), [pool]);
   const levelOk = (e: Exercise) => levelFilter === 'all' || (levelFilter === 'mine' ? rank(e.difficulty) <= rank(mine) : e.difficulty === levelFilter);
   const list = pool.filter(e => inArea(e, area) && levelOk(e));
@@ -87,7 +89,7 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
       </form>
       {!q ? <>
         <h2 className="mf-lib-h">{u.focusAreas}</h2>
-        <div className="mf-lib-chips mf-lib-wrap">{AREAS.filter(a => a !== 'all' && areaHas.has(a)).map(a => <button key={a} type="button" className="mf-lib-chip" onClick={() => setQuery(u.areas[a])}>{u.areas[a]}</button>)}</div>
+        <div className="mf-lib-focus">{AREAS.filter(a => a !== 'all' && areaHas.has(a)).map(a => { const src = areaImage(a); return <button key={a} type="button" className="mf-lib-fa" onClick={() => setQuery(u.areas[a])}><span className="mf-lib-fa-img" aria-hidden="true">{src && <img src={src} alt="" loading="lazy" decoding="async"/>}</span>{u.areas[a]}</button>; })}</div>
         <h2 className="mf-lib-h">{u.equipment}</h2>
         <div className="mf-lib-chips mf-lib-wrap">{equipmentChips.map(k => <button key={k} type="button" className="mf-lib-chip" onClick={() => setQuery(equipmentLabel(k))}>{equipmentLabel(k)}</button>)}</div>
       </> : hits.length ? <ul className="mf-lib-list">{hits.map(e => row(e))}</ul>
@@ -100,7 +102,7 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
   const filtered = area !== 'all' || levelFilter !== 'mine';
   return <section className="ds-workouts mf-wk3 mf-lib">
     <header className="mf-lib-hd">
-      <button type="button" className="mf-lib-ico" aria-label={u.back} onClick={() => go('discover')}><ArrowLeft size={22}/></button>
+      <button type="button" className="mf-lib-ico" aria-label={u.back} onClick={() => go('discover')}><ChevronLeft size={26}/></button>
       <h1>{u.title}</h1>
       <button type="button" className="mf-lib-ico" aria-label={u.searchOpen} onClick={() => setSearching(true)}><Search size={22}/></button>
     </header>
