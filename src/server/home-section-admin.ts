@@ -2,6 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
+import { groupOf } from '@/shared/muscle-groups';
+import { minutesFor } from '@/shared/plan';
+import { suggestWorkout } from '@/shared/suggest';
+import type { Exercise } from '@/shared/types';
 import { canonicalMuscles } from '@/shared/section-muscle-keys';
 import { exerciseCountFor, workoutMinutesSchema } from '@/shared/workout-length';
 import { ApiError } from './validation';
@@ -265,4 +269,70 @@ export async function reorderHomeWorkouts(raw: unknown) {
     ...input.ids.map((id, position) => prisma.homeWorkout.update({ where: { id }, data: { position } })),
   ]);
   return listAdminSections(section.place);
+}
+
+function asPreviewMove(row: {
+  id: string; name: string; difficulty: string; tracking: string;
+  equipment: unknown; primaryMuscles: unknown; secondaryMuscles: unknown;
+  tags: unknown; guidance: unknown; cmsManaged: boolean; videoUrl: string | null;
+}): Exercise {
+  const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  const guidance = row.guidance && typeof row.guidance === 'object' ? row.guidance as Exercise['guidance'] : {};
+  return {
+    id: row.id, name: row.name, instructions: '', muscles: list(row.primaryMuscles),
+    equipment: list(row.equipment), difficulty: row.difficulty, source: '', sourceUrl: '',
+    attribution: '', dataLicense: '', mediaStatus: '', primaryMuscles: list(row.primaryMuscles),
+    secondaryMuscles: list(row.secondaryMuscles), tags: list(row.tags), tracking: row.tracking,
+    guidance, translations: [], cmsManaged: row.cmsManaged, videoUrl: row.videoUrl,
+  };
+}
+
+/** Example auto picks for the CMS form: same published+rights catalog as the picker, then suggestWorkout. */
+export async function previewHomeWorkout(raw: unknown) {
+  const input = z.object({
+    sectionId: z.string().trim().min(1).max(100).optional(),
+    minutes: z.coerce.number().pipe(workoutMinutesSchema),
+    focus: z.string().trim().min(1).max(200).optional(),
+    place: z.enum(PLACES).optional(),
+  }).strict().parse(raw);
+  let focus = input.focus?.trim() || '';
+  let place: 'home' | 'gym' = input.place ?? 'home';
+  if (input.sectionId) {
+    const section = await prisma.homeSection.findUnique({ where: { id: input.sectionId } });
+    if (!section || (section.place !== 'home' && section.place !== 'gym')) throw new ApiError(404, 'NOT_FOUND');
+    focus = section.focus?.trim() || 'all';
+    place = section.place === 'gym' ? 'gym' : 'home';
+  } else if (!focus) {
+    throw new ApiError(400, 'FOCUS_REQUIRED');
+  }
+  const videos = await prisma.catalogVideo.findMany({
+    where: { status: 'published', rightsConfirmed: true },
+    include: { exercise: true },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+  });
+  const byExercise = new Map<string, (typeof videos)[number]>();
+  for (const video of videos) {
+    if (!byExercise.has(video.exerciseId)) byExercise.set(video.exerciseId, video);
+  }
+  const library = [...byExercise.values()].map(video => asPreviewMove({ ...video.exercise, videoUrl: video.url, cmsManaged: true }));
+  const suggested = suggestWorkout(library, { focus, minutes: input.minutes, location: place, level: 'beginner' });
+  const want = exerciseCountFor(input.minutes);
+  const items = suggested.items.map(item => {
+    const video = byExercise.get(item.id);
+    const muscles = Array.isArray(video?.exercise.primaryMuscles)
+      ? video.exercise.primaryMuscles.filter((muscle): muscle is string => typeof muscle === 'string')
+      : [];
+    return {
+      exerciseId: item.id,
+      catalogVideoId: video?.id ?? null,
+      title: video?.title ?? video?.exercise.name ?? item.id,
+      name: video?.exercise.name ?? item.id,
+      posterUrl: video?.posterUrl ?? null,
+      muscle: groupOf({ primaryMuscles: muscles }) ?? muscles[0] ?? '',
+      unit: item.unit,
+      target: item.target,
+      sets: item.sets,
+    };
+  });
+  return { items, minutes: minutesFor(suggested.items) || suggested.minutes, want, short: items.length < want, focus, place };
 }

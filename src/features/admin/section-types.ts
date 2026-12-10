@@ -16,6 +16,13 @@ export type LibraryVideo = {
   id: string; exerciseId: string; title: string; posterUrl: string | null; status: string; rightsConfirmed: boolean;
   exercise: { id: string; name: string; primaryMuscles?: string[]; equipment?: string[]; tags?: string[]; tracking?: string; guidance?: { perSide?: boolean } | null };
 };
+export type WorkoutPreviewItem = {
+  exerciseId: string; catalogVideoId: string | null; title: string; name: string; posterUrl: string | null;
+  muscle: string; unit: 'reps' | 'seconds'; target: number; sets: number;
+};
+export type WorkoutPreview = {
+  items: WorkoutPreviewItem[]; minutes: number; want: number; short: boolean; focus: string; place: Place;
+};
 
 export const SECTION_ERRORS: Record<string, string> = {
   IMAGE_URL: 'Ảnh phải là tệp đã tải lên trong CMS.',

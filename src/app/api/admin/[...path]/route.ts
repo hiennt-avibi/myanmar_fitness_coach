@@ -11,7 +11,7 @@ import { adjustWallet, billingAdmin, deleteBillingPackage, grantPackage, reverse
 import { archiveCatalogVideo, deleteCatalogVideo, catalogContents, saveCatalogExercise, saveCatalogVideo, saveTrainer } from '@/server/catalog';
 import { uploadMedia } from '@/server/catalog-media';
 import { deleteHomeCollection, listAdminCollections, reorderHomeCollections, saveHomeCollection } from '@/server/home-collection-admin';
-import { deleteHomeSection, deleteHomeWorkout, listAdminSections, reorderHomeSections, reorderHomeWorkouts, saveHomeSection, saveHomeWorkout } from '@/server/home-section-admin';
+import { deleteHomeSection, deleteHomeWorkout, listAdminSections, previewHomeWorkout, reorderHomeSections, reorderHomeWorkouts, saveHomeSection, saveHomeWorkout } from '@/server/home-section-admin';
 import { deleteCatalogGroup, listCatalogGroups, saveCatalogGroup } from '@/server/catalog-groups';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store' };
@@ -38,6 +38,12 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
     if (key === 'admins') return Response.json(await listGrants(), { headers: noStore });
     if (key === 'collections') return Response.json(await listAdminCollections(), { headers: noStore });
     if (key === 'sections') { const place = q.get('place'); if (place !== 'home' && place !== 'gym') throw new ApiError(400, 'INVALID_INPUT'); return Response.json(await listAdminSections(place), { headers: noStore }); }
+    if (key === 'sections/workout-preview') {
+      const sectionId = q.get('sectionId')?.trim() || undefined;
+      const focus = q.get('focus')?.trim() || undefined;
+      const place = q.get('place')?.trim() || undefined;
+      return Response.json(await previewHomeWorkout({ ...(sectionId ? { sectionId } : {}), minutes: q.get('minutes'), ...(focus ? { focus } : {}), ...(place ? { place } : {}) }), { headers: noStore });
+    }
     if (key === 'groups') return Response.json(await listCatalogGroups(), { headers: noStore });
     throw new ApiError(404, 'NOT_FOUND');
   } catch (error) { return fail(error); }

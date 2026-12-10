@@ -1,6 +1,6 @@
 'use client';
 import { useCmsLanguage } from '@/shared/cms-language';
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { ChevronDown, ChevronUp, Clock, Plus, Search, Upload, X } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { minutesFor } from '@/shared/plan';
@@ -9,7 +9,7 @@ import type { Exercise } from '@/shared/types';
 import { exerciseCountFor, isWorkoutMinutes, WORKOUT_MINUTES, type WorkoutMinutes } from '@/shared/workout-length';
 import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { groupOf, placesOf } from './catalog-filters';
-import { posOf, uploadCmsImage, type AdminWorkout, type LibraryVideo } from './section-types';
+import { adminRequest, posOf, uploadCmsImage, type AdminSection, type AdminWorkout, type LibraryVideo, type WorkoutPreview, type WorkoutPreviewItem } from './section-types';
 
 const GROUP_LABELS: Record<string, string> = { chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân · mông', core: 'Bụng · core', prep: 'Khởi động / giãn cơ', none: 'Chưa chọn nhóm cơ' };
 
@@ -34,8 +34,8 @@ function asExercise(video: LibraryVideo): Exercise {
   return { id: exercise.id, name: exercise.name, instructions: '', muscles: exercise.primaryMuscles ?? [], equipment: Array.isArray(exercise.equipment) ? exercise.equipment : [], difficulty: 'beginner', source: '', sourceUrl: '', attribution: '', dataLicense: '', mediaStatus: '', primaryMuscles: exercise.primaryMuscles, tags: exercise.tags, tracking: exercise.tracking, guidance: exercise.guidance ?? undefined, translations: [] };
 }
 
-export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onError, onSave, onDelete }: {
-  draft: WorkoutDraft; videos: LibraryVideo[]; groups: CatalogGroup[]; busy: boolean; error: string;
+export function WorkoutForm({ draft, videos, groups, section, busy, error, onClose, onError, onSave, onDelete }: {
+  draft: WorkoutDraft; videos: LibraryVideo[]; groups: CatalogGroup[]; section: AdminSection | null; busy: boolean; error: string;
   onClose: () => void; onError: (message: string) => void; onSave: (draft: WorkoutDraft, status: 'draft' | 'published') => void; onDelete: () => void;
 }) {
   const { tr, locale } = useCmsLanguage();
@@ -44,6 +44,8 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState<'all' | 'home' | 'gym'>('all');
   const [muscle, setMuscle] = useState('all');
+  const [preview, setPreview] = useState<{ status: 'idle' | 'loading' | 'error' | 'ok'; data: WorkoutPreview | null }>({ status: 'idle', data: null });
+  const [previewTick, setPreviewTick] = useState(0);
   const ready = videos.filter(video => video.status === 'published' && video.rightsConfirmed);
   const videoGroup = (video: LibraryVideo) => {
     const tags = video.exercise.tags ?? [];
@@ -61,7 +63,21 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
     item,
     video: videos.find(row => row.id === item.catalogVideoId) ?? videos.find(row => row.exerciseId === item.exerciseId && row.status === 'published' && row.rightsConfirmed) ?? null,
   }));
-  const estimate = minutesFor(chosen.flatMap(row => row.video ? [suggestedItem(asExercise(row.video), 'beginner')] : []));
+  const estimate = form.mode === 'auto' ? (preview.data?.minutes || 0) : minutesFor(chosen.flatMap(row => row.video ? [suggestedItem(asExercise(row.video), 'beginner')] : []));
+  useEffect(() => {
+    if (form.mode !== 'auto') return;
+    if (!section?.id) { setPreview({ status: 'idle', data: null }); return; }
+    let cancelled = false;
+    setPreview(current => ({ status: 'loading', data: current.data }));
+    void adminRequest<WorkoutPreview>(`sections/workout-preview?sectionId=${encodeURIComponent(section.id)}&minutes=${form.minutes}`)
+      .then(data => { if (!cancelled) setPreview({ status: 'ok', data }); })
+      .catch(() => { if (!cancelled) setPreview({ status: 'error', data: null }); });
+    return () => { cancelled = true; };
+  }, [form.mode, form.minutes, section?.id, section?.focus, previewTick]);
+  const muscleText = (key: string) => key ? tr(GROUP_LABELS[key] ?? key) : '';
+  const doseText = (item: WorkoutPreviewItem) => item.unit === 'seconds'
+    ? tr("{0} giây").replaceAll('{0}', String(item.target))
+    : tr("{0} rep").replaceAll('{0}', String(item.target));
   const cap = exerciseCountFor(form.minutes);
   const atCap = form.items.length >= cap;
   const over = form.mode === 'curated' && form.items.length > cap;
@@ -139,6 +155,17 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
           <p className="ds-support"><Clock size={14} aria-hidden="true"/>{tr("Khoảng {0} phút").replaceAll('{0}', String(estimate || 0))}</p>
           <div className="hc-picker-col">{chosen.map((row, index) => <div key={row.item.catalogVideoId ?? row.item.exerciseId} className="hc-pick-row"><span className="hc-pick-thumb">{row.video?.posterUrl ? <img src={row.video.posterUrl} alt=""/> : <Clock size={16}/>}</span><span><strong>{index + 1}. {row.video?.title ?? row.item.exerciseId}</strong><small>{row.video?.exercise.name ?? ''}</small></span><button type="button" className="ds-icon-action" aria-label={tr("Đưa lên")} disabled={index === 0} onClick={() => move(index, -1)}><ChevronUp size={16}/></button><button type="button" className="ds-icon-action" aria-label={tr("Đưa xuống")} disabled={index === chosen.length - 1} onClick={() => move(index, 1)}><ChevronDown size={16}/></button><button type="button" className="ds-icon-action" aria-label={tr("Bỏ video")} onClick={() => setForm(current => ({ ...current, items: current.items.filter(item => item.exerciseId !== row.item.exerciseId) }))}><X size={16}/></button></div>)}{!chosen.length && <p className="ds-support">{tr("Chưa chọn video.")}</p>}</div>
         </section>
+      </div>}
+      {form.mode === 'auto' && <div className="hc-auto-preview">
+        <h3>{tr("Video hệ thống sẽ chọn")}</h3>
+        {!section?.id ? <p className="ds-support">{tr("Lưu nhóm để xem bài tự chọn")}</p> : <>
+          <p className="ds-support">{tr("Ví dụ theo nhóm cơ của nhóm này. Mỗi người dùng có thể nhận bài khác nhau theo trình độ và nơi tập.")}</p>
+          {preview.status === 'loading' && <p role="status">{tr("Đang tải video xem trước…")}</p>}
+          {preview.status === 'error' && <p className="ds-error" role="alert">{tr("Không xem trước được. Thử lại.")}<button type="button" className="ds-link" onClick={() => setPreviewTick(n => n + 1)}>{tr("Thử lại")}</button></p>}
+          {preview.data && <p className="ds-support"><Clock size={14} aria-hidden="true"/>{tr("Khoảng {0} phút").replaceAll('{0}', String(estimate || 0))}</p>}
+          {preview.status === 'ok' && preview.data?.short && <p className="ds-support">{tr("Chưa đủ video cho nhóm này")}</p>}
+          {preview.status === 'ok' && preview.data && <div className="hc-picker-col" data-auto-preview>{preview.data.items.map((item, index) => <div key={item.exerciseId} className="hc-pick-row"><span className="hc-pick-thumb">{item.posterUrl ? <img src={item.posterUrl} alt=""/> : <Clock size={16}/>}</span><span><strong>{index + 1}. {item.title}</strong><small>{[item.name, muscleText(item.muscle), doseText(item)].filter(Boolean).join(' · ')}</small></span></div>)}{!preview.data.items.length && <p className="ds-support">{tr("Chưa đủ video cho nhóm này")}</p>}</div>}
+        </>}
       </div>}
       {!form.seed && form.id && <button type="button" className="ds-link" disabled={busy} onClick={onDelete}>{tr("Xóa bài")}</button>}
       {form.seed && <p className="ds-support">{tr("Bài gốc chỉ được ẩn, không xóa.")}</p>}
