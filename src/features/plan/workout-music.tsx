@@ -1,7 +1,7 @@
 'use client';
 import { Play } from '@/shared/app-icons';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Music2, Pause, VolumeX } from 'lucide-react';
+import { Check, Music4, Pause, VolumeX } from 'lucide-react';
 import { useLanguage } from '@/shared/language';
 import { Modal } from '@/shared/ui';
 import { workoutVoice } from '@/locales/workout-voice';
@@ -77,7 +77,7 @@ export function MusicControl({onOpenChange}:{onOpenChange?:(open:boolean)=>void}
   const [open,setOpen]=useState(false),[value,setValue]=useState(FULL);
   const change=(n:number)=>{setValue(n);music.volume(n);};
   const close=()=>{setOpen(false);onOpenChange?.(false);};
-  return <><button type="button" className="button secondary audio-btn" aria-label={v.music} onClick={()=>{setValue(volume());setOpen(true);onOpenChange?.(true);}}><Music2 size={22}/></button>
+  return <><button type="button" className="button secondary audio-btn" aria-label={v.music} onClick={()=>{setValue(volume());setOpen(true);onOpenChange?.(true);}}><Music4 size={22}/></button>
     {open&&<Modal title={v.music} close={close}><label>{v.volume}<input aria-label={v.volume} type="range" min={0} max={1} step={0.05} value={value} onChange={e=>change(Number(e.target.value))}/></label><button className="button secondary" onClick={()=>change(value===0?FULL:0)}><VolumeX size={20}/>{value===0?v.music:v.noMusic}</button><button className="button primary" onClick={close}>OK</button></Modal>}</>;
 }
 
@@ -99,7 +99,7 @@ export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean } = {}) {
   }
   return <>
     <button type="button" className={iconOnly ? 'mf-ps-music' : 'music-chip'} onClick={openList} aria-haspopup="dialog" aria-label={`${v.music}: ${label}`}>
-      {current ? <Music2 size={iconOnly ? 20 : 18}/> : <VolumeX size={iconOnly ? 20 : 18}/>}
+      <Music4 size={iconOnly ? 20 : 18}/>
       {iconOnly ? <span className="sr-only">{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
     </button>
     {open && <Modal title={v.musicTitle} close={dismiss} align="center">

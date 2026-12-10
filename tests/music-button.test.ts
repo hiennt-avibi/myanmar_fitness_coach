@@ -61,6 +61,14 @@ test('Workouts music chip shows Music when no track is chosen', () => {
   expect(markup).not.toContain('<strong>No music</strong>');
 });
 
+test('music controls share the Music4 notes glyph', () => {
+  const source = readFileSync(new URL('../src/features/plan/workout-music.tsx', import.meta.url), 'utf8');
+  expect(source).toContain('Music4');
+  expect(source).not.toContain('Music2');
+  expect(source).toContain('<Music4 size={iconOnly ? 20 : 18}/>');
+  expect(source).toContain('<Music4 size={22}/>');
+});
+
 test('Workouts music chip is an 8px outline control', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
   const block = css.slice(css.indexOf('.mf-qw .music-chip{'));
