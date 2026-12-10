@@ -148,9 +148,9 @@ div.mf-ht{cursor:default}
 :lang(my) .mf-wk-title{font-size:18px;line-height:1.7}
 :lang(my) .mf-wk-copy .mf-wk-title{max-height:3.4em}
 .mf-wk-sub{display:flex;align-items:center;gap:6px;flex:none;min-width:0;max-width:100%;min-height:22px;margin:0;color:#fff;font:400 14px/22px var(--ds-font);white-space:nowrap}
-.mf-wk-sub>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mf-wk-sub>.mf-wk-series-full{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mf-wk-series-full{display:none}
-.mf-wk-series-short{display:inline}
+.mf-wk-series-short{display:inline;flex:none;overflow:visible}
 @media (max-width:699.98px){
 .mf-wk-series-full{display:inline}
 .mf-wk-series-short{display:none}
