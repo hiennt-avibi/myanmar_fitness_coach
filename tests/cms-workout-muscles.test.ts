@@ -8,7 +8,7 @@ import { listHomeSections } from '../src/server/home-sections';
 import { saveHomeSection, saveHomeWorkout } from '../src/server/home-section-admin';
 import { previewQuickWorkout } from '../src/server/quick-workout';
 import { workoutFocusFromMuscles } from '../src/server/section-muscles';
-import { sanitizeWorkoutMuscles, sectionMuscleTicks } from '../src/shared/section-muscle-keys';
+import { sanitizeWorkoutMuscles, sectionMuscleTicks, showWorkoutMusclePicker } from '../src/shared/section-muscle-keys';
 import { cmsLogin } from '../src/server/admin-auth';
 import { GET as adminGet, POST as adminPost } from '../src/app/api/admin/[...path]/route';
 import { DEFAULT_BODY_PREFERENCES } from '../src/shared/body-preferences';
@@ -74,6 +74,17 @@ test('sectionMuscleTicks limits a muscle parent and opens all seven for a specia
   expect(sectionMuscleTicks(['stretch'])).toHaveLength(7);
   expect(sectionMuscleTicks(['group:yoga'])).toHaveLength(7);
   expect(sanitizeWorkoutMuscles(['chest', 'core'], ['chest', 'back', 'core'])).toEqual(['chest', 'core']);
+});
+
+test('the Sửa bài muscle picker hides when the parent already has one muscle', () => {
+  expect(showWorkoutMusclePicker(['chest'])).toBe(false);
+  expect(showWorkoutMusclePicker(['legs'])).toBe(false);
+  expect(showWorkoutMusclePicker(['glutes'])).toBe(false);
+  expect(showWorkoutMusclePicker(['chest', 'shoulders'])).toBe(true);
+  expect(showWorkoutMusclePicker(['legs', 'glutes'])).toBe(true);
+  expect(showWorkoutMusclePicker(['all'])).toBe(true);
+  expect(showWorkoutMusclePicker(['stretch'])).toBe(true);
+  expect(showWorkoutMusclePicker(['group:yoga'])).toBe(true);
 });
 
 test('workoutFocusFromMuscles uses workout ticks only for auto cards', () => {
@@ -172,8 +183,14 @@ test('saving a narrower parent group drops invalid workout muscle ticks', async 
 });
 
 test('workout muscle routes stay behind the CMS session and the form ticks max three', async () => {
-  expect(readFileSync('src/features/admin/workout-form.tsx', 'utf8')).toContain('Nhóm cơ của bài');
-  expect(readFileSync('src/features/admin/workout-form.tsx', 'utf8')).toContain('Tối đa 3 nhóm cơ');
+  const form = readFileSync('src/features/admin/workout-form.tsx', 'utf8');
+  expect(form).toContain('Nhóm cơ của bài');
+  expect(form).toContain('Tối đa 3 nhóm cơ');
+  expect(form).toMatch(/<\/fieldset>\s*<p className="ds-support">\{tr\("Không chọn = theo nhóm cơ của nhóm bài"\)\}<\/p>/);
+  expect(form).toContain('showWorkoutMusclePicker');
+  expect(form).not.toContain('Chưa chọn nhóm cơ');
+  expect(form).toContain('Tất cả nhóm');
+  expect(form).not.toContain('Tất cả nhóm cơ');
   expect(readFileSync('src/features/admin/components-view.tsx', 'utf8')).toContain('hc-wk-muscles');
   const open = await adminGet(new Request('http://localhost:3000/api/admin/sections?place=home'), {
     params: Promise.resolve({ path: ['sections'] }),

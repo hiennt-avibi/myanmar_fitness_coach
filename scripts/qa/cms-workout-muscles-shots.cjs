@@ -72,11 +72,38 @@ function adminCreds() {
     await page.locator('dialog[open] .hc-workout-form').waitFor();
     const typeSelect = page.locator('.hc-workout-form label').filter({ hasText: 'Kiểu' }).locator('select');
     await typeSelect.selectOption('auto');
-    const parentBoxes = page.locator('dialog[open] fieldset').filter({ hasText: 'Nhóm cơ của bài' }).locator('input[type=checkbox]');
-    notes.parentTicks = await parentBoxes.count();
-    notes.parentLabels = ((await page.locator('dialog[open] fieldset').filter({ hasText: 'Nhóm cơ của bài' }).innerText()) || '').replace(/\s+/g, ' ').trim();
+    const parentBox = page.locator('dialog[open] fieldset').filter({ hasText: 'Nhóm cơ của bài' });
+    notes.parentTicks = await parentBox.locator('input[type=checkbox]').count();
+    notes.parentLabels = ((await parentBox.innerText()) || '').replace(/\s+/g, ' ').trim();
+    notes.hintInBox = /Không chọn/.test(notes.parentLabels);
+    notes.hintBelow = ((await page.locator('dialog[open] .hc-workout-form p.ds-support').filter({ hasText: 'Không chọn' }).innerText()) || '').replace(/\s+/g, ' ').trim();
     await page.locator('dialog[open] .hc-workout-form').screenshot({ path: path.join(out, 'cms-edit-parent-muscles-1366x768.png') });
     save('cms-edit-parent-muscles-1366x768.png');
+    await page.locator('dialog[open] .icon-button').click();
+    await page.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
+
+    const bodyKeys = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core'];
+    const single = home.sections.find(section => (section.muscles || []).filter(key => bodyKeys.includes(key)).length === 1);
+    const singleWorkout = single?.workouts.find(workout => workout.mode === 'auto') || single?.workouts[0];
+    if (!single || !singleWorkout) throw new Error('need a single-muscle section');
+    await page.locator(`.hc-wk[data-workout="${singleWorkout.id}"]`).scrollIntoViewIfNeeded();
+    await page.locator(`.hc-wk[data-workout="${singleWorkout.id}"]`).getByRole('button', { name: 'Sửa' }).click();
+    await page.locator('dialog[open] .hc-workout-form').waitFor();
+    await typeSelect.selectOption('auto');
+    notes.singleTicks = await page.locator('dialog[open] fieldset').filter({ hasText: 'Nhóm cơ của bài' }).locator('input[type=checkbox]').count();
+    await page.locator('dialog[open] .hc-workout-form').screenshot({ path: path.join(out, 'cms-edit-single-muscle-1366x768.png') });
+    save('cms-edit-single-muscle-1366x768.png');
+    await page.locator('dialog[open] .icon-button').click();
+    await page.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
+
+    await page.locator(`.hc-wk[data-workout="${curated.id}"]`).scrollIntoViewIfNeeded();
+    await page.locator(`.hc-wk[data-workout="${curated.id}"]`).getByRole('button', { name: 'Sửa' }).click();
+    await page.locator('dialog[open] .hc-workout-form').waitFor();
+    await typeSelect.selectOption('curated');
+    await page.locator('dialog[open] .hc-picker').waitFor();
+    notes.filterOptions = await page.locator('dialog[open] select[aria-label="Nhóm cơ"] option').allTextContents();
+    await page.locator('dialog[open] .hc-picker-filters').screenshot({ path: path.join(out, 'cms-edit-curated-filter-1366x768.png') });
+    save('cms-edit-curated-filter-1366x768.png');
     await page.locator('dialog[open] .icon-button').click();
     await page.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
 
@@ -181,7 +208,12 @@ function adminCreds() {
     const pass = notes.previewBlocks === 0 && notes.videoButtons === 0
       && /\d+\s+bài tập/.test(notes.autoCardText) && /\d+\s+bài tập/.test(notes.curatedCardText)
       && notes.fullTicks === 7
-      && notes.parentTicks > 0 && notes.parentTicks <= 3
+      && notes.parentTicks > 1 && notes.parentTicks <= 3
+      && notes.hintInBox === false && /Không chọn/.test(notes.hintBelow || '')
+      && notes.singleTicks === 0
+      && notes.filterOptions?.[0] === 'Tất cả nhóm'
+      && !(notes.filterOptions || []).includes('Chưa chọn nhóm cơ')
+      && !(notes.filterOptions || []).includes('Tất cả nhóm cơ')
       && notes.stretch10?.rows === 3 && notes.stretch10?.more === 0
       && (!notes.stretch15 || (notes.stretch15.rows === 4 && notes.stretch15.more === 0))
       && notes.appProbeFocus === 'chest';

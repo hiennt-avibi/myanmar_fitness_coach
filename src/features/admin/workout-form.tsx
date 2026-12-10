@@ -6,13 +6,13 @@ import { Modal } from '@/shared/ui';
 import { minutesFor } from '@/shared/plan';
 import { suggestedItem } from '@/shared/suggest';
 import type { Exercise } from '@/shared/types';
-import { canonicalMuscles, sectionMuscleTicks } from '@/shared/section-muscle-keys';
+import { canonicalMuscles, sectionMuscleTicks, showWorkoutMusclePicker } from '@/shared/section-muscle-keys';
 import { exerciseCountFor, isWorkoutMinutes, WORKOUT_MINUTES, type WorkoutMinutes } from '@/shared/workout-length';
 import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { groupOf, placesOf } from './catalog-filters';
 import { posOf, uploadCmsImage, type AdminSection, type AdminWorkout, type LibraryVideo } from './section-types';
 
-const GROUP_LABELS: Record<string, string> = { chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân · mông', core: 'Bụng · core', prep: 'Khởi động / giãn cơ', none: 'Chưa chọn nhóm cơ' };
+const GROUP_LABELS: Record<string, string> = { chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân · mông', core: 'Bụng · core', prep: 'Khởi động / giãn cơ' };
 const MUSCLE_LABEL: Record<string, string> = {
   chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân', glutes: 'Mông', core: 'Bụng',
 };
@@ -69,6 +69,7 @@ export function WorkoutForm({ draft, videos, groups, section, busy, error, onClo
   }));
   const estimate = form.mode === 'curated' ? minutesFor(chosen.flatMap(row => row.video ? [suggestedItem(asExercise(row.video), 'beginner')] : [])) : 0;
   const allowedMuscles = sectionMuscleTicks(section?.muscles ?? []);
+  const showMuscles = showWorkoutMusclePicker(section?.muscles ?? []);
   const muscleCap = form.muscles.length >= MAX_WORKOUT_MUSCLES;
   const cap = exerciseCountFor(form.minutes);
   const atCap = form.items.length >= cap;
@@ -113,7 +114,7 @@ export function WorkoutForm({ draft, videos, groups, section, busy, error, onClo
     if (!form.imageUrl) { onError('Hãy tải ảnh của bài.'); return; }
     if (over) { onError(overText); return; }
     if (status === 'published' && form.mode === 'curated' && form.items.length < 1) { onError('Bài chọn video cần ít nhất một video trước khi xuất bản.'); return; }
-    onSave(form, status);
+    onSave({ ...form, muscles: form.mode === 'auto' && showMuscles ? form.muscles : [] }, status);
   }
   return <Modal wide title={tr(form.id ? 'Sửa bài' : 'Thêm bài')} close={() => { if (!busy && !uploading) onClose(); }}>
     <form className="ds-cms-form hc-card-form hc-workout-form" onSubmit={event => event.preventDefault()}>
@@ -135,14 +136,16 @@ export function WorkoutForm({ draft, videos, groups, section, busy, error, onClo
           <label>{tr("Kiểu")}<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value as WorkoutDraft['mode'], showPicker: e.target.value === 'curated' })}><option value="auto">{tr("Tự động theo nhóm cơ")}</option><option value="curated">{tr("Chọn video")}</option></select></label>
           <label>{tr("Phút")}<select value={form.minutes} onChange={e => setForm({ ...form, minutes: Number(e.target.value) as WorkoutDraft['minutes'] })}>{WORKOUT_MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
           <p className="ds-support">{tr("{m} phút · {n} bài").replaceAll('{m}', String(form.minutes)).replaceAll('{n}', String(cap))}</p>
-          {form.mode === 'auto' && <fieldset className="ds-metadata-tags"><legend>{tr("Nhóm cơ của bài")}</legend>
-            <small className="ds-support">{tr("Không chọn = theo nhóm cơ của nhóm bài")}</small>
-            {allowedMuscles.map(key => {
-              const on = form.muscles.includes(key);
-              return <label key={key} className="ds-check"><input type="checkbox" checked={on} disabled={!on && muscleCap} onChange={() => pickMuscle(key)}/>{tr(MUSCLE_LABEL[key])}</label>;
-            })}
-            {muscleCap && <small className="ds-support">{tr("Tối đa 3 nhóm cơ")}</small>}
-          </fieldset>}
+          {form.mode === 'auto' && showMuscles && <>
+            <fieldset className="ds-metadata-tags"><legend>{tr("Nhóm cơ của bài")}</legend>
+              {allowedMuscles.map(key => {
+                const on = form.muscles.includes(key);
+                return <label key={key} className="ds-check"><input type="checkbox" checked={on} disabled={!on && muscleCap} onChange={() => pickMuscle(key)}/>{tr(MUSCLE_LABEL[key])}</label>;
+              })}
+              {muscleCap && <small className="ds-support">{tr("Tối đa 3 nhóm cơ")}</small>}
+            </fieldset>
+            <p className="ds-support">{tr("Không chọn = theo nhóm cơ của nhóm bài")}</p>
+          </>}
         </div>
       </div>
       {form.mode === 'curated' && <div className="hc-picker">
@@ -151,7 +154,7 @@ export function WorkoutForm({ draft, videos, groups, section, busy, error, onClo
           <label className="ds-search"><Search size={18}/><input type="search" aria-label={tr("Tìm video")} placeholder={tr("Tìm video hoặc bài tập")} value={query} onChange={e => setQuery(e.target.value)}/></label>
           <div className="hc-picker-filters">
             <select aria-label={tr("Nơi tập")} value={place} onChange={e => setPlace(e.target.value as typeof place)}><option value="all">{tr("Tất cả")}</option><option value="home">{tr("Nhà")}</option><option value="gym">{tr("Phòng tập")}</option></select>
-            <select aria-label={tr("Nhóm cơ")} value={muscle} onChange={e => setMuscle(e.target.value)}><option value="all">{tr("Tất cả nhóm cơ")}</option>{Object.entries(GROUP_LABELS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}{groups.filter(group => group.status === 'published').map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}</option>)}</select>
+            <select aria-label={tr("Nhóm cơ")} value={muscle} onChange={e => setMuscle(e.target.value)}><option value="all">{tr("Tất cả nhóm")}</option>{Object.entries(GROUP_LABELS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}{groups.filter(group => group.status === 'published').map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}</option>)}</select>
           </div>
           <p className="ds-support">{tr("Chỉ video đã xuất bản và đã xác nhận quyền.")}</p>
           {atCap && <p className="ds-support">{maxText}</p>}

@@ -26,6 +26,12 @@ export function sectionMuscleTicks(sectionMuscles: string[]): string[] {
   return [...SECTION_MUSCLE_KEYS];
 }
 
+/** Hide Sửa bài ticks when the parent group is already a single muscle. Special types still show all seven. */
+export function showWorkoutMusclePicker(sectionMuscles: string[]): boolean {
+  const keys = canonicalMuscles(sectionMuscles).filter(key => MUSCLE_SET.has(key));
+  return keys.length !== 1;
+}
+
 /** Drop keys the parent group no longer allows. Caps at 3. */
 export function sanitizeWorkoutMuscles(sectionMuscles: string[], workoutMuscles: string[]): string[] {
   const allowed = new Set(sectionMuscleTicks(sectionMuscles));
