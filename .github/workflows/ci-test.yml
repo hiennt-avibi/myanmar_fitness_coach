@@ -20,7 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      DATABASE_URL: file:/tmp/ci-fitness.db
+      # Long SQLite waits: the billing and CMS tests fire simultaneous transactions on purpose,
+      # and on a slow runner the default 5 s socket timeout raised P1008 instead of letting them queue.
+      DATABASE_URL: file:/tmp/ci-fitness.db?socket_timeout=60
       BETTER_AUTH_URL: http://localhost:3000
       BETTER_AUTH_SECRET: ci-only-not-a-real-secret-0123456789abcdef
       PERSISTENCE_MODE: test
