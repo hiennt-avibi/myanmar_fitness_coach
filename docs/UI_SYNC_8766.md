@@ -50,3 +50,29 @@ Legend: OK = matches in structure/copy; SYNCED = changed in this pass; DIFF = in
 ## Verification run in this pass
 
 See the final report of the task. Heavy tests and the production build were not run locally (project rule: remote environment).
+
+## Update 2 (decisions applied)
+
+Product decisions: keep the app for four points: no "Both" place, keep CMS Workouts groups, keep Be Vietnam Pro + approved orange, keep the Settings row on Me.
+
+Additional changes:
+- Onboarding: gym equipment chips (UI only, optional, passed to the existing  intake field); risky health answers now show the doctor note and the existing clearance switch, and Next stays disabled until it is on ( was already accepted by the intake API).
+- Water & meals: amounts shown in ml () like the demo and Today.
+- My programmes: "Build a workout" button opens the existing free workout builder (demo's separate Build screen is not rebuilt).
+- Profile & body: health check labels now match the demo and onboarding.
+
+Status of previously OPEN screens (compared by text; layout screenshots were unreliable because the Browser pane crops mobile viewports):
+| Screen | Result |
+|---|---|
+| Plans & credits | OK (same text; prices, free-credit card and preview note are real config) |
+| Notifications, Training schedule | OK (DIFF: real quiet hours and Web Push note) |
+| My programmes | OK + Build a workout entry |
+| Water & meals | Synced units. DIFF: meal block copy ("Describe what you ate", photo card), Edit goal and glass graphic are real features |
+| AI Coach + sheets | Same structure (header, insights, settings sheets). DIFF: coach shows "not connected yet" because no LLM is configured (product rule: no fake chat) |
+| Streak & badges | DIFF: app shows the real gamification (achievements list, streak protection) |
+| Session detail | Already built to the same design (journey-view); no finished session in the test DB to compare |
+| Quick workout intro | OK; Duration/Intensity row is hidden for curated CMS workouts (locked options) |
+| Exercise detail | The reference build contains no exercise-detail screen; app keeps its own |
+| Player / Ready to go / Rest / Done | OPEN: the app player is a different, working layout (video + controls, 8 s countdown, "Prev/Next"); the demo is a full-bleed mock with a large 10 s countdown and a Start button. Not changed to avoid regressions in the timing and voice logic. Needs a dedicated pass |
+| Sign in | OPEN: not compared |
+| Onboarding "n of N days picked" note | Already present in the app as "Choose N days. x/N" |
