@@ -67,6 +67,14 @@ test('workout intro opens one sheet instead of an inline video', () => {
   expect(source).not.toContain('wi-video');
 });
 
+test('sheet sound on plays workout music because demo clips have no audio track', () => {
+  const sheet = readFileSync(new URL('../src/features/plan/exercise-video-sheet.tsx', import.meta.url), 'utf8');
+  expect(sheet).toContain('muted={muted}');
+  expect(sheet).toContain('music.play()');
+  expect(sheet).toContain('music.pause()');
+  expect(sheet).toContain('musicChoice()');
+  expect(sheet).not.toMatch(/autoPlay muted loop/);
+});
 test('sheet video keeps a custom overlay and native-aspect contain, including fullscreen', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
   const block = css.slice(css.indexOf('.mf-ex-frame'));

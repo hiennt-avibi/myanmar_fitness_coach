@@ -8,6 +8,13 @@ import { trimOf, trimProps } from '@/shared/video-trim';
 import { playbackSource } from '@/shared/video-source';
 import type { Exercise } from '@/shared/types';
 import { Modal } from '@/shared/ui';
+import { music, musicChoice } from './workout-music';
+
+function sheetSound(on: boolean) {
+  if (!on || musicChoice() === 'none') { music.pause(); return; }
+  music.prime();
+  music.play();
+}
 
 export function stopExerciseVideo(video: HTMLVideoElement | null | undefined) {
   if (!video) return;
@@ -23,11 +30,13 @@ export function ExerciseVideoSheet({ exercise, open, onClose }: { exercise: Exer
   const name = exercise ? localExercise(exercise, locale).name.split('—')[0].trim() : '';
   function close() {
     stopExerciseVideo(videoRef.current);
+    sheetSound(false);
     if (document.fullscreenElement) void document.exitFullscreen();
     onCloseRef.current();
   }
   useEffect(() => () => {
     stopExerciseVideo(videoRef.current);
+    sheetSound(false);
     if (document.fullscreenElement) void document.exitFullscreen();
   }, []);
   useEffect(() => {
@@ -57,7 +66,7 @@ export function ExerciseVideoSheet({ exercise, open, onClose }: { exercise: Exer
   return <Modal title={name} close={close} align="center">
     <div className="mf-ex-body">
       {src
-        ? <ExerciseClip exercise={exercise} src={src} videoRef={videoRef}/>
+        ? <ExerciseClip key={exercise.id} exercise={exercise} src={src} videoRef={videoRef}/>
         : <div className="mf-ex-frame is-fallback">{exercise.thumbnailUrl ? <img src={exercise.thumbnailUrl} alt=""/> : null}<p>{tt.noVideo}</p></div>}
     </div>
   </Modal>;
@@ -108,9 +117,16 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
   function toggleMute() {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = !video.muted;
-    setMuted(video.muted);
+    const next = !muted;
+    video.muted = next;
+    setMuted(next);
+    sheetSound(!next);
   }
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) video.muted = muted;
+  }, [muted]);
+  useEffect(() => () => { sheetSound(false); }, []);
   function toggleWide() {
     const frame = frameRef.current;
     if (!frame) return;
@@ -164,7 +180,7 @@ function ExerciseClip({ exercise, src, videoRef }: { exercise: Exercise; src: st
   }
   return <div className={`mf-ex-frame${wide ? ' is-wide' : ''}${hud ? '' : ' is-idle'}`} ref={frameRef}
     onPointerEnter={showHud} onPointerDown={onDown} onPointerMove={showHud} onPointerUp={onUp}>
-    <video ref={bind} src={src} poster={exercise.thumbnailUrl ?? undefined} autoPlay muted loop playsInline disablePictureInPicture controlsList="nofullscreen"
+    <video ref={bind} src={src} poster={exercise.thumbnailUrl ?? undefined} autoPlay muted={muted} loop playsInline disablePictureInPicture controlsList="nofullscreen"
       onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
       onLoadedMetadata={event => setDuration(windowOf(event.currentTarget).length)}
       onDurationChange={event => setDuration(windowOf(event.currentTarget).length)}
