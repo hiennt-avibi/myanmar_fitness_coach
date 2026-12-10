@@ -18,8 +18,32 @@
 .ob8-eq-t{margin:12px 0 10px;font:400 14px/1.4 var(--ds-font);color:rgb(255 255 255/.7)}
 @media(prefers-reduced-motion:reduce){.ob8-chip{transition:none}.ob8-ph img{animation:none}}
 
-/* demo: disabled Next is the orange CTA at 45% opacity (app default is a white pill); scoped to this step */
-.ob3[data-step=place] .ob3-next:disabled{background:#ff7e00;color:#1c1f24;opacity:.45}
+
+/* ---- all other onboarding steps: same chip as ob8 (demo `.mg-gc`), per-step spacing from the demo ---- */
+/* locked Next = brand orange at 45% (demo), every step */
+.ob3 .ob3-next:disabled{background:#ff7e00;color:#1c1f24;opacity:.45}
+/* chips: sex (ob4), goal (ob5), level (ob6), days (ob19), health (ob12) */
+.ob3 .ob-pills{gap:10px}
+:root .ob3 .ob-pill,.ob3 .ob3-gc{min-height:40px;padding:10px 18px;border:1px solid rgb(255 255 255/.2);border-radius:999px;background:rgb(255 255 255/.06);color:rgb(255 255 255/.9);font:400 15px/1.3 var(--ds-font);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background-color .2s,box-shadow .2s,color .2s}
+:lang(my) .ob3 .ob-pill,:lang(my) .ob3 .ob3-gc{line-height:1.7}
+:root .ob3 .ob-pill.on,.ob3 .ob3-gc.on{border-color:transparent;background-color:#ff7e00;background-image:linear-gradient(180deg,color-mix(in srgb,#ff7e00 70%,#fff) 0%,#ff7e00 100%);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 -1px 0 rgb(5 7 12/.12),0 2px 10px rgb(255 126 0/.3);color:#1c1f24;font-weight:400}
+.ob3 .ob3-gc svg{display:none}
+.ob3 .ob3-sx-none{min-height:44px}
+/* title to first chip = 48px in the demo (body already starts 16px below the title) */
+.ob3[data-step=goal] .ob3-body>.ob-pills,.ob3[data-step=level] .ob3-body>.ob-pills,.ob3[data-step=weekdays] .ob3-body>.ob-pills,.ob3[data-step=health] .ob3-body>.ob-pills{margin-top:32px}
+/* ob5 goal: full-width column, left aligned */
+.ob3 .ob-pills.col .ob-pill{width:100%;justify-content:flex-start;text-align:left}
+/* ob10: two segmented pills (demo `.mg-gseg`): 4px padding, 4px gap, 8% glass, 14% border; chips 40px, transparent until selected, selected weight 500 */
+.ob3[data-step=schedule] .ob3-body{gap:0}
+:root .ob3[data-step=schedule] .ob3-label{margin:0 0 10px;font:400 14px/1.6 var(--ds-font);color:rgb(255 255 255/.7)}
+:root .ob3[data-step=schedule] .ob3-label:first-child{margin-top:32px}
+:root .ob3[data-step=schedule] .ob3-label+.ob-pills+.ob3-label{margin-top:24px}
+:root .ob3[data-step=schedule] .ob-pills{gap:4px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+:root .ob3[data-step=schedule] .ob-pills .ob-pill,:root .ob3[data-step=schedule] .ob-pills.round .ob-pill{min-height:40px;padding:0;border:0;background:transparent;box-shadow:none;color:rgb(255 255 255/.9);font-weight:400;white-space:nowrap;text-align:center;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root .ob3[data-step=schedule] .ob-pills .ob-pill.on{background-color:#ff7e00;background-image:linear-gradient(180deg,color-mix(in srgb,#ff7e00 70%,#fff) 0%,#ff7e00 100%);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 -1px 0 rgb(5 7 12/.12),0 2px 10px rgb(255 126 0/.3);color:#1c1f24;font-weight:500}
+/* ob12 doctor note: 14px as in the demo */
+.ob3-note{font-size:14px}
+@media(prefers-reduced-motion:reduce){:root .ob3 .ob-pill,.ob3 .ob3-gc{transition:none}}
 
 /* ---- switches (Switch in me-screens.tsx, label.me2-sw): ON = brand orange in light and dark, everywhere ----
    Before: the on-colour came from --me2-accent, which only exists inside .me2, so onboarding showed no orange. */
@@ -35,3 +59,8 @@
 :root:root:root .ob3 .me2-sw i{background:rgb(255 255 255/.15)}
 :root:root:root .ob3 .me2-sw input:checked+i{background:#ff7e00}
 .ob3 .me2-sw{color:#fff;margin-top:4px}
+
+/* ob4 sex: demo stacks title, then (24px) 400px figures, 12px, chips, 16px, "Prefer not to say"; content-sized instead of filling the body */
+.ob3[data-step=sex] .ob3-sx{flex:0 0 auto;justify-content:flex-start;gap:16px;margin-top:8px}
+.ob3[data-step=sex] .ob3-sx-row{flex:0 0 auto}
+.ob3[data-step=sex] .ob3-sx-col img{flex:none;height:clamp(240px,calc(100svh - 444px),400px);max-height:none}
