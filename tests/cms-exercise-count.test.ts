@@ -93,7 +93,8 @@ test('workoutSave refuses too many curated videos and accepts the cap', async ()
   });
   const section = saved.sections.find(row => row.titleEn === 'Count probe')!;
   sectionIds.push(section.id);
-  const ready = await Promise.all(Array.from({ length: 7 }, (_, n) => move(`Count video ${n}`)));
+  const ready: { exerciseId: string; catalogVideoId: string }[] = [];
+  for (let n = 0; n < 7; n += 1) ready.push(await move(`Count video ${n}`));
   const base = {
     sectionId: section.id, titleEn: 'Count curated', titleMy: 'ရွေး', imageUrl: IMAGE, mode: 'curated' as const, status: 'draft' as const,
   };
@@ -102,7 +103,7 @@ test('workoutSave refuses too many curated videos and accepts the cap', async ()
   expect(ten.sections.find(row => row.id === section.id)!.workouts.find(row => row.titleEn === 'Count curated')!.items).toHaveLength(3);
   const fortyFive = await saveHomeWorkout({
     ...base, id: ten.sections.find(row => row.id === section.id)!.workouts.find(row => row.titleEn === 'Count curated')!.id,
-    minutes: 45, items: ready.slice(0, 6),
+    minutes: 45, status: 'published', items: ready.slice(0, 6),
   });
   const workout = fortyFive.sections.find(row => row.id === section.id)!.workouts.find(row => row.titleEn === 'Count curated')!;
   expect(workout.items).toHaveLength(6);

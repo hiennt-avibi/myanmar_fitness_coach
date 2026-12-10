@@ -71,7 +71,7 @@ export function suggestWorkout(library: Exercise[], o: { focus: string; minutes:
   const ordered = [...new Map(picks.map(e => [e.id, e])).values()];
   const picked = ordered.slice(0, count).map(e => suggestedItem(e, o.level));
   // Keep the rule's move count; stretch sets/rest so the session lands near the chosen minutes.
-  const items = fitMinutes(picked, o.minutes, startStep(o.level));
+  const items = fitMinutes(picked, o.minutes, Math.max(startStep(o.level), 2), [], true);
   const seconds = secondsFor(items);
   return { day: 1, week: 1, split: 'full' as const, items, minutes: minutesFor(items) || Math.max(1, Math.round(seconds / 60)), seconds, suggested: true };
 }

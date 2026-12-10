@@ -57,7 +57,7 @@ async function curatedQuickWorkout(userId: string, location: 'home' | 'gym', wor
   let moreLocked = 0, kept = items;
   if (kept.length > FREE_MOVES && !(await featureOpen(userId, 'full_workout'))) { moreLocked = kept.length - FREE_MOVES; kept = kept.slice(0, FREE_MOVES); }
   const step = profile.planStep >= 0 ? profile.planStep : startingStep(level, {});
-  kept = fitMinutes(kept, workout.minutes, step, [], true);
+  kept = fitMinutes(kept, workout.minutes, Math.max(step, 2), [], true);
   const seconds = secondsFor(kept);
   return { day: 1, week: 1, split: 'full' as const, items: kept, minutes: minutesFor(kept) || Math.max(1, Math.round(seconds / 60)), seconds, requestedMinutes: workout.minutes, location, picker: 'rules' as const, planOverlap: false, moreLocked, mode: 'curated' as const, workoutId: workout.id };
 }
@@ -191,7 +191,7 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
     const seen=new Set(day.items.map(i=>i.id));
     for(const extra of extras){if(day.items.length>=want)break;if(seen.has(extra.id))continue;seen.add(extra.id);day.items.push(extra);}
     if(day.items.length>want)day.items=day.items.slice(0,want);
-    day.items=applyIntensity(day.items,it,input.minutes,step,[]);day.minutes=minutesFor(day.items);}
+    day.items=applyIntensity(day.items,it,input.minutes,Math.max(step,2),[]);day.minutes=minutesFor(day.items);}
   // Free package (when the CMS limits full_workout): the first FREE_MOVES moves (one per named group comes first), refitted
   // to the chosen length; the client shows a locked "See more" row for the rest
   let moreLocked=0;
