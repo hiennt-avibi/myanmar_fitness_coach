@@ -6,6 +6,7 @@ import { useLanguage } from '@/shared/language';
 import { Modal } from '@/shared/ui';
 import { workoutVoice } from '@/locales/workout-voice';
 import { musicChoiceAfter } from '@/shared/music-choice';
+import { createDucker } from '@/shared/music-duck';
 
 // Bundled CC BY tracks (public/audio/music, see ATTRIBUTION.md). One shared <audio> element survives screen changes,
 // is unlocked by the Start tap and preloaded while the user reads the intro screen, so music starts instantly.
@@ -17,10 +18,11 @@ export const TRACKS = [
   { id: 'there-it-is', title: 'There It Is', mood: 'Funk', src: '/audio/music/there-it-is.mp3' },
   { id: 'smooth-move', title: 'Smooth Move', mood: 'Funk', src: '/audio/music/smooth-move.mp3' },
 ] as const;
-const KEY = 'mingalar-music', FULL = 0.55, LOW = 0.18;
-let el: HTMLAudioElement | null = null, wanted = false, ducked=false, introQuiet=false, previewing=false;
+const KEY = 'mingalar-music', FULL = 0.55, LOW = 0.18, INTRO = LOW/FULL;
+let el: HTMLAudioElement | null = null, wanted = false, introQuiet=false, previewing=false;
 function volume(){try{const n=Number(localStorage.getItem('mingalar-music-volume')??FULL);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):FULL;}catch{return FULL;}}
-function applyVolume(){if(el)el.volume=volume()*(ducked||introQuiet?LOW/FULL:1);}
+function applyVolume(){if(el)el.volume=volume()*Math.min(introQuiet?INTRO:1,ducker.level());}
+const ducker = createDucker({ onLevel: applyVolume });
 const listeners = new Set<() => void>();
 
 export function musicChoice(): string {
@@ -40,12 +42,14 @@ export const music = {
   /** Call inside the Start tap: unlocks playback on iOS/Android without making sound. */
   prime() { const a = load(); if (!a || !track()) return; a.muted = true; void a.play().then(() => { if (!wanted) a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); },
   play() { const a = load(); wanted = true; if (!a || !track()) return; a.muted = false; applyVolume(); void a.play().catch(() => {}); },
-  duck(low: boolean) { ducked=low;applyVolume(); },
+  duck(low: boolean) { low ? ducker.begin() : ducker.end(); },
+  /** Hard stop: restore music now and drop any pending hold/ramp. */
+  releaseDuck() { ducker.release(); },
   /** Keep the whole preparation quiet, including the gaps between spoken cues. */
   intro(low: boolean) { introQuiet=low;applyVolume(); },
   volume(value:number){try{localStorage.setItem('mingalar-music-volume',String(Math.max(0,Math.min(1,value))));}catch{/* optional */}applyVolume();listeners.forEach(f=>f());},
   pause() { wanted = false; el?.pause(); },
-  stop() { wanted = false; ducked=false; introQuiet=false; previewing=false; if (el) { el.pause(); el.currentTime = 0; } },
+  stop() { wanted = false; introQuiet=false; previewing=false; ducker.release(); if (el) { el.pause(); el.currentTime = 0; } },
   choose(id: string) { previewing=false; try { localStorage.setItem(KEY, id); } catch { /* optional */ } const playing = wanted; music.stop(); load(id); if (playing) music.play(); listeners.forEach(f => f()); },
   /** Play a track without writing the saved choice. */
   playPreview(id: string) {
