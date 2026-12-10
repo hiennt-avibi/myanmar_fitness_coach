@@ -100,8 +100,8 @@ export const countWords = {
 
 // One plan day per calendar day. Burmese provisional.
 export const planLock = {
-  en: { badge: 'Opens tomorrow', again: 'Train again', missed: 'You missed {n} plan day(s). Day {d} is still waiting for you, catch up today. You can do both the missed day and today.', locked: 'Great work today. Day {n} opens tomorrow so your body can recover. Free workouts are open anytime.', free: 'Free workouts' },
-  my: { badge: 'မနက်ဖြန် ဖွင့်မည်', again: 'ထပ်လေ့ကျင့်မည်', missed: 'အစီအစဉ်နေ့ {n} ရက် လွတ်သွားပါပြီ။ နေ့ {d} က စောင့်နေဆဲပါ၊ ယနေ့ ပြန်လိုက်လုပ်ပါ။ လွတ်သွားသောနေ့နှင့် ယနေ့အတွက် နှစ်ခုလုံး လုပ်နိုင်ပါသည်။', locked: 'ယနေ့ အရမ်းတော်ပါတယ်။ ခန္ဓာကိုယ် ပြန်လည်နားနိုင်ရန် နေ့ {n} ကို မနက်ဖြန် ဖွင့်ပါမည်။ လွတ်လပ်သော လေ့ကျင့်ခန်းများကို အချိန်မရွေး လုပ်နိုင်ပါသည်။', free: 'လွတ်လပ်သော လေ့ကျင့်ခန်းများ' },
+  en: { badge: 'Opens tomorrow', again: 'Train again', missed: 'You missed {n} plan day(s). Day {d} is still waiting for you, catch up today.', locked: 'Great work today. Day {n} opens tomorrow so your body can recover. Free workouts are open anytime.', free: 'Free workouts' },
+  my: { badge: 'မနက်ဖြန် ဖွင့်မည်', again: 'ထပ်လေ့ကျင့်မည်', missed: 'အစီအစဉ်နေ့ {n} ရက် လွတ်သွားပါပြီ။ နေ့ {d} က စောင့်နေဆဲပါ၊ ယနေ့ ပြန်လိုက်လုပ်ပါ။', locked: 'ယနေ့ အရမ်းတော်ပါတယ်။ ခန္ဓာကိုယ် ပြန်လည်နားနိုင်ရန် နေ့ {n} ကို မနက်ဖြန် ဖွင့်ပါမည်။ လွတ်လပ်သော လေ့ကျင့်ခန်းများကို အချိန်မရွေး လုပ်နိုင်ပါသည်။', free: 'လွတ်လပ်သော လေ့ကျင့်ခန်းများ' },
 } as const;
 
 // Safety note for users who reported heart, chest pain, dizziness or pregnancy (never a block). Burmese provisional.
