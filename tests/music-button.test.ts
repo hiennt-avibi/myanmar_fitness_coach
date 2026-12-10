@@ -71,13 +71,13 @@ test('music controls share the Music4 notes glyph', () => {
 
 test('Workouts music chip is an 8px outline control', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
-  const block = css.slice(css.indexOf('.mf-qw .music-chip{'));
+  const block = css.slice(css.indexOf('.mf-qw .start-bar .music-chip{'));
   expect(block).toContain('min-height:44px');
   expect(block).toContain('border-radius:8px');
   expect(block).toContain('padding:0 16px');
   expect(block).toContain('gap:8px');
-  expect(block).toContain('border:1px solid var(--ds-muted)');
+  expect(block).toContain('border:1px solid var(--ds-muted)!important');
   expect(block).toContain('max-width:40%');
-  expect(css).toContain('.mf-qw .music-chip:hover{border-color:var(--ds-ink)}');
+  expect(css).toContain('.mf-qw .start-bar .music-chip:hover{border-color:var(--ds-ink)!important}');
   expect(css).toContain('.mf-qw .music-chip strong{font:500 15px/1.4 var(--ds-font)}');
 });
