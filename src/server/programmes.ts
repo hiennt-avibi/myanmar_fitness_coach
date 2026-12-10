@@ -4,12 +4,13 @@ import { ApiError } from './validation';
 import { activeCatalog } from './catalog';
 import { libraryFilter } from './billing';
 import { requireModeExercises } from './training-modes';
+import { MAX_PROGRAMMES } from '@/shared/build-workout';
+export { MAX_PROGRAMMES };
 
 // "Build a workout" > Save as programme (My programmes). A saved programme is a WorkoutPlan owned by the signed-in user with
 // source 'builder' and status 'programme' (never 'active': it must not change today's mission or the plan list). Its one
 // PlanDay holds the moves; the training days always come from the user's current Training schedule, so nothing about
 // the calendar is stored here. Saving is only a template: XP and streaks are still earned by verified sessions.
-export const MAX_PROGRAMMES = 20;
 const row = z.object({ exerciseId: z.string().min(1).max(100), sets: z.number().int().min(1).max(8), reps: z.number().int().min(1).max(50),
   restSeconds: z.number().int().min(10).max(600).default(60), targetKg: z.number().min(0).max(400).default(0) }).strict();
 export const programmeInput = z.object({ name: z.string().trim().min(2).max(60), exercises: z.array(row).min(1).max(20) }).strict()

@@ -213,3 +213,28 @@
 .mf-ps-now .mf-ps-badge{position:absolute;top:16px;left:16px;background:#3a2416;color:var(--ps-or);border:1px solid var(--ps-or)}
 :root:not([data-theme=dark]) .mf-ps-now .mf-ps-badge{background:#fff1e8;color:#c2410c;border-color:#c2410c}
 .mf-ps-locked .mf-ps-bnote{padding:0;background:none}
+
+/* Build a workout (reference demo 8766 routineNew): one card per exercise, Sets / Reps / weight, Remove, Start now or Save as programme */
+.mf-bd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.mf-bd-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--ps-line);border-radius:16px;background:var(--ps-card)}
+.mf-bd-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mf-bd-top strong{min-width:0;font:500 16px/1.5 var(--ds-font);overflow-wrap:anywhere}
+.mf-bd-remove{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--st-low,#e5484d)!important;font:500 14px/1.4 var(--ds-font)}
+.mf-bd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mf-bd-f{display:flex;flex-direction:column;gap:4px;min-width:0;font:400 13px/1.5 var(--ds-font);color:var(--ps-muted)}
+.mf-bd-f input,.mf-bd-name,.mf-bd-search input{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--ps-line);border-radius:12px;background:var(--ps-card-2);color:var(--ps-ink);font:500 16px/1.5 var(--ds-font)}
+.mf-bd-name{border-radius:999px;padding:0 20px}
+.mf-bd-f input[aria-invalid=true],.mf-bd-name[aria-invalid=true]{border-color:var(--st-low,#e5484d)}
+.mf-bd-f input:focus-visible,.mf-bd-name:focus-visible,.mf-bd-search input:focus-visible{outline:2px solid var(--ps-or);outline-offset:1px}
+.mf-bd-link{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ps-or-ink)!important;font:500 15px/1.4 var(--ds-font)}
+.mf-bd-link:disabled{opacity:.5;cursor:not-allowed}
+.mf-bd-seg{grid-template-columns:repeat(2,1fr)}
+.mf-bd-save{display:flex;flex-direction:column;gap:12px}
+.mf-bd-save .mf-ps-chip:disabled{cursor:default;opacity:1}
+.mf-bd-go{flex:none;width:100%}
+.mf-bd-search{display:flex;align-items:center;gap:8px;color:var(--ps-muted)}
+.mf-bd-search input{border-radius:999px}
+.mf-bd-pick{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.mf-bd-pickrow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 12px;border:1px solid var(--ps-line);border-radius:16px;background:var(--ps-card);text-align:left}
+.mf-bd-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mf-ps-prog .mf-bd-del{background:rgb(0 0 0/.35);color:#fff;border:1px solid rgb(255 255 255/.4)}

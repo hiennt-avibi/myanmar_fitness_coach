@@ -23,10 +23,13 @@ import { Mascot } from '../gamification/mascot';
 import { getLocation, startPlanDay, type Plan, type PlanDayView } from './plan-view';
 import { StretchList } from './stretch-list';
 import { ProgramsScreen } from './programs-screen';
+import { BuildWorkout } from './build-workout';
+import type { SavedProgramme } from '@/shared/build-workout';
+import { buildUi } from '@/locales/build-ui';
 import { useHideNav } from '@/shared/hide-nav';
 
 type PersonalPlan = Plan & { trainingWeekdays?: number[]; bodyPreferences?: BodyPreferences };
-type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' } | { kind: 'schedule' } | { kind: 'programs' };
+type Screen = { kind: 'plan' } | { kind: 'day'; day: number } | { kind: 'edit' } | { kind: 'schedule' } | { kind: 'programs' } | { kind: 'build'; preset: SavedProgramme | null };
 type GoalChoice = 'lose' | 'general_fitness' | 'build_strength' | 'build_muscle' | 'improve_endurance';
 type Level = 'beginner' | 'intermediate' | 'advanced';
 const P = '/images/poster/', B = '/images/banners/';
@@ -57,7 +60,8 @@ export function openPlanSchedule(go: (v: View) => void, from: View) { pendingRet
 export function openPlanEdit(go: (v: View) => void) { pendingEdit = true; go('myplan'); }
 
 export function PlanScreen() {
-  const { data, go, openWorkout, notify, refresh } = useApp(); const gymLocked = useBilling().locked('gym'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
+  const { data, go, openWorkout, notify, refresh } = useApp(); const gymLocked = useBilling().locked('gym'), customLocked = useBilling().locked('custom_workout'); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
+  const bu = buildUi[locale === 'my-MM' ? 'my' : 'en'];
   const p = personalUi[locale === 'my-MM' ? 'my' : 'en'], lk = planLock[locale === 'my-MM' ? 'my' : 'en'];
   const [plan, setPlan] = useState<PersonalPlan | null>(null); const [library, setLibrary] = useState<Exercise[]>([]);
   const [location, setLocation] = useState<'home' | 'gym'>('home'); const [busy, setBusy] = useState<number | null>(null);
@@ -67,6 +71,11 @@ export function PlanScreen() {
   const [swapFor, setSwapFor] = useState<PlanItem | null>(null); const [swapPick, setSwapPick] = useState<string | null>(null); const [swapping, setSwapping] = useState(false);
   const load = (l: 'home' | 'gym') => trainingApi<PersonalPlan>(`plan?location=${l}`).then(setPlan).catch(e => notify(trainingErrorText(e, t, tt)));
   useEffect(() => { const l = getLocation(data.profile?.trainingLocation, data.trainingModes); setLocation(l); void load(l); trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
+  // programmes the user built (Build a workout > Save as programme); loaded when My programmes opens, owner-scoped on the server
+  const [built, setBuilt] = useState<SavedProgramme[]>([]);
+  const loadBuilt = () => trainingApi<SavedProgramme[]>('programmes').then(setBuilt).catch(() => {});
+  useEffect(() => { if (screen.kind === 'programs') void loadBuilt(); }, [screen.kind]);
+  const openBuild = (preset: SavedProgramme | null = null) => { if (customLocked) { openPlans('custom_workout'); return; } setScreen({ kind: 'build', preset }); };
   const setScreen = (s: Screen) => { setScreenState(s); setSwapFor(null); window.scrollTo({ top: 0 }); };
   const ex = (id: string) => library.find(e => e.id === id);
   const name = (id: string) => { const e = ex(id); return e ? localExercise(e, locale).name.split('—')[0].trim() : ''; };
@@ -107,7 +116,9 @@ export function PlanScreen() {
     saved={async () => { await refresh(); await load(location); notify(p.saved); if (fromProfile) go('profile'); else setScreen({ kind: 'plan' }); }}/>; // opened from Me > Profile & body: both Back and Save return there (the 'profile' view opens Profile & body by default)
   if (screen.kind === 'schedule') return <Schedule initial={plan.trainingWeekdays ?? []} back={() => (fromMe ? go(fromMe) : setScreen({ kind: 'edit' }))}
     saved={async () => { await refresh(); await load(location); if (fromMe) go(fromMe); else setScreen({ kind: 'edit' }); notify(p.daysSaved); }}/>;
-  if (screen.kind === 'programs') return <ProgramsScreen active={plan.program} gymOn={data.trainingModes?.gym !== false} atHome={location === 'home'} busy={programBusy}
+  if (screen.kind === 'build') return <BuildWorkout weekdays={plan.trainingWeekdays ?? []} preset={screen.preset} back={() => setScreen({ kind: 'programs' })} saved={async () => { await loadBuilt(); setScreen({ kind: 'programs' }); }}/>;
+  if (screen.kind === 'programs') return <ProgramsScreen built={built} onBuild={() => openBuild()} onUseBuilt={x => openBuild(x)}
+    onDeleteBuilt={async x => { try { await trainingApi('programmes/delete', { id: x.id }); await loadBuilt(); notify(bu.removed); } catch (e) { notify(trainingErrorText(e, t, tt)); } }} active={plan.program} gymOn={data.trainingModes?.gym !== false} atHome={location === 'home'} busy={programBusy}
     titles={u.programs} copy={p} backLabel={p.backToPlan} onBack={() => setScreen({ kind: 'plan' })} onViewWeek={() => setScreen({ kind: 'plan' })} onUse={next => void changeProgram(next)}/>;
 
   const dayView = screen.kind === 'day' ? plan.days.find(x => x.day === screen.day) : undefined;
