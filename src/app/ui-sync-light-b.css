@@ -35,7 +35,9 @@
 @media(hover:hover){:root:not([data-theme=dark]) .mf-me3 .me2-signout:hover{background:#a50036}}
 
 /* ---------- Sign in (demo `signin`): white pill field, 44 px CTA, ghost close, native language name ---------- */
-:root:not([data-theme=dark]) .member-login.is-cover{padding-inline:16px}
+:root:not([data-theme=dark]) .member-login.is-cover{padding-inline:16px!important}
+:root:not([data-theme=dark]) .member-login label{display:flex;flex-wrap:wrap;align-items:center;column-gap:2px;row-gap:8px}
+:root:not([data-theme=dark]) .member-login label>input{flex:1 0 100%}
 :root:not([data-theme=dark]) .member-login .mg-auth-tag{font-size:14px;line-height:1.6}
 :root:not([data-theme=dark]) .member-login input{background:#fff!important;border:1px solid #d9dce2!important;color:#1c1f24!important}
 :root:not([data-theme=dark]) .member-login input::placeholder{color:#8a919e}
@@ -113,3 +115,53 @@
 :root:not([data-theme=dark]) .mf-ps-stats small{font-size:14px}
 :root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-cta{background:#fff;border-top-color:#e4e6ea}
 :root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-go{min-height:44px;font:500 15px/1.4 var(--ds-font)}
+
+/* ---------- Water & meals (demo `water`, `water2`, `water3`): 3 equal add buttons, outline pills, flat tips ---------- */
+:root:not([data-theme=dark]) .wm-label{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .wm-head h1{font-weight:500}
+:root:not([data-theme=dark]) .water-view .wm-card:first-of-type .wm-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+:root:not([data-theme=dark]) .water-view .wm-chip{justify-content:center;min-height:44px;border-color:#d9dce2;font:600 15px/1.2 var(--ds-font)}
+:root:not([data-theme=dark]) .water-view .wm-chip:disabled{font-weight:500}
+:root:not([data-theme=dark]) .wm-stats strong{font:500 32px/1.2 var(--ds-head)}
+:root:not([data-theme=dark]) .wm-stats small{font-size:14px}
+:root:not([data-theme=dark]) .wm-qh{margin:4px 0 0;font:500 13px/1.6 var(--ds-font);color:#666d7a}
+:root:not([data-theme=dark]) .water-view .tips-fold{border:0;border-radius:0;background:transparent;box-shadow:none}
+:root:not([data-theme=dark]) .water-view .tips-fold>summary{min-height:44px;padding:8px 4px;font:500 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .water-view .tips-fold>summary>svg:first-child{display:none}
+:root:not([data-theme=dark]) .water-view .tips-fold[open]>:not(summary){margin:0 0 12px}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel h2{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel h3{font:500 15px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .water-view .tips-fold .panel :is(li,p){font-size:14px;line-height:1.6}
+
+/* ---------- AI Coach + settings/insights sheets (demo `coach`, `coachSet`, `coachNote`) ---------- */
+:root:not([data-theme=dark]) .mf-ch-cp{background:#fff}
+:root:not([data-theme=dark]) .mf-ch-send{width:40px;height:40px;background:#e8edf5}
+:root:not([data-theme=dark]) .mf-ch dialog{border-radius:16px 16px 0 0}
+:root:not([data-theme=dark]) .mf-ch dialog h2{font:600 20px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ch dialog .mf-ch-lead{font-size:14px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-ch dialog label{color:#666d7a;font:400 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ch dialog textarea{min-height:128px;border-color:#d9dce2;border-radius:8px;color:#1c1f24;font:400 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ch dialog .button.primary{min-height:44px;font:500 15px/1.3 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ch dialog h2+h2{font:500 16px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ch dialog h3{font:500 16px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ch dialog li{font-size:14px;line-height:1.6}
+
+/* ---------- Onboarding (demo obW, ob1..ob19, ob12r, ob18, obMake). The flow is the same dark photo design in both
+   themes, so these are not theme-scoped. Kept: bright orange selected state / CTA with dark text (owner decision). ---------- */
+.ob3-top small{font-weight:400}
+.ob3:not(.ob3-cover) .ob3-next{min-height:44px;font:500 15px/1.3 var(--ds-font)}
+.ob3-cover{padding-inline:20px}
+.ob3 .ob3c-text h1{font:500 20px/1.3 var(--ds-head)}
+.ob-pill{border-color:rgb(255 255 255/.2);background:rgb(255 255 255/.06);font:400 15px/1.3 var(--ds-font)}
+.ob-pill.on{font-weight:500}
+.ob3[data-step=year] .ob-wheel{margin-block:auto;padding-bottom:104px}
+/* Summary rows (demo `.mg-ob-sr`): 70 px, bold label, muted value, quiet Edit */
+.ob3-review button{min-height:70px}
+.ob3-review strong{font-weight:600}
+.ob3-review em{font:400 13px/1 var(--ds-font);color:rgb(255 255 255/.65)}
+/* Days per week and time per workout are segmented pills (demo `.mg-gseg`) */
+.ob3[data-step=schedule] .ob-pills{display:flex;flex-wrap:nowrap;gap:3px;padding:4px;border:1px solid rgb(255 255 255/.14);border-radius:999px;background:rgb(255 255 255/.08)}
+.ob3[data-step=schedule] .ob-pills .ob-pill,.ob3[data-step=schedule] .ob-pills.round .ob-pill{flex:1 1 0;width:auto;min-width:0;min-height:40px;padding:0 4px;border:0;background:transparent;text-align:center;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ob3[data-step=schedule] .ob-pills .ob-pill.on{background:#ff7e00;color:#1c1f24}
+.ob3[data-step=schedule] .ob3-label{margin:16px 0 0;font:400 14px/1.6 var(--ds-font);color:rgb(255 255 255/.7)}

@@ -17,7 +17,7 @@ type Water = { day: string; totalMl: number; targetMl: number; goalMl: number | 
 type Food = { id: string; meal: string; description: string; kcal: number; proteinG: number };
 type Energy = { targetIntake: number | null; protein: [number, number] | null; daily: { intake: number; protein: number }[]; foodsToday: Food[] };
 const mealNow = () => { const h = new Date().getHours(); return h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack'; };
-const fmt = (n: number) => n.toLocaleString('en-US').replace(/,/g, ' ');
+const fmt = (n: number) => n.toLocaleString('en-US');
 
 // Glass that fills with the day's water. Shape, layers and motion copied from the design "Water & meals" (mg-wc2-cup):
 // round tumbler with an elliptic rim and thick base, two waves drifting in opposite directions, a surface ellipse, and
@@ -96,6 +96,7 @@ export function WaterView() {
           <p><strong>{today.protein}<span> g</span></strong><small>{c.ofProtein.replace('{n}', e.protein ? String(e.protein[0]) : '—')}</small></p></div>
         {e.foodsToday.length > 0 && <ul className="wm-foods">{e.foodsToday.map(f => <li key={f.id}><span><b>{f.description}</b><small>{tt.meals[f.meal as keyof typeof tt.meals] ?? f.meal} · {f.kcal} kcal · {Math.round(f.proteinG)} g</small></span><button type="button" className="wm-rm" disabled={busy} onClick={() => void removeFood(f.id)}>{tt.remove2}</button></li>)}</ul>}
         <QuickFoodLog onSaved={loadEnergy}/>
+        <p className="wm-qh">{c.quick}</p>
         <div className="wm-chips" aria-label={c.quick}>{FOOD_PRESETS.slice(0, 6).map(p => <button key={p.key} type="button" className="wm-chip" disabled={busy} onClick={() => void addFood(p)}>{tt.foods[p.key]}</button>)}</div>
         <NutritionView tipsOnly/>
       </>}
