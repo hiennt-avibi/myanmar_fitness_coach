@@ -62,7 +62,7 @@ export function EnergyPanel() {
     <div className="balance-chart">{e.daily.map(d => <div key={d.day} className="balance-col" title={`${d.day}: ${d.balance ?? '—'}`}><div className="balance-bar-wrap"><div className={`balance-bar ${d.balance === null ? 'empty' : d.balance > 0 ? 'plus' : 'minus'}`} style={{ height: `${d.balance === null ? 4 : Math.max(4, Math.abs(d.balance) / maxAbs * 100)}%` }}/></div><small>{d.day.slice(8)}</small><small className="muted">{d.balance === null ? '—' : d.balance > 0 ? `+${d.balance}` : d.balance}</small></div>)}</div>
     <details className="body-form"><summary>{tt.bodyTitle}</summary>
       <form className="form-grid" onSubmit={saveBody}>
-        <label>{tt.height}<input type="number" min={120} max={230} value={body.heightCm} onChange={ev => setBody({ ...body, heightCm: ev.target.value })}/></label>
+        <label>{tt.height}<input type="number" min={110} max={230} value={body.heightCm} onChange={ev => setBody({ ...body, heightCm: ev.target.value })}/></label>
         <label>{tt.birthYear}<input type="number" min={1930} max={new Date().getFullYear() - 13} value={body.birthYear} onChange={ev => setBody({ ...body, birthYear: ev.target.value })}/></label>
         <label>{tt.sex}<select value={body.sex} onChange={ev => setBody({ ...body, sex: ev.target.value })}>{(['male', 'female', 'unspecified'] as const).map(s => <option key={s} value={s}>{tt.sexes[s]}</option>)}</select></label>
         <label>{tt.weightGoalLabel}<select value={body.weightGoal} onChange={ev => setBody({ ...body, weightGoal: ev.target.value })}>{(['lose', 'maintain', 'gain'] as const).map(g => <option key={g} value={g}>{tt.weightGoals[g]}</option>)}</select></label>
