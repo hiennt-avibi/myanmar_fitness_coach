@@ -11,6 +11,8 @@ import { useIntakeLanguage } from '@/shared/intake-language';
 import { DEFAULT_BODY_PREFERENCES, readBodyPreferences, type BodyPreferences } from '@/shared/body-preferences';
 import { dsUi } from '@/locales/ds-ui';
 import { NumberPicker } from './number-picker';
+import { meUi } from '@/locales/me-ui';
+import { Switch } from '../me/me-screens';
 import { bodyPlausible } from '@/shared/body-check';
 
 // Onboarding (design 2026-12-07): nine steps. Birth year, height and weight share one screen and a three-tab control.
@@ -24,7 +26,7 @@ const GYM_EQUIPMENT = ['machine', 'cable', 'dumbbell', 'barbell', 'bench', 'band
 const DEFAULT_DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 5], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 
 export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
-  const { data, refresh, go } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const q = tt.quiz, u = useIntakeLanguage();
+  const { data, refresh, go } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage(); const q = tt.quiz, u = useIntakeLanguage();
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
   const p = data.profile; const thisYear = new Date().getUTCFullYear();
   const [i, setI] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [making, setMaking] = useState(8);
@@ -54,13 +56,15 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const [minutes, setMinutes] = useState<number | null>(p?.intakeVersion === 1 ? p.sessionMinutes ?? null : null);
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [screening, setScreening] = useState({ ...EMPTY_HEALTH, ...p?.screening });
-  const [healthAnswered, setHealthAnswered] = useState(false);
+  const [healthAnswered, setHealthAnswered] = useState(false), [cleared, setCleared] = useState(false), [gear, setGear] = useState<string[]>([]);
+  const m = meUi[locale === 'my-MM' ? 'my' : 'en'];
+  const risky = screening.heart || screening.chestPain || screening.dizziness || screening.pregnancy;
   const [bodyPreferences] = useState<BodyPreferences>(() => readBodyPreferences((p as { bodyPreferences?: unknown })?.bodyPreferences ?? DEFAULT_BODY_PREFERENCES));
   const step: Step = STEPS[i];
   const age = thisYear - birthYear;
   const bodyOk = bodyPlausible(height, weight);
   const valid = step === 'sex' ? !!sex : step === 'goal' ? !!goal : step === 'level' ? !!level : step === 'place' ? !!place
-    : step === 'schedule' ? !!days && !!minutes : step === 'weekdays' ? weekdays.length === days : step === 'health' ? healthAnswered : step === 'weight' || step === 'review' ? bodyOk : true;
+    : step === 'schedule' ? !!days && !!minutes : step === 'weekdays' ? weekdays.length === days : step === 'health' ? healthAnswered && (!risky || cleared) : step === 'weight' || step === 'review' ? bodyOk : true;
   const titles: Record<Step, string> = { sex: ds.onbSex, year: ds.onbAge, height: ds.onbHeight, weight: ds.onbWeight, goal: ds.onbGoal, level: ds.onbLevel, place: ds.onbPlace, schedule: ds.onbSchedule, weekdays: ds.onbDays, health: ds.onbHealth, review: ds.onbReview };
   const errorMessage = !error ? '' : error === 'GOAL_BMI_TOO_LOW' ? u.lowWeightGoal : error === 'BODY_IMPLAUSIBLE' ? ds.bodyImplausible : error === 'HEALTH_REVIEW_REQUIRED' ? u.reviewRequired : error === 'UNAUTHORIZED' ? u.sessionExpired : error === 'INVALID_ORIGIN' ? u.retryConnection : error === 'INVALID_INPUT' ? u.checkAnswers : u.saveError;
   const goTo = (n: number) => setI(n);
@@ -77,10 +81,10 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
         goal: goal === 'muscle' ? 'build_muscle' : goal === 'strength' ? 'build_strength' : 'general_fitness',
         weightGoal: goal === 'lose' ? 'lose' : goal === 'muscle' ? 'gain' : 'maintain', experience: level,
         activityLevel: (p?.activityLevel as 'sedentary' | 'light' | 'active' | undefined) ?? 'light', trainingLocation: place,
-        equipment: place === 'home' ? ['body weight'] : ['body weight', ...(p?.equipment?.filter(e => e !== 'body weight').length ? p.equipment.filter(e => e !== 'body weight') : GYM_EQUIPMENT)],
+        equipment: place === 'home' ? ['body weight'] : ['body weight', ...(gear.length ? gear : p?.equipment?.filter(e => e !== 'body weight').length ? p.equipment.filter(e => e !== 'body weight') : GYM_EQUIPMENT)],
         daysPerWeek: days, sessionMinutes: minutes, weekdays, limitations: p?.limitations ?? '',
         weightUnit: p?.weightUnit ?? 'kg', distanceUnit: p?.distanceUnit ?? 'km', timezone: p?.timezone ?? 'Asia/Yangon',
-        screening, healthClearance: false, bodyPreferences });
+        screening, healthClearance: risky && cleared, bodyPreferences });
       try { localStorage.setItem('mingalar-location', place!); } catch { /* optional */ }
       await refresh(); go(doneView);
     } catch (e) { setError(e instanceof Error ? e.message : 'REQUEST_FAILED'); }
@@ -116,14 +120,14 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
       {step === 'goal' && pills(['lose', 'muscle', 'strength', 'fit'] as const, goal, setGoal, v => q.goals[v], 'col')}
       {step === 'level' && pills(['beginner', 'intermediate', 'advanced'] as const, level, setLevel, v => q.levels[v])}
       {/* design v3 (owner photos 2026-12-04): Home / Gym as two photo cards, like the sex step */}
-      {step === 'place' && <div className={`ob3-sex ob3-place ${places.length === 1 ? 'one' : ''}`}>{places.map(v => <button type="button" key={v} className={`ob3-person ${place === v ? 'on' : ''} ${v === 'gym' && gymLocked ? 'locked' : ''}`} aria-pressed={place === v} onClick={() => guardPlace(gymLocked, setPlace)(v)}>{v === 'gym' && gymLocked && <span className="mf-crown-badge ob3-crown"><Crown size={12} aria-hidden="true"/>Premium</span>}<img src={`/images/onboarding/place-${v}.webp`} alt="" draggable={false}/><span>{q.places[v]}</span>{place === v && <Check size={18} aria-hidden="true"/>}</button>)}</div>}
+      {step === 'place' && <><div className={`ob3-sex ob3-place ${places.length === 1 ? 'one' : ''}`}>{places.map(v => <button type="button" key={v} className={`ob3-person ${place === v ? 'on' : ''} ${v === 'gym' && gymLocked ? 'locked' : ''}`} aria-pressed={place === v} onClick={() => guardPlace(gymLocked, setPlace)(v)}>{v === 'gym' && gymLocked && <span className="mf-crown-badge ob3-crown"><Crown size={12} aria-hidden="true"/>Premium</span>}<img src={`/images/onboarding/place-${v}.webp`} alt="" draggable={false}/><span>{q.places[v]}</span>{place === v && <Check size={18} aria-hidden="true"/>}</button>)}</div>{place === 'gym' && <><h2 className="ob3-sub">{ds.onbEquipment}</h2><div className="ob-pills">{GYM_EQUIPMENT.map(k => { const on = gear.includes(k); return <button type="button" key={k} className={`ob-pill ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setGear(x => on ? x.filter(y => y !== k) : [...x, k])}>{t.equipmentLabels[k as keyof typeof t.equipmentLabels]}</button>; })}</div></>}</>}
       {step === 'schedule' && <><p className="ob3-label">{ds.daysPerWeek}</p>{pills([2, 3, 4, 5, 6], days, setDays, String, 'round')}
         <p className="ob3-label">{ds.timePerWorkout}</p>{pills([10, 20, 30, 45], minutes, setMinutes, v => `${v} ${tt.ux.min}`)}</>}
       {step === 'weekdays' && <><div className="ob-pills">{ds.weekdaysShort.map((w, d) => { const on = weekdays.includes(d); return <button type="button" key={w} className={`ob-pill ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && !!days && weekdays.length >= days} onClick={() => setWeekdays(x => on ? x.filter(y => y !== d) : [...x, d].sort((a, b) => a - b))}>{w}</button>; })}</div>
         <p className="ob3-hint">{ds.pickDays.replace('{n}', String(days ?? 0))} {weekdays.length}/{days}</p></>}
       {step === 'health' && <><div className="ob-pills">{Object.keys(EMPTY_HEALTH).filter(k => k !== 'pregnancy' || sex !== 'male').map(key => { const on = !!screening[key as keyof typeof screening]; return <button type="button" key={key} className={`ob-pill ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => { setScreening(v => ({ ...v, [key]: !on })); setHealthAnswered(true); }}>{u.conditions[key as keyof typeof u.conditions]}</button>; })}
         <button type="button" className={`ob-pill ${healthAnswered && !Object.values(screening).some(Boolean) ? 'on' : ''}`} onClick={() => { setScreening(EMPTY_HEALTH); setHealthAnswered(true); }}>{u.none}</button></div>
-        {(screening.heart || screening.chestPain || screening.dizziness || screening.pregnancy) && <p className="ob3-note" role="note">{u.reviewRequired}</p>}</>}
+        {risky && <><p className="ob3-note" role="note">{m.doctor} {u.reviewRequired}</p><Switch label={m.cleared} checked={cleared} onChange={setCleared}/></>}</>}
       {step === 'review' && <div className="ob3-review">{overview.map(([title, value, n]) => <button type="button" key={title} disabled={busy} onClick={() => edit(n)}><span><strong>{title}</strong><small>{value}</small></span><em>{ds.edit}</em></button>)}</div>}
     </div>
     <div className="ob3-foot">{errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}

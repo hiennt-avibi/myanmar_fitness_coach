@@ -58,3 +58,4 @@
 .mf-pref-opt.on{background:var(--mf-track);font-weight:500}
 .mf-pref-opt .me2-flag{flex:none;width:28px;height:20px;border-radius:4px;overflow:hidden;display:inline-block}
 .mf-pref-opt:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
+.ob3-sub{margin:20px 0 10px;font:500 16px/1.4 var(--ds-font);color:inherit}
