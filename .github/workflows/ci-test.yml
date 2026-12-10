@@ -1,0 +1,40 @@
+name: CI test and build
+
+# Test-only: no deploy, no secrets, disposable SQLite, no provider keys.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/dev-fixes
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build:
+    name: npm test, check:locales, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: file:/tmp/ci-fitness.db
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-not-a-real-secret-0123456789abcdef
+      PERSISTENCE_MODE: test
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx prisma generate
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm test
+      - run: npm run check:locales
+      - run: npm run build
