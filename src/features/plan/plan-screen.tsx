@@ -245,7 +245,7 @@ function EditPlan({ plan, back, openSchedule, saved }: { plan: PersonalPlan; bac
     <label className="mf-ps-field"><span>{p.level}</span><span className="mf-ps-select"><select value={level} onChange={e => setLevel(e.target.value as Level)}>
       {(['beginner', 'intermediate', 'advanced'] as const).map(l => <option key={l} value={l}>{t[l]}</option>)}</select><ChevronDown size={20} aria-hidden="true"/></span></label>
     <fieldset className="mf-ps-group"><legend>{p.focus}</legend><p className="mf-ps-muted">{p.focusHint}</p>
-      <div className="mf-ps-chips wrap">{FOCUS_AREAS.map(a => <button key={a} type="button" aria-pressed={focusOn(a)} className={`mf-ps-chip ${focusOn(a) ? 'on' : ''}`} onClick={() => setBody(b => ({ ...b, focusAreas: toggleFocus(b.focusAreas, a) }))}>{tt.quiz.details.focus[a]}</button>)}</div></fieldset>
+      <div className="mf-ps-chips wrap mf-ps-focus">{FOCUS_AREAS.map(a => <button key={a} type="button" aria-pressed={focusOn(a)} className={`mf-ps-chip ${focusOn(a) ? 'on' : ''}`} onClick={() => setBody(b => ({ ...b, focusAreas: toggleFocus(b.focusAreas, a) }))}>{tt.quiz.details.focus[a]}</button>)}</div></fieldset>
     <fieldset className="mf-ps-group"><legend>{p.duration}</legend>
       <div className="mf-ps-seg" role="radiogroup" aria-label={p.duration}>{MINUTES.map(m => <button key={m} type="button" role="radio" aria-checked={minutes === m} className={minutes === m ? 'on' : ''} onClick={() => setMinutes(m)}>{m} {tt.ux.min}</button>)}</div>
       <p className="mf-ps-muted">{p.durationHint}</p></fieldset>
