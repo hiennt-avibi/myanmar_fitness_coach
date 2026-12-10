@@ -2,6 +2,7 @@ import {expect,test,afterAll} from 'vitest';
 import {prisma} from '../src/shared/lib/prisma';
 import {syncDays,grantWorkoutCredit,gameSummary,updateGameSettings} from '../src/server/gamification';
 import {createPlan,startSession,finishSession,logSet} from '../src/server/services';
+import {activatePackage} from '../src/server/billing';
 import {notificationState,saveNotificationPreferences,tickUser,pushSubscriptionSchema} from '../src/server/notifications';
 const prefix='game-test-'+Date.now();
 afterAll(async()=>{await prisma.user.deleteMany({where:{id:{startsWith:prefix}}});await prisma.$disconnect();});
@@ -50,15 +51,15 @@ test('verified completion, no duplicate XP, no reward from app opens or backdate
 test('notification opt-in, quiet hours, deduplication, rate limit and unsubscribe',async()=>{
  const id=await user('notice'),now=new Date('2026-11-10T12:00:00Z');
  expect((await notificationState(id)).preferences.enabled).toBe(false);
- await saveNotificationPreferences(id,{enabled:true,reminders:true,milestones:true,summaries:true,restMessages:true,reminderMinute:0,quietStart:0,quietEnd:1439});
+ await saveNotificationPreferences(id,{enabled:true,reminders:true,milestones:true,summaries:false,restMessages:true,reminderMinute:0,quietStart:0,quietEnd:1439});
  await tickUser(id,now);expect((await notificationState(id)).items).toHaveLength(0);
- await saveNotificationPreferences(id,{enabled:true,reminders:true,milestones:true,summaries:true,restMessages:true,reminderMinute:0,quietStart:0,quietEnd:0});
+ await saveNotificationPreferences(id,{enabled:true,reminders:true,milestones:true,summaries:false,restMessages:true,reminderMinute:0,quietStart:0,quietEnd:0});
  await tickUser(id,now);await tickUser(id,now);
  // 18:30 Yangon on a planned rest day: one rest message + one water nudge (no water logged), each deduplicated per day
  const first=(await notificationState(id)).items as {type:string}[];expect(first.filter(x=>x.type!=='water')).toHaveLength(1);expect(first.filter(x=>x.type==='water')).toHaveLength(1);expect(first).toHaveLength(2);
  await prisma.notificationJob.createMany({data:[1,2,3].map(n=>({userId:id,key:'milestone-test-'+n,type:'milestone',day:'2026-11-10'}))});
  await tickUser(id,now);expect((await notificationState(id)).items).toHaveLength(3); // at most 3 per day
- await saveNotificationPreferences(id,{enabled:false,reminders:true,milestones:true,summaries:true,restMessages:true,reminderMinute:0,quietStart:0,quietEnd:0});
+ await saveNotificationPreferences(id,{enabled:false,reminders:true,milestones:true,summaries:false,restMessages:true,reminderMinute:0,quietStart:0,quietEnd:0});
  expect(await prisma.notificationJob.count({where:{userId:id,status:'pending'}})).toBe(0);
  expect(pushSubscriptionSchema.safeParse({endpoint:'https://127.0.0.1/push',keys:{auth:'a'.repeat(22),p256dh:'a'.repeat(87)}}).success).toBe(false);
 });
@@ -66,8 +67,13 @@ test('weekly summary contains real previous-week credit counts',async()=>{
  const id=await user('weekly'),monday=new Date('2026-11-16T12:00:00Z');
  await prisma.$transaction(tx=>syncDays(tx,id,new Date('2026-11-09T12:00:00Z')));
  await prisma.gameDay.updateMany({where:{userId:id,day:'2026-11-09'},data:{kind:'complete'}});
+ // Weekly report is a package benefit (server-enforced): give this account a package that ticks progress_review
+ const day=await prisma.billingPackage.findUniqueOrThrow({where:{id:'pkg-day'}});
+ await prisma.billingPackage.update({where:{id:'pkg-day'},data:{features:[...new Set([...(day.features as string[]),'progress_review'])]}});
+ try{await activatePackage(id,'pkg-day','mytel:'+id);
  await saveNotificationPreferences(id,{enabled:true,reminders:false,milestones:false,summaries:true,restMessages:false,reminderMinute:0,quietStart:0,quietEnd:0});
  await tickUser(id,monday);
  const inbox=await notificationState(id);
  expect(inbox.items.find(item=>item.type==='weekly')?.summary).toEqual({week:'2026-11-09',count:1,goal:3});
+ }finally{await prisma.billingPackage.update({where:{id:'pkg-day'},data:{features:day.features as never}});}
 });
