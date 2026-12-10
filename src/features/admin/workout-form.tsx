@@ -117,8 +117,9 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
         <div>
           <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
           <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
-          <label>{tr("Kiểu")}<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value as WorkoutDraft['mode'], showPicker: e.target.value === 'curated' })}><option value="auto">{tr("Tự động theo nhóm cơ (10/15/20 phút)")}</option><option value="curated">{tr("Chọn video")}</option></select></label>
+          <label>{tr("Kiểu")}<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value as WorkoutDraft['mode'], showPicker: e.target.value === 'curated' })}><option value="auto">{tr("Tự động theo nhóm cơ")}</option><option value="curated">{tr("Chọn video")}</option></select></label>
           <label>{tr("Phút")}<select value={form.minutes} onChange={e => setForm({ ...form, minutes: Number(e.target.value) as WorkoutDraft['minutes'] })}>{WORKOUT_MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
+          <p className="ds-support">{tr("{m} phút · {n} bài").replaceAll('{m}', String(form.minutes)).replaceAll('{n}', String(cap))}</p>
         </div>
       </div>
       {form.mode === 'curated' && <div className="hc-picker">
