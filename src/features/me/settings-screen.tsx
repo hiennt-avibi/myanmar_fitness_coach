@@ -49,7 +49,7 @@ export function SettingsScreen() {
 function Flag({ children, viewBox }: { children: ReactNode; viewBox: string }) {
   return <span className="me2-flag" aria-hidden="true"><svg viewBox={viewBox} width="100%" height="100%" preserveAspectRatio="xMidYMid slice">{children}</svg></span>;
 }
-function FlagMyanmar() {
+export function FlagMyanmar() {
   return <Flag viewBox="0 0 60 40">
     <rect width="60" height="13.4" fill="#FECB00"/>
     <rect y="13.3" width="60" height="13.4" fill="#34B233"/>
@@ -57,7 +57,7 @@ function FlagMyanmar() {
     <polygon points="30,10 32.47,17.6 40.46,17.6 33.99,22.3 36.47,29.9 30,25.2 23.53,29.9 26.01,22.3 19.54,17.6 27.53,17.6" fill="#fff"/>
   </Flag>;
 }
-function FlagEnglish() {
+export function FlagEnglish() {
   return <Flag viewBox="0 0 60 30">
     <rect width="60" height="30" fill="#012169"/>
     <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6"/>

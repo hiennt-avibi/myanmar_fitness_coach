@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, CalendarCheck, ChevronRight, Crown, Settings, Sparkles, UserRound, Zap } from 'lucide-react';
+import { Bell, CalendarCheck, ChevronRight, Crown, Languages, Palette, Settings, Sparkles, UserRound, Zap } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
+import { useThemeMode } from '@/shared/theme';
 import { gameApi } from '@/shared/game-client';
 import { meUi } from '@/locales/me-ui';
 import { openMeScreen } from './me-screens';
@@ -10,12 +11,14 @@ import { SignOutRow } from '../profile/sign-out';
 import { openPlans, useBilling } from '../billing/use-billing';
 import { plansUi } from '@/locales/plans-ui';
 import { openPlanSchedule } from '../plan/plan-screen';
+import { PrefSheet } from './me-prefs';
 
 // "Me" (owner design 2026-12-03 m0): centred avatar, name, "member since · workouts", and four destinations.
 // Progress numbers, streak and achievements live on the Progress tab; sign-out stays on Me.
 export function MeView() {
   const { data, go } = useApp(); const { locale } = useLanguage(); const m = meUi[locale === 'my-MM' ? 'my' : 'en'];
   const { name } = splitIdentity(data.user.name, data.user.email);
+  const theme = useThemeMode(); const [pref, setPref] = useState<'language' | 'theme' | null>(null);
   const [unread, setUnread] = useState<number | null>(null); const [weekdays, setWeekdays] = useState<number[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -32,7 +35,9 @@ export function MeView() {
     { icon: UserRound, title: m.profileBody, hint: [...(body.length ? body : [m.addBody]), m.healthCheck].join(' · '), open: () => openMeScreen(go, 'body') },
     { icon: CalendarCheck, title: m.schedule, hint: weekdays === null ? '…' : weekdays.length ? weekdays.map(d => m.days[d]).join(' · ') : m.scheduleNone, open: () => openPlanSchedule(go, 'me') },
     { icon: Bell, title: m.notifications, hint: unread === null ? '…' : unread ? m.unread.replace('{n}', String(unread)) : m.allRead, open: () => go('inbox') },
-    { icon: Settings, title: m.settings, hint: m.settingsHint, open: () => openMeScreen(go, 'settings') },
+    { icon: Languages, title: m.language, hint: locale === 'my-MM' ? 'မြန်မာ' : 'English', open: () => setPref('language') },
+    { icon: Palette, title: m.theme, hint: m.themes[theme], open: () => setPref('theme') },
+    { icon: Settings, title: m.settings, hint: '', open: () => openMeScreen(go, 'settings') },
   ];
   // owner design "Me" / "Me · Premium" (mingalar-fit-screens 2026-12-04): one profile card with the package badge,
   // workouts and the credit balance; Free adds an "Upgrade to Premium" banner; flat rows; a full-width Sign out.
@@ -65,12 +70,13 @@ export function MeView() {
     <div className="mf-me-rows">
       {rows.map(({ icon: Icon, title, hint, open }, i) => <button type="button" key={title} className={`mf-me-row ${i === 2 ? 'gap' : ''}`} onClick={open}>
         <Icon size={22} aria-hidden="true"/>
-        <strong>{title}</strong>{i === 2 && <em>{hint}</em>}
+        <strong>{title}</strong>{hint && i >= 2 && i < 5 && <em>{hint}</em>}
         <ChevronRight className="mf-lr-go" size={18} aria-hidden="true"/>
       </button>)}
     </div>
     {/* owner request: sign-out stays on Me only */}
     <SignOutRow pill/>
+    <PrefSheet kind={pref} close={() => setPref(null)}/>
   </section>;
 }
 

@@ -50,3 +50,11 @@
 .mf-lib-sheet .mf-lib-chip{background:var(--mf-track);color:var(--ds-ink)}
 .mf-lib-sheet .mf-lib-chip.on{background:color-mix(in srgb,var(--mf-link) 14%,transparent);color:var(--ds-ink)}
 .mf-lib-sheet .mf-qw-apply{margin-top:20px}
+
+/* Me: Language and Theme pickers */
+.mf-pref-list{display:flex;flex-direction:column;gap:4px}
+.mf-pref-opt{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 8px;border:0;border-radius:12px;background:none;color:var(--ds-ink);font:400 16px/1.4 var(--ds-font);text-align:left;cursor:pointer}
+.mf-pref-opt>span:not(.me2-flag){flex:1}
+.mf-pref-opt.on{background:var(--mf-track);font-weight:500}
+.mf-pref-opt .me2-flag{flex:none;width:28px;height:20px;border-radius:4px;overflow:hidden;display:inline-block}
+.mf-pref-opt:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
