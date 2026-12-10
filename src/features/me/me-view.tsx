@@ -29,7 +29,6 @@ export function MeView() {
   const p = data.profile; const w = data.measurements[0]?.weightKg ?? null;
   const unit = p?.weightUnit === 'lb' ? 'lb' : 'kg';
   const body = [p?.heightCm ? `${fmt(p.heightCm)} cm` : '', w ? `${fmt(unit === 'lb' ? w / 0.45359237 : w)} ${unit}` : ''].filter(Boolean);
-  const since = memberSince(data.user.createdAt, locale);
   const n = data.stats.completed;
   const rows: { icon: typeof Bell; title: string; hint: string; open: () => void }[] = [
     { icon: UserRound, title: m.profileBody, hint: [...(body.length ? body : [m.addBody]), m.healthCheck].join(' · '), open: () => openMeScreen(go, 'body') },
@@ -44,7 +43,7 @@ export function MeView() {
   const { billing } = useBilling(), x = plansUi[locale === 'my-MM' ? 'my' : 'en'];
   const pkg = billing?.packages.find(p => p.id === billing.packageId), premium = !!pkg, c = billing?.credits;
   const nf = (v: number) => new Intl.NumberFormat('en-US').format(v);
-  const balanceNote = !c ? '' : pkg && billing?.packageUntil ? x.daysLeft(Math.max(0, Math.ceil((new Date(billing.packageUntil).getTime() - Date.now()) / 86400000))) : c.once ? x.freeLeft(c.free, c.freeDaily) : x.freeToday(c.free, c.freeDaily);
+  const balanceNote = !c ? '' : pkg && billing?.packageUntil ? x.daysLeft(Math.max(0, Math.ceil((new Date(billing.packageUntil).getTime() - Date.now()) / 86400000))) : c.once ? x.freeOnce(c.freeDaily) : x.freeDaily(c.freeDaily);
   return <section className="ds-me mf-me mf-me3">
     <article className="mf-me-card">
       <div className="mf-me-id">
@@ -52,8 +51,7 @@ export function MeView() {
         <span className="mf-me-who">
           <span className={`mf-me-tier ${premium ? 'premium' : ''}`}>{premium ? <Crown size={14} aria-hidden="true"/> : <Sparkles size={14} aria-hidden="true"/>}{premium ? (locale === 'my-MM' ? pkg!.nameMy : pkg!.nameEn) : x.free}</span>
           <h1>{name}</h1>
-          <small>{n === 1 ? m.workout1 : m.workouts.replace('{n}', String(n))}{since ? ` · ${m.memberSince.replace('{date}', since)}` : ''}</small>
-          {!premium && c && <small>{c.once ? x.freeOnce(c.freeDaily) : x.freeDaily(c.freeDaily)}</small>}
+          <small>{n === 1 ? m.workout1 : m.workouts.replace('{n}', String(n))}</small>
         </span>
       </div>
       <button type="button" className="mf-me-credits" onClick={() => go('credits')}>
@@ -81,12 +79,6 @@ export function MeView() {
 }
 
 const fmt = (v: number) => String(Math.round(v * 10) / 10);
-function memberSince(createdAt: string | undefined, locale: string) {
-  if (!createdAt) return '';
-  const d = new Date(createdAt); if (Number.isNaN(d.getTime())) return '';
-  try { return d.toLocaleDateString(locale === 'my-MM' ? 'my-MM' : 'en-GB', { month: 'short', year: 'numeric', timeZone: 'Asia/Yangon' }); } catch { return String(d.getFullYear()); }
-}
-
 /** Phone sign-ups are named "<name> <phone>" and have a placeholder email: show the name and a masked phone. */
 export function splitIdentity(fullName: string, email: string) {
   const m = fullName.trim().match(/^(.*?)\s*(\+?\d[\d ]{6,})$/);

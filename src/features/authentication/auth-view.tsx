@@ -90,7 +90,7 @@ export function AuthView({ signedIn, close }: { signedIn: () => Promise<void>; c
     <div className="mg-auth-bar">
       {close && <button type="button" className="mg-auth-x" aria-label={x.back} onClick={close}><X size={22} aria-hidden="true"/></button>}
       <button type="button" className="mg-auth-lang" aria-label={my ? 'Myanmar' : 'English'} onClick={() => setLocale(my ? 'en' : 'my-MM')}>
-        {my ? <FlagMy/> : <FlagEn/>}<span>{my ? 'MY' : 'EN'}</span>
+        {my ? <FlagMy/> : <FlagEn/>}<span>{my ? 'မြန်မာ' : 'English'}</span>
       </button>
     </div>
     <div className="mg-auth-logo" aria-label="My Fitness">
@@ -102,7 +102,7 @@ export function AuthView({ signedIn, close }: { signedIn: () => Promise<void>; c
       <p className="mg-auth-tag">{x.intro}</p>
     </div>
     <form className="form-stack phone-login-form" noValidate onSubmit={submit}>
-      <label>{p.phone}
+      <label>{p.phone}<span className="mg-auth-req" aria-hidden="true">*</span>
         <input type="tel" autoComplete="tel" inputMode="tel" value={phone} placeholder={p.phoneHint} maxLength={32} readOnly={needsOtp || busy}
           aria-invalid={!!message && !needsOtp} onBlur={() => { if (!needsOtp) setError(phoneError(phone, false)); }}
           onChange={e => { setPhone(e.target.value); setError(current => current ? phoneError(e.target.value, false) : ''); }}/>
