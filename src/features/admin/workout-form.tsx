@@ -6,22 +6,22 @@ import { Modal } from '@/shared/ui';
 import { minutesFor } from '@/shared/plan';
 import { suggestedItem } from '@/shared/suggest';
 import type { Exercise } from '@/shared/types';
+import { isWorkoutMinutes, WORKOUT_MINUTES, type WorkoutMinutes } from '@/shared/workout-length';
 import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { groupOf, placesOf } from './catalog-filters';
 import { posOf, uploadCmsImage, type AdminWorkout, type LibraryVideo } from './section-types';
 
-const MINUTES = [10, 15, 20, 30] as const;
 const GROUP_LABELS: Record<string, string> = { chest: 'Ngực', back: 'Lưng', shoulders: 'Vai', arms: 'Tay', legs: 'Chân · mông', core: 'Bụng · core', prep: 'Khởi động / giãn cơ', none: 'Chưa chọn nhóm cơ' };
 
 export type PickedItem = { exerciseId: string; catalogVideoId: string | null };
 export type WorkoutDraft = {
   id?: string; sectionId: string; titleEn: string; titleMy: string; imageUrl: string; x: number; y: number;
-  minutes: typeof MINUTES[number]; mode: 'auto' | 'curated'; seed: boolean; items: PickedItem[]; showPicker: boolean;
+  minutes: WorkoutMinutes; mode: 'auto' | 'curated'; seed: boolean; items: PickedItem[]; showPicker: boolean;
 };
 
 export function workoutDraft(sectionId: string, workout?: AdminWorkout, showPicker = false): WorkoutDraft {
   const pos = posOf(workout?.imagePos ?? '');
-  const minutes = workout && (MINUTES as readonly number[]).includes(workout.minutes) ? workout.minutes as WorkoutDraft['minutes'] : 15;
+  const minutes = workout && isWorkoutMinutes(workout.minutes) ? workout.minutes : 15;
   return workout ? {
     id: workout.id, sectionId, titleEn: workout.titleEn, titleMy: workout.titleMy, imageUrl: workout.imageUrl,
     x: pos.x, y: pos.y, minutes, mode: showPicker ? 'curated' : workout.mode, seed: workout.seed,
@@ -111,7 +111,7 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
           <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
           <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
           <label>{tr("Kiểu")}<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value as WorkoutDraft['mode'], showPicker: e.target.value === 'curated' })}><option value="auto">{tr("Tự động theo nhóm cơ (10/15/20 phút)")}</option><option value="curated">{tr("Chọn video")}</option></select></label>
-          {form.mode === 'auto' && <label>{tr("Phút")}<select value={form.minutes} onChange={e => setForm({ ...form, minutes: Number(e.target.value) as WorkoutDraft['minutes'] })}>{MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>}
+          {form.mode === 'auto' && <label>{tr("Phút")}<select value={form.minutes} onChange={e => setForm({ ...form, minutes: Number(e.target.value) as WorkoutDraft['minutes'] })}>{WORKOUT_MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>}
         </div>
       </div>
       {form.mode === 'curated' && <div className="hc-picker">

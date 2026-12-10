@@ -2,8 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
-import { ApiError } from './validation';
 import { canonicalMuscles } from '@/shared/section-muscle-keys';
+import { workoutMinutesSchema } from '@/shared/workout-length';
+import { ApiError } from './validation';
 import { assertMuscles, focusFromMuscles, musclesFromFocus, parseMuscles } from './section-muscles';
 
 const PLACES = ['home', 'gym'] as const;
@@ -37,7 +38,7 @@ const sectionSave = z.object({
   showOnWorkouts: z.boolean(),
   status: z.enum(['draft', 'published']),
   place: z.enum(PLACES),
-  todayMinutes: z.union([z.literal(10), z.literal(15), z.literal(20), z.literal(30), z.null()]).optional(),
+  todayMinutes: workoutMinutesSchema.nullable().optional(),
 }).strict();
 
 const itemSave = z.object({
@@ -52,7 +53,7 @@ const workoutSave = z.object({
   titleMy: z.string().trim().min(1).max(120),
   imageUrl: z.string().trim().min(1).max(300),
   imagePos: z.string().regex(IMAGE_POS).optional(),
-  minutes: z.union([z.literal(10), z.literal(15), z.literal(20), z.literal(30)]),
+  minutes: workoutMinutesSchema,
   mode: z.enum(['auto', 'curated']),
   status: z.enum(['draft', 'published']),
   items: z.array(itemSave).max(20).optional(),

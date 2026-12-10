@@ -2,12 +2,12 @@ import en from '@/locales/training-en';
 import my from '@/locales/training-my';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
+import { isWorkoutMinutes, type WorkoutMinutes } from '@/shared/workout-length';
 import { areaForFocus, bannersFor, todayBanners, type Area } from '@/features/home/workout-catalog';
 import { featureOpen } from './billing';
 import { userModes } from './training-modes';
 
-const MINUTES = [10, 15, 20, 30] as const;
-type Minutes = (typeof MINUTES)[number];
+type Minutes = WorkoutMinutes;
 const COPY = { en: en.ux.home.banners as Record<string, string>, my: my.ux.home.banners as Record<string, string> };
 const GUEST = '__home_collections_guest__';
 
@@ -63,7 +63,7 @@ export async function listHomeCollections(userId: string | null, place: 'home' |
   }
   const cards: HomeCollectionCard[] = [];
   for (const row of [...chosen.values()].sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug))) {
-    const minutes = (MINUTES as readonly number[]).includes(row.minutes) ? row.minutes as Minutes : null;
+    const minutes = isWorkoutMinutes(row.minutes) ? row.minutes : null;
     const title = titleOf(row.slug, row.title);
     const focus = row.focus?.trim() || '';
     const img = row.imageUrl?.trim() || known.get(row.slug)?.img || '';

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { GYM_BANNERS, HOME_BANNERS } from '@/features/home/workout-catalog';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
+import { workoutMinutesSchema } from '@/shared/workout-length';
 import { ApiError } from './validation';
 import { homeCollectionSeedRows } from './home-collection-seed';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
@@ -25,7 +26,7 @@ const saveSchema = z.object({
   titleMy: z.string().trim().min(1).max(120),
   imageUrl: z.string().trim().min(1).max(300),
   imagePos: z.string().regex(IMAGE_POS),
-  minutes: z.union([z.literal(10), z.literal(15), z.literal(20), z.literal(30)]),
+  minutes: workoutMinutesSchema,
   place: z.enum(PLACES),
   showOnToday: z.boolean(),
   status: z.enum(['draft', 'published']),
