@@ -150,3 +150,15 @@ Update 4b (same chip on every onboarding step, measured at 390x844 on demo and a
 - `ob10` stays segmented (demo is segmented): pills 49.6 px high, 4 px padding and gap, 8 % glass, 14 % border; 40 px items (66.6 wide days, 84.2 minutes), selected gradient at weight 500; labels 14/400 at 70 % white; equal to the demo within 0.1 px.
 - Locked Next on every step: orange at 0.45 opacity (was a white pill).
 - Not changed: "n of N days picked" hint (demo clone puts the count in the title), health background (demo shows a body diagram), doctor switch (demo ob12 has none). Not measured: Myanmar, 320/1440 px, dark theme (onboarding surface is dark in both themes; only light driven).
+
+## Player sync (Ready / Active / Rest / End-workout sheet), file `src/app/ui-sync-player.css`
+
+Presentation only; timers, voice, music, set logging and the 10 s countdown (the app already uses 10 s like the demo) are unchanged. Measured at 390x844 against `view2.html?s=player|active|rest|endq`.
+
+| State | Result |
+|---|---|
+| Ready (`player`) | Fixed: full-bleed exercise media (69 % height, cover, fade) under a 55 % scrim, white "Ready to go!" 28/500, 140/800 countdown, `n/total` 14, name 20/500 over the media; bottom panel 56/800 target time, name 20/500, 64 px Start with 20 px corners; last 3 s hide everything but the number. Open: the voice/music/full-screen buttons stay visible (needed to enable audio); the demo has none. Panel time shows the set target (timed) or the estimated set length, not the countdown. |
+| Active (`active`) | Fixed: media 390x570 cover with 34 % fade, chip 85x28, clock 56/800 left, name 20/500, 358x64 pill bar (20 px corners, ink 8 %) that fills orange as the set runs, 56x56 icon buttons at the same x positions, 40 px glass back/audio buttons with 12 px pitch. Intentional: brand orange fill instead of the demo rust. |
+| Rest (`rest`) | Fixed: mint tint page, "Rest" 30/600, 76/700 clock, 128x54 Pause + Skip buttons (Pause really pauses the rest timer), "Next n/total" 15, name 19/500 with dose 15/500, 366x206 card (24 px corners) with a 4 px orange progress line. Open: clock group sits ~10 px higher than the demo in the browser pane (the demo simulates a 44 px status bar). |
+| End workout (`endq`) | Fixed: 16 px top corners, centred 20/600 title, 48 px pill reasons. Open: no X close button (Keep going closes it). |
+| Done / doneP | Open: the app keeps its two-step summary then feedback flow (and the summary is only reached by completing every set), the demo merges both on one scroll screen. Not restyled to avoid changing the finish/feedback logic. |

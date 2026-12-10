@@ -236,25 +236,28 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
     {cur && phase==='rest' && (()=>{ const wv=workoutVoice[locale==='my-MM'?'my':'en'];
       const dose=(cur.timed?tt.doseSeconds:tt.doseReps).replace('{sets}',String(cur.sets)).replace('{target}',String(cur.target));
       return <div className="pr-rest" role="group" aria-label={u.rest}>
-        <div className="pr-top"><h2 className="pr-lab">{switching?wv.switchSide:wv.takeRest}</h2>
-          <span key={restLeft} className="pr-t" role="timer" aria-live="off">{mmss(restLeft)}</span></div>
-        <div className="pr-nx"><span className="pr-k">{wv.nextMovement.replace('{a}',String(Math.max(1,currentExercise+1))).replace('{b}',String(progressRows.length))}</span>
-          <b className="pr-n">{nm(cur.exercise)}{side?` · ${side}`:''}</b><small className="pr-d">{dose}</small></div>
-        <div className="player-media pr-card">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
-        <button type="button" className="pr-skip" disabled={busy} onClick={()=>setRestLeft(0)}>{u.skipRest}</button>
+        <div className="pr-top"><h2 className="pr-lab">{switching?wv.switchSide:u.rest}</h2>
+          <span key={restLeft} className="pr-t" role="timer" aria-live="off">{mmss(restLeft)}</span>
+          <div className="pr-act">
+            <button type="button" className="pr-pause" disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<><Play size={18}/>{u.resumeTimer}</>:<><Pause size={18}/>{u.pause}</>}</button>
+            <button type="button" className="pr-skip" disabled={busy} onClick={()=>setRestLeft(0)}>{u.skipRest}<SkipForward size={18}/></button></div></div>
+        <div className="pr-nx"><span className="pr-k">{u.next} {Math.max(1,currentExercise+1)}/{progressRows.length}</span>
+          <p className="pr-nn"><b className="pr-n">{nm(cur.exercise)}{side?` · ${side}`:''}</b><small className="pr-d">{dose}</small></p></div>
+        <div className="player-media pr-card">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}<i className="pr-pg" style={{width:`${restTotal?Math.min(100,restLeft/restTotal*100):0}%`}}/></div>
       </div>; })()}
     {/* design "1 · Get ready" + "2 · Đang tập" (2026-12-04 rev): one layout. Full-bleed video; panel with state chip +
         position, name, centred clock, thin orange progress, then Prev / round play / Next. In Get ready, play and Next start now. */}
     {cur && (phase==='work'||phase==='ready') && (()=>{ const ready=phase==='ready', wv=workoutVoice[locale==='my-MM'?'my':'en'];
       const pct=Math.min(100,Math.max(0,ready?(readyTotal-count)/Math.max(1,readyTotal)*100:cur.timed?(cur.target-timer)/Math.max(1,cur.target)*100:gymElapsed/Math.max(1,gymTargetSeconds)*100));
       const clock=ready?count:cur.timed?timer:gymRemaining;
-      return <div className={`minimal-stage pw-stage ${ready?'pw-ready':''}`}>
+      return <div className={`minimal-stage pw-stage ${ready?'pw-ready':''}${ready&&count<=3?' is-last3':''}`}>
       <div className="player-media">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
+      {ready&&<div className="pw-gr" role="group" aria-label={u.readyToGo}><h1 className="pw-gr-h">{u.readyToGo}</h1><span className="pw-gr-n" role="timer" aria-live="off">{count}</span><p className="pw-gr-c">{Math.max(1,currentExercise+1)}/{progressRows.length}</p><p className="pw-gr-en">{nm(cur.exercise)}{side?` · ${side}`:''}</p></div>}
       <div className="pw-panel">
         <div className="pw-row"><span className="pw-chip">{ready?u.readyToGo:isStretch(cur.exercise)?[stretchUi[locale==='my-MM'?'my':'en'].badge,side].filter(Boolean).join(' · '):side || u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))}</span><span className="pw-pos">{Math.max(1,currentExercise+1)} / {progressRows.length} {u.exercises}</span></div>
         <h2 className="pw-name">{nm(cur.exercise)}{ready&&side?` · ${side}`:''}</h2>
         {ready&&<small className="pw-dose">{(cur.timed?tt.doseSeconds:tt.doseReps).replace('{sets}',String(cur.sets)).replace('{target}',String(cur.target))}</small>}
-        <strong key={`${phase}:${clock}`} className="pw-t" role="timer" aria-live="off">{mmss(clock)}</strong>
+        <strong key={`${phase}:${clock}`} className="pw-t" role={ready?undefined:'timer'} aria-live="off">{mmss(ready?(cur.timed?cur.target:gymTargetSeconds):clock)}</strong>
         {!ready&&!cur.timed&&<p className="pw-gym"><small>{gymRemaining>0?copy.estimatedSet:copy.finishSet}</small><button type="button" className="text-button gym-target" onClick={()=>{setEditLoad(true);setPaused(true);}}>{reps} {u.reps}{perSide?` · ${tt.perSide}`:''} · {kg} {unit}</button></p>}
         <div className="pw-prog" role="progressbar" aria-label={ready?u.readyToGo:u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{width:`${pct}%`}}/><b style={{left:`${pct}%`}}/></div>
         {ready

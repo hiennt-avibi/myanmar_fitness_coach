@@ -1,0 +1,100 @@
+/* Player sync with the reference demo (view2: player / active / rest / endq). Loaded last. Presentation only:
+   timers, voice, music and the set log are untouched. Values measured from the demo at 390x844. */
+.minimal-player{--pl-top:max(12px,env(safe-area-inset-top));--pl-bot:calc(16px + max(20px,env(safe-area-inset-bottom)))}
+
+/* ---------- Segment track: overlay on the media, 4px pills, 16px gutters ---------- */
+.minimal-player:is(.phase-work,.phase-ready) .player-exercise-track{position:absolute;z-index:5;top:var(--pl-top);left:0;right:0;width:auto;height:4px;padding:0 16px;margin:0;background:none;gap:4px}
+.minimal-player:is(.phase-work,.phase-ready) .player-exercise-track>span{height:4px;border-radius:999px;background:color-mix(in srgb,#05070c 14%,transparent)}
+.minimal-player.phase-ready .player-exercise-track>span{border-radius:2px;background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.minimal-player.phase-ready .player-exercise-track>.is-current{background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.minimal-player.phase-work .player-exercise-track>.is-current{background:color-mix(in srgb,#ff7e00 35%,transparent)}
+.minimal-player.phase-work .player-exercise-track i{background:#ff7e00}
+.minimal-player:is(.phase-work,.phase-ready) .player-bar{top:calc(var(--pl-top) + 16px)}
+.minimal-player:is(.phase-work,.phase-ready) .workout-audio{top:calc(var(--pl-top) + 16px)!important}
+.minimal-player:is(.phase-work,.phase-ready){padding-top:0!important}
+
+/* ---------- Get ready: full-bleed exercise media under a 55% scrim, big white countdown ---------- */
+.minimal-player.phase-ready{overflow:hidden;isolation:isolate}
+.minimal-player.phase-ready .pw-stage{position:static;display:flex!important;flex-direction:column;grid-template-rows:none!important;min-height:0}
+.minimal-player.phase-ready .pw-stage::before{content:'';position:absolute;inset:0;z-index:1;background:color-mix(in srgb,var(--surface) 55%,transparent);pointer-events:none}
+.minimal-player.phase-ready .pw-stage>.player-media{position:absolute;z-index:0;top:0;left:0;right:0;height:69dvh!important;max-height:none!important;width:100%;border-radius:0;-webkit-mask-image:linear-gradient(#000 calc(100% - 128px),rgb(0 0 0/.5) calc(100% - 64px),transparent);mask-image:linear-gradient(#000 calc(100% - 128px),rgb(0 0 0/.5) calc(100% - 64px),transparent)}
+.minimal-player.phase-ready .pw-stage>.player-media video{object-fit:cover!important;object-position:50% 40%!important}
+.minimal-player.phase-ready .player-back{background:transparent!important;color:var(--ink)!important;z-index:6}
+.minimal-player.phase-ready .workout-audio{z-index:6}
+.pw-gr{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(var(--pl-top) + 72px) 24px 0;text-align:center;color:#fff;text-shadow:0 1px 12px rgb(5 7 12/.35)}
+.pw-gr>*{margin:0}
+.pw-gr-h{font:500 28px/1.2 var(--ds-font);color:#fff!important}
+.pw-gr-n{display:block;min-width:2ch;font:800 140px/1 var(--ds-font);font-variant-numeric:tabular-nums}
+.pw-gr-c{font:400 14px/1.4 var(--ds-font)}
+.pw-gr-en{font:500 20px/1.3 var(--ds-font)}
+.pw-stage:not(.pw-ready) .pw-gr{display:none}
+@media(prefers-reduced-motion:no-preference){.pw-gr-n{animation:plTick .25s ease-out}}
+@keyframes plTick{from{transform:scale(.94);opacity:.6}}
+.minimal-player.phase-ready .pw-stage.is-last3 :is(.pw-gr-h,.pw-gr-c,.pw-gr-en,.pw-start){visibility:hidden}
+.minimal-player.phase-ready .pw-stage.is-last3~.player-back,.minimal-player.phase-ready:has(.is-last3) .player-back{visibility:hidden}
+.minimal-player.phase-ready .pw-panel{position:relative;z-index:2;background:transparent!important;padding:0 16px var(--pl-bot)!important;gap:0}
+.minimal-player.phase-ready .pw-row,.minimal-player.phase-ready .pw-dose,.minimal-player.phase-ready .pw-prog{display:none}
+.minimal-player.phase-ready .pw-t{order:1;align-self:flex-start;font:800 56px/1 var(--ds-font)!important}
+.minimal-player.phase-ready .pw-name{order:2;margin:4px 0 0!important;font:500 20px/1.3 var(--ds-font)!important}
+.minimal-player.phase-ready .pw-ctl-ready{order:3;margin-top:36px;padding:0!important}
+.minimal-player.phase-ready .pw-start{width:100%;min-height:64px;height:64px;border-radius:20px;font:500 16px/1 var(--ds-font)}
+
+/* ---------- Active: media full-bleed to 68% height with a fade, pill control bar that fills as the set runs ---------- */
+.minimal-player.phase-work .pw-stage{display:flex!important;flex-direction:column;grid-template-rows:none!important}
+.minimal-player.phase-work .pw-stage>.player-media{flex:1;min-height:0;position:relative}
+.minimal-player.phase-work .pw-stage>.player-media video{object-fit:cover!important;object-position:50% 40%!important}
+.minimal-player.phase-work .pw-stage>.player-media::after{content:'';position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(to bottom,transparent,var(--surface));pointer-events:none}
+.minimal-player.phase-work .pw-panel{position:relative;gap:0;padding:12px 16px var(--pl-bot)!important}
+.minimal-player.phase-work .pw-row{min-height:28px}
+.minimal-player.phase-work .pw-chip{padding:6px 14px;font:400 13px/1.2 var(--ds-font)}
+.minimal-player.phase-work .pw-t{order:1;align-self:flex-start;margin-top:12px;font:800 56px/1 var(--ds-font)!important}
+.minimal-player.phase-work .pw-name{order:2;margin:4px 0 0!important;font:500 20px/1.3 var(--ds-font)!important}
+.minimal-player.phase-work .pw-gym{order:3;justify-content:flex-start}
+.minimal-player.phase-work .pw-ctl{order:5;position:relative;z-index:1;height:64px;margin-top:36px;padding:0 12px;justify-content:space-between;gap:0}
+.minimal-player.phase-work .pw-prog{order:4;position:absolute;z-index:0;left:16px;right:16px;bottom:var(--pl-bot);height:64px;margin:0;border-radius:20px;overflow:hidden;background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.minimal-player.phase-work .pw-prog i{inset:0 auto 0 0;border-radius:0;background:#ff7e00}
+.minimal-player.phase-work .pw-prog b{display:none}
+.minimal-player.phase-work .pw-side,.minimal-player.phase-work .pw-play{width:56px;height:56px;min-width:56px;padding:0;border-radius:16px;background:transparent;color:var(--ink);justify-content:center;font-size:0}
+.minimal-player.phase-work .pw-side svg,.minimal-player.phase-work .pw-play svg{width:24px;height:24px}
+.minimal-player.phase-work .pw-side:disabled{opacity:.45}
+.minimal-player.phase-work .pw-side:not(:disabled):active,.minimal-player.phase-work .pw-play:not(:disabled):active{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+
+/* ---------- Rest: tinted page, label, big clock, Pause / Skip, next movement with a progress card ---------- */
+.minimal-player.phase-rest{background:color-mix(in srgb,#007a55 14%,var(--surface))!important;--ink:#1c1f24;--muted:#666d7a;color:var(--ink)}
+[data-theme=dark] .minimal-player.phase-rest{background:color-mix(in srgb,#007a55 22%,#1c1c1e)!important;--ink:#fff;--muted:rgb(255 255 255/.6)}
+.minimal-player.phase-rest .player-bar{position:absolute;z-index:4;left:8px;top:var(--pl-top);width:auto;height:auto;padding:0}
+.minimal-player.phase-rest .player-bar>:not(.player-back){display:none!important}
+.minimal-player.phase-rest .player-back{background:transparent!important;color:var(--ink)!important;border:0!important;margin:0!important}
+.minimal-player.phase-rest .player-exercise-track{display:none}
+.minimal-player.phase-rest .workout-audio{display:none!important}
+.minimal-player.phase-rest{padding:calc(var(--pl-top) + 40px) 12px var(--pl-bot)!important}
+.pr-rest{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;color:var(--ink)}
+.pr-top{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding-bottom:24px;border:0}
+.pr-lab{margin:0;font:600 30px/1.15 var(--ds-head,var(--ds-font));letter-spacing:-.3px;color:var(--ink)}
+.pr-t{font:700 76px/1 var(--ds-head,var(--ds-font));letter-spacing:-1.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pr-act{display:flex;gap:12px;margin-top:16px}
+.pr-act button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:128px;height:54px;padding:0;border:0;border-radius:16px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);font:600 16px/1 var(--ds-font);cursor:pointer}
+.pr-act button:disabled{opacity:.5}
+.pr-act .pr-skip{position:static;width:128px}
+.pr-nx{flex:none;display:flex;flex-direction:column;gap:2px;padding:0 4px 12px}
+.pr-k{font:400 15px/1.35 var(--ds-font);color:var(--muted)}
+.pr-nn{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0}
+.pr-n{font:500 19px/1.3 var(--ds-head,var(--ds-font));color:var(--ink)}
+.pr-d{font:500 15px/1.3 var(--ds-font);color:var(--muted)}
+.minimal-player.phase-rest .pr-card{position:relative;flex:none;width:100%;height:206px!important;min-height:0!important;max-height:206px!important;aspect-ratio:auto!important;border-radius:24px;overflow:hidden;background:#fff;box-shadow:none;border:0;margin:0}
+.minimal-player.phase-rest .pr-card video{width:100%;height:100%;object-fit:cover!important;object-position:50% 40%!important;background:#fff}
+.pr-pg{position:absolute;z-index:2;top:0;left:0;height:4px;background:#ff7e00;transition:width 1s linear}
+@media(prefers-reduced-motion:reduce){.pr-pg{transition:none}}
+@media(min-height:900px){.minimal-player.phase-rest .pr-card{height:260px!important;max-height:260px!important}}
+
+/* ---------- End workout sheet (endq): 16px top corners, centred 20/600 title, 48px pill reasons, 44px primary ---------- */
+.mf-qw-sheet.mf-quit[data-slot=sheet-content]{border-radius:16px 16px 0 0}
+.mf-qw-sheet.mf-quit .mf-qw-sheet-t{text-align:center;margin:12px 0 8px;font:600 20px/1.3 var(--ds-head,var(--ds-font))!important}
+.mf-qw-sheet.mf-quit .mf-quit-hint{margin:0 0 12px}
+.mf-qw-sheet.mf-quit .mf-quit-reasons{margin:0 0 12px}
+
+/* ---------- Round overlay buttons like the demo: 40px, ink 40% glass, 12px pitch ---------- */
+.minimal-player:is(.phase-work,.phase-ready) .player-back,.minimal-player:is(.phase-work,.phase-ready) .workout-audio .audio-btn{min-width:40px!important;width:40px!important;height:40px!important;min-height:40px!important}
+.minimal-player.phase-work .player-back,.minimal-player.phase-work .workout-audio .audio-btn{background:color-mix(in srgb,#05070c 40%,transparent)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.minimal-player:is(.phase-work,.phase-ready) .workout-audio .adaptive-actions{gap:12px}
+.minimal-player:is(.phase-work,.phase-ready) .workout-audio{width:40px;right:16px!important}
