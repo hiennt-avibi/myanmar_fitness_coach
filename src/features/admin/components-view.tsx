@@ -8,6 +8,7 @@ import { groupTitle, loadGroups, type CatalogGroup } from './catalog-group-ui';
 import { SectionForm, sectionDraft, type SectionDraft } from './section-form';
 import { WorkoutForm, workoutDraft, type WorkoutDraft } from './workout-form';
 import { adminRequest, type AdminSection, type AdminWorkout, type LibraryVideo, type Place } from './section-types';
+import { workoutExerciseChipCount } from './workout-chip';
 
 type RemoveTarget = { kind: 'section' | 'workout'; id: string; title: string };
 
@@ -213,12 +214,11 @@ export function ComponentsView() {
         <div className="hc-wk-row">{workouts.map(workout => <div key={workout.id} className={`hc-wk ${drag?.sectionId === section.id && drag.id === workout.id ? 'is-dragging' : ''}`} data-workout={workout.id}>
           <button type="button" className={`mf-qc ${workout.status === 'draft' ? 'is-hidden' : ''}`} onPointerDown={event => grip(event, section, workout.id)} onClick={() => { if (dragged.current) { dragged.current = false; return; } setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>
             <i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/>
-            <span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span>{workout.mode === 'curated' && <span>{tr("{0} bài tập").replaceAll('{0}', String(workout.items.length))}</span>}</span>
+            <span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span><span>{tr("{0} bài tập").replaceAll('{0}', String(workoutExerciseChipCount(workout)))}</span></span>
             <span className="mf-qc-tx"><strong>{workout.titleEn}</strong></span>
           </button>
           <div className="hc-wk-bar">
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>{tr("Sửa")}</button>
-            <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout, true)); }}>{tr("Video ({0})").replaceAll('{0}', String(workout.mode === 'curated' ? workout.items.length : 0))}</button>
             <button type="button" disabled={busy} onClick={() => void toggleWorkout(section, workout)}>{tr(workout.status === 'published' ? 'Ẩn' : 'Hiện')}</button>
             {!workout.seed && <button type="button" className="hc-delete" disabled={busy} onClick={() => { setError(''); setRemove({ kind: 'workout', id: workout.id, title: workout.titleEn }); }}>{tr("Xoá")}</button>}
           </div>
