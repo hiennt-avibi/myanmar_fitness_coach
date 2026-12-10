@@ -40,6 +40,7 @@ import './mf-me2.css';
 import './ui-sync-8766.css';
 import './ui-sync-light-a.css';
 import './ui-sync-light-b.css';
+import './ui-sync-player.css';
 export const metadata = { title: 'My Fitness · Myanmar Fitness Coach', description: 'Your workouts, plans and progress in one place.', manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: 'My Fitness' } };
 export const viewport = { themeColor: '#0d0d0e', viewportFit: 'cover', width: 'device-width', initialScale: 1 };
 // Applies the saved theme before first paint (no light flash in dark mode). Static string, no user input.
