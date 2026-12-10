@@ -19,6 +19,7 @@ import { NextVideo } from './next-video';
 import { trainingErrorText } from '../training/training-hub';
 import { prepareWorkoutAudio } from './workout-audio';
 import { suggestWorkout } from '@/shared/suggest';
+import { nearestWorkoutMinutes } from '@/shared/workout-length';
 import { coachLoad, coachWarn, lengthPick, healthNote, freeChoice, quickDetail } from '@/locales/workout-voice';
 import { useBilling, openPlans } from '../billing/use-billing';
 import type { Level } from '@/shared/dose';
@@ -26,8 +27,7 @@ import type { Level } from '@/shared/dose';
 export function WorkoutIntro({ focus, minutes, title, image, back, startIntensity, level: chosenLevel, location: selectedLocation, shuffle: openingShuffle = 0, workoutId, mode }: { level?: Level; focus: string; minutes: number; title: string; image: string; back: () => void; startIntensity?: 'light' | 'medium' | 'hard'; location?: 'home' | 'gym'; shuffle?: number; workoutId?: string; mode?: 'auto' | 'curated' }) {
   const { data, openWorkout, notify, refresh } = useApp(), { locale, t } = useLanguage(), tt = useTrainingLanguage(), u = useIntakeLanguage();
   const [day, setDay] = useState<(PlanDay & {seconds:number;picker?:'llm'|'rules';planOverlap?:boolean;moreLocked?:number;mode?:'auto'|'curated'})|null>(null), [library, setLibrary] = useState<Exercise[]>([]);
-  const LENGTHS=[10,15,20,30] as const;const pickLen=(m:number)=>LENGTHS.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);
-  const mins = pickLen(minutes); const [longer, setLonger] = useState(false);
+  const mins = nearestWorkoutMinutes(minutes); const [longer, setLonger] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [selected, setSelected] = useState<string|null>(null), [warn, setWarn] = useState(false);
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const location = selectedLocation ?? getLocation(data.profile?.trainingLocation, data.trainingModes);
