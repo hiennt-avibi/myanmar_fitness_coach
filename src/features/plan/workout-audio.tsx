@@ -114,7 +114,7 @@ export function useWorkoutAudio(active: boolean, onSettingsChange?:((open:boolea
   const controls = <div className="workout-audio">
     <div className="adaptive-actions"><button type="button" className="button secondary audio-btn" aria-label={voice ? a.voiceOn : a.voiceOff} title={voice ? a.voiceOn : a.voiceOff} aria-pressed={voice} onClick={toggle}>{voice ? <Mic size={22}/> : <MicOff size={22}/>}<span className="sr-only">{voice ? a.voiceOn : a.voiceOff}</span></button>
       <MusicPicker player onOpenChange={onSettingsChange}/>
-      <button type="button" className="button secondary audio-btn" aria-label={a.fullscreen} title={a.fullscreen} onClick={() => { const p = document.querySelector('.player'); if (document.fullscreenElement) void document.exitFullscreen(); else if (p?.requestFullscreen) void p.requestFullscreen().catch(() => setError(true)); else setError(true); }}><Expand size={22}/><span className="sr-only">{a.fullscreen}</span></button></div>
+      <button type="button" className="button secondary audio-btn" aria-label={a.fullscreen} title={a.fullscreen} onClick={() => { const p = document.querySelector('.player'); const o = screen.orientation as ScreenOrientation & { lock?: (v: string) => Promise<void> }; if (document.fullscreenElement) { try { o?.unlock?.(); } catch {} void document.exitFullscreen(); } else if (p?.requestFullscreen) void p.requestFullscreen().then(() => { void o?.lock?.('landscape')?.catch(() => {}); }, () => setError(true)); else setError(true); }}><Expand size={22}/><span className="sr-only">{a.fullscreen}</span></button></div>
     {preparing&&<small role="status">{training.voiceLoading}</small>}
     {(error||(statusReady&&voice&&!server)) && <small role="status">{a.audioError}</small>}
   </div>;

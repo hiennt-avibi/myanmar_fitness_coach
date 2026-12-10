@@ -99,3 +99,27 @@
 .minimal-player.phase-work .player-back,.minimal-player.phase-work .workout-audio .audio-btn{background:color-mix(in srgb,#05070c 40%,transparent)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .minimal-player:is(.phase-work,.phase-ready) .workout-audio .adaptive-actions{gap:12px}
 .minimal-player:is(.phase-work,.phase-ready) .workout-audio{width:40px;right:16px!important}
+
+/* Landscape phone (full-screen button locks landscape): video on the left, controls in a 300px column on the right.
+   Ready keeps its count over the video; Rest puts the clock left and the next clip right. */
+@media (orientation:landscape) and (max-height:540px){
+  .player.minimal-player[class*=phase-]{padding:0!important}
+  .player.minimal-player[class*=phase-] .pw-stage{display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:100dvh!important;height:100dvh;min-height:0}
+  .player.minimal-player[class*=phase-] .pw-stage>.player-media,.player.minimal-player[class*=phase-].phase-ready .pw-stage>.player-media{position:relative!important;grid-column:1;grid-row:1;height:100dvh!important;max-height:none!important;width:100%;border-radius:0;-webkit-mask-image:none!important;mask-image:none!important;background:#0d0d0e}
+  .player.minimal-player[class*=phase-] .pw-stage>.player-media video{width:100%;height:100%;object-fit:contain!important;object-position:center!important}
+  .player.minimal-player[class*=phase-] .pw-panel{grid-column:2;grid-row:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;height:100dvh;overflow:auto;padding:16px!important;box-sizing:border-box}
+  .player.minimal-player[class*=phase-] .pw-panel .pw-t{font-size:44px}
+  .player.minimal-player[class*=phase-] .pw-panel .pw-ctl{width:100%}
+  .player.minimal-player[class*=phase-] .pw-panel .pw-prog{top:auto!important;bottom:16px!important}
+  .player.minimal-player[class*=phase-] .pw-gr{position:absolute;z-index:2;grid-column:1;grid-row:1;inset:0;padding:0 24px;justify-content:center}
+  .player.minimal-player[class*=phase-] .pw-gr-n{font-size:96px}
+  .player.minimal-player[class*=phase-] .workout-audio{right:316px!important}
+  .player.minimal-player[class*=phase-] .player-exercise-track{right:316px!important;width:auto!important}
+  .player.minimal-player[class*=phase-].phase-rest{padding:16px!important}
+  .player.minimal-player[class*=phase-].phase-rest .pr-rest{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto;column-gap:16px;height:calc(100dvh - 32px)}
+  .player.minimal-player[class*=phase-].phase-rest .pr-top{grid-column:1;grid-row:1 / span 2;padding:0}
+  .player.minimal-player[class*=phase-].phase-rest .pr-t{font-size:56px}
+  .player.minimal-player[class*=phase-].phase-rest .pr-nx{grid-column:2;grid-row:2;order:2;padding:8px 4px 0}
+  .player.minimal-player[class*=phase-].phase-rest .pr-card{grid-column:2;grid-row:1;height:100%!important;min-height:0!important}
+  .player.minimal-player[class*=phase-].phase-rest .pr-card video{max-height:100%!important;height:100%!important}
+}

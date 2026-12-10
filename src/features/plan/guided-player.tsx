@@ -265,7 +265,7 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
           : <div className="pw-ctl">
             <button type="button" className="pw-side" disabled aria-label={wv.prev}><SkipBack size={16}/>{wv.prev}</button>
             <button type="button" className="pw-play" aria-label={paused?u.resumeTimer:u.pause} disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={20}/>:<Pause size={20}/>}</button>
-            <button type="button" className="pw-side" aria-label={cur.timed?u.next:u.doneSet} disabled={!begun||busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><SkipForward size={16}/>{busy?'…':cur.timed?u.next:u.doneSet}</button>
+            <button type="button" className="pw-side" aria-label={cur.timed?u.next:u.doneSet} disabled={!begun||busy||(!cur.timed&&!validLoad)} onClick={()=>{setPaused(false);void nextBlock();}}><SkipForward size={16}/>{busy?'…':cur.timed?u.next:u.doneSet}</button>
           </div>}
       </div>
     </div>; })()}
