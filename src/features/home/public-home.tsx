@@ -20,7 +20,7 @@ import { CoachCard } from './coach-card';
 /** The member Home layout (owner design "Home", 2026-12-03 v3), with unavailable personal values rather than invented
  *  statistics. Every action leads to sign-in. */
 export function PublicHome({ open }: { open: (view: View) => void }) {
-  const { locale } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'], u = useTrainingLanguage().ux;
+  const { locale, t } = useLanguage(), x = publicHome[locale === 'my-MM' ? 'my' : 'en'], u = useTrainingLanguage().ux;
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
   const cardLang = locale === 'my-MM' ? 'my' : 'en';
   const banners = useHomeCollections('home', true);
@@ -28,7 +28,7 @@ export function PublicHome({ open }: { open: (view: View) => void }) {
     <header className="mf-top">
       <button type="button" className="mf-who" onClick={() => open('profile')}>
         <span className="mf-dot" aria-hidden="true"><UserRound size={18}/></span>
-        <span className="mf-who-t"><strong>{ds.welcome}</strong><small>Mingalar Fit</small></span>
+        <span className="mf-who-t"><strong>{ds.welcome}</strong><small>{t.brand}</small></span>
       </button>
       <div className="mf-top-act">
         <button type="button" className="mf-streak-btn" onClick={() => open('journey')} aria-label={`${ds.streak}: 0 ${ds.days}`} title={ds.streak}><FlameIcon size={26} aria-hidden="true"/><b>0</b></button>

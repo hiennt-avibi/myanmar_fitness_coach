@@ -118,9 +118,9 @@
     "en": "Invalid email.",
     "my-MM": "အီးမေးလ် မမှန်ပါ။"
   },
-  "Mingalar Fit": {
-    "en": "Mingalar Fit",
-    "my-MM": "Mingalar Fit"
+  "My Fitness": {
+    "en": "My Fitness",
+    "my-MM": "My Fitness"
   },
   "Admin": {
     "en": "Admin",
@@ -406,7 +406,7 @@
     "en": "Loading…",
     "my-MM": "ဖွင့်နေသည်…"
   },
-  "Hãy đăng nhập Mingalar Fit trước, rồi mở lại /admin.": {
+  "Hãy đăng nhập My Fitness trước, rồi mở lại /admin.": {
     "en": "Sign in to the CMS, then reopen /admin.",
     "my-MM": "CMS သို့ဝင်ပြီး /admin ကို ပြန်ဖွင့်ပါ။"
   },

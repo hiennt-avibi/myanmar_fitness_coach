@@ -1,6 +1,6 @@
 {
-  "name": "Mingalar Fit",
-  "short_name": "Mingalar Fit",
+  "name": "My Fitness",
+  "short_name": "My Fitness",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

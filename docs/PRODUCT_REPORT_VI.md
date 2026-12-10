@@ -1,10 +1,10 @@
-# BÁO CÁO GIỚI THIỆU SẢN PHẨM MINGALAR FIT
+# BÁO CÁO GIỚI THIỆU SẢN PHẨM My Fitness
 
 **Tài liệu giới thiệu sản phẩm và sơ đồ luồng — bản ngày 26/11/2026**
 
 ## 1. Tóm tắt sản phẩm
 
-**Mingalar Fit** là ứng dụng huấn luyện thể chất trực tuyến dành cho người dùng Myanmar, hoạt động trên trình duyệt máy tính và điện thoại. Ứng dụng lấy tiếng Myanmar Unicode làm ngôn ngữ mặc định, có tiếng Anh để chuyển đổi và dự phòng.
+**My Fitness** là ứng dụng huấn luyện thể chất trực tuyến dành cho người dùng Myanmar, hoạt động trên trình duyệt máy tính và điện thoại. Ứng dụng lấy tiếng Myanmar Unicode làm ngôn ngữ mặc định, có tiếng Anh để chuyển đổi và dự phòng.
 
 Sản phẩm giúp người chưa biết bắt đầu tập thế nào có thể khai báo mục tiêu, kinh nghiệm, điều kiện tập và giới hạn sức khỏe; nhận lịch tập cá nhân hóa; tập theo hướng dẫn video/đồng hồ; rồi theo dõi lịch sử và tiến độ. Người dùng cũng có thể chọn bài tập nhanh, tự ghép buổi tập, ghi nhận lượng nước và thông tin dinh dưỡng.
 
@@ -53,7 +53,7 @@ Sơ đồ dưới đây mô tả luồng sản phẩm chính; người dùng có
 
 ```text
 ┌──────────────────────────┐
-│ Người dùng mở Mingalar Fit│
+│ Người dùng mở My Fitness│
 │ web trên mobile / laptop  │
 └────────────┬─────────────┘
              ▼
@@ -175,7 +175,7 @@ Kiểm tra tên biến và trạng thái có/không trong `.env` local, không �
 
 ## 8. Lời giới thiệu ngắn dùng khi trình bày
 
-> Mingalar Fit là ứng dụng huấn luyện thể chất trực tuyến dành cho người dùng Myanmar, hỗ trợ tiếng Myanmar và tiếng Anh. Người dùng tạo hồ sơ tập luyện, nhận kế hoạch phù hợp với mục tiêu, kinh nghiệm và điều kiện tập tại nhà hoặc phòng gym, sau đó tập theo hướng dẫn video và theo dõi tiến độ, lượng nước cùng lịch sử hoạt động. AI Coach, đăng nhập Google và giọng đọc là các tích hợp tùy cấu hình; phiên bản POC hiện cung cấp tính năng miễn phí cho mọi tài khoản.
+> My Fitness là ứng dụng huấn luyện thể chất trực tuyến dành cho người dùng Myanmar, hỗ trợ tiếng Myanmar và tiếng Anh. Người dùng tạo hồ sơ tập luyện, nhận kế hoạch phù hợp với mục tiêu, kinh nghiệm và điều kiện tập tại nhà hoặc phòng gym, sau đó tập theo hướng dẫn video và theo dõi tiến độ, lượng nước cùng lịch sử hoạt động. AI Coach, đăng nhập Google và giọng đọc là các tích hợp tùy cấu hình; phiên bản POC hiện cung cấp tính năng miễn phí cho mọi tài khoản.
 
 ## 9. Tài liệu tham chiếu nội bộ
 

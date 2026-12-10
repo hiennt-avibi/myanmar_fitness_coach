@@ -1,4 +1,4 @@
-# Chạy Mingalar Fit trên máy local
+# Chạy My Fitness trên máy local
 
 `.env.example` trỏ `DATABASE_URL=file:/data/fitness.db`. Đó là đường dẫn Volume trên Modal, không có trên Windows. Repo không commit `.env` hay `.env.local`. Thiếu biến hoặc trỏ sai file thì đăng nhập demo thất bại với câu chung "Could not sign in. Please try again." Không sửa code đăng nhập để chữa lỗi này.
 

@@ -89,7 +89,7 @@ const en = {
   reportAsk: 'Get my coach review', reportUnavailable: 'The AI coach is not available right now. Your numbers are still shown.',
   quickLogLabel: 'Quick log in your own words', quickLogPlaceholder: 'e.g. squat 3x10 40kg, push-up 2x12', quickParse: 'Read', quickConfirm: 'Save these', quickConfirmHint: 'Check before saving:', quickNothing: 'I could not find anything to log. Try another wording.',
   quickFoodLabel: 'Describe what you ate', quickFoodPlaceholder: 'e.g. mohinga and a milk tea', quickFoodHint: 'AI estimates — edit later if needed:',
-  share: 'Share', shareText: 'My workout with Mingalar Fit',
+  share: 'Share', shareText: 'My workout with My Fitness',
   memoryFields: { injuries: 'Injuries / limits', preferences: 'Preferences', schedule: 'Schedule', user_note: 'Other notes' },
   memoryHints: { injuries: 'e.g. left knee hurts on deep squats', preferences: 'e.g. I like short sessions, no jumping', schedule: 'e.g. evenings, Mon/Wed/Fri', user_note: 'Anything else your coach should know' },
   screeningTitle: 'Safety check before exercise', screeningHint: 'Tick anything that applies. This is not a diagnosis; it keeps your plan gentle until a professional says it is fine.', screeningQ: { heart: 'A doctor has said I have a heart condition or high blood pressure', chestPain: 'I feel chest pain at rest or during activity', dizziness: 'I lose balance from dizziness or have fainted recently', joint: 'I have a bone, joint or back problem that activity could worsen', medication: 'I take medicine for blood pressure, heart or diabetes', pregnancy: 'I am pregnant or gave birth in the last 6 months', other: 'Another health reason to be careful with exercise' },
@@ -107,7 +107,7 @@ const en = {
   themeLabel: 'Appearance', themeModes: { system: 'Match device', light: 'Light', dark: 'Dark' },
   googleLinkTitle: 'Google sign-in', googleLinkHint: 'Connect your Google account (same email) to sign in with Google next time.', googleLinkButton: 'Connect Google', googleLinked: 'Google is connected — you can sign in with Google.', googleLinkFailed: 'Could not connect Google. Use a Google account with the same email.',
   usageStatsLabel: 'Share usage statistics', usageStatsHint: 'Helps us improve the app. Only which features are used — never your messages, meals or notes. Kept 90 days. Turning it off deletes past records.',
-  rateTitle: 'How much do you enjoy Mingalar Fit?', rateScale: ['Not at all', 'Not really', 'It is OK', 'I like it', 'Love it'], rateFavQ: 'What do you like most?',
+  rateTitle: 'How much do you enjoy My Fitness?', rateScale: ['Not at all', 'Not really', 'It is OK', 'I like it', 'Love it'], rateFavQ: 'What do you like most?',
   rateFavs: { workouts: 'Workouts', voice: 'Voice coach', ai_coach: 'AI coach', nutrition: 'Nutrition', progress: 'Progress', design: 'Look and feel' }, rateSkip: 'Skip', rateThanks: 'Thank you! This helps us improve.', rateLater: 'Ask me later',
   quiz: {
     details: onboarding,

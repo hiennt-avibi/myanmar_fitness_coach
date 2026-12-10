@@ -40,7 +40,7 @@ export function SessionSummary({ session, library, onContinue }: { session: Work
     <div className="summary-stats">{stats.map(([v, l]) => <div key={l} className="stat-tile"><strong>{v}</strong><small>{l}</small></div>)}</div>
     {muscles.length > 0 && <><h3>{tt.summaryMuscles}</h3><div className="summary-map"><MuscleMap primary={muscles} secondary={secondary}/></div></>}
     <div className="form-footer"><button type="button" className="button secondary" onClick={() => void listen()}>{playing ? <Square size={16}/> : <Volume2 size={17}/>}{playing ? tt.stopVoice : tt.summaryListen}</button>
-      <button type="button" className="button secondary" onClick={async () => { track({ name: 'share_clicked' }); const blob = await makeShareCard({ brand: 'Mingalar Fit', title: tt.summaryTitle, subtitle: new Date().toLocaleDateString(locale), stats: stats.slice(0, 4).map(([v, l]) => [v, l]) }); await shareOrDownload(blob, 'mingalar-fit-workout.png', tt.shareText); }}><Share2 size={16}/>{tt.share}</button>
+      <button type="button" className="button secondary" onClick={async () => { track({ name: 'share_clicked' }); const blob = await makeShareCard({ brand: 'My Fitness', title: tt.summaryTitle, subtitle: new Date().toLocaleDateString(locale), stats: stats.slice(0, 4).map(([v, l]) => [v, l]) }); await shareOrDownload(blob, 'mingalar-fit-workout.png', tt.shareText); }}><Share2 size={16}/>{tt.share}</button>
       <button type="button" className="button primary" onClick={onContinue}>{tt.summaryContinue}</button></div>
   </section>;
 }

@@ -1,6 +1,6 @@
 const en = {
   useEmail: 'Use email instead', googleLogin: 'Continue with Google', googleUnavailable: 'Google sign-in is not connected yet.', googleError: 'Google sign-in did not complete. Please try again.', badLogin: 'Email or password is not correct.', emailTaken: 'This email already has an account. Sign in instead.', googleNotLinkedTitle: 'This email already has an account', googleStep1: 'Sign in below with your password', googleStep2: 'Then tap “Connect Google” in your profile — next time Google works in one tap', googleNotLinked: 'This email already has an account with a password. Sign in with your password, then use “Connect Google” in Profile to sign in with Google next time.', orEmail: 'or continue with email',
-  brand: 'Mingalar Fit', subtitle: 'MYANMAR FITNESS COACH',
+  brand: 'My Fitness', subtitle: 'MYANMAR FITNESS COACH',
   home: 'Overview', exercises: 'Exercises', plans: 'My plans', progress: 'Progress', coach: 'AI Coach', profile: 'My profile',
   hello: 'Welcome back', heroTitle: 'A little stronger, every day.', heroBody: 'Build a routine that fits your life. Your next step starts here.',
   startPlan: 'Create a plan', resume: 'Resume workout', today: 'YOUR TRAINING SPACE',

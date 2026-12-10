@@ -37,7 +37,7 @@ import './mf-workouts.css';
 import './mf-personal.css';
 import './mf-coach-screen.css';
 import './mf-me2.css';
-export const metadata = { title: 'Mingalar Fit · Myanmar Fitness Coach', description: 'Your workouts, plans and progress in one place.', manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: 'Mingalar Fit' } };
+export const metadata = { title: 'My Fitness · Myanmar Fitness Coach', description: 'Your workouts, plans and progress in one place.', manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: 'My Fitness' } };
 export const viewport = { themeColor: '#0d0d0e', viewportFit: 'cover', width: 'device-width', initialScale: 1 };
 // Applies the saved theme before first paint (no light flash in dark mode). Static string, no user input.
 const THEME_SCRIPT = "try{var m=localStorage.getItem('mingalar-theme')||'dark';var d=m==='dark'||(m==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light'}catch(e){document.documentElement.dataset.theme='dark'}";

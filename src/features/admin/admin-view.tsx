@@ -29,7 +29,7 @@ type Lang = 'vi' | 'en';
 const T = {
   vi: {
     title: 'Thống kê sử dụng', intro: 'Chỉ số để hiểu người dùng và cải thiện app. Không có nội dung riêng tư (tin nhắn, bữa ăn, ghi chú, ảnh). Dữ liệu giữ {n} ngày; người dùng có thể tắt thống kê trong Hồ sơ.',
-    days: '{n} ngày', csv: 'Xuất CSV', loading: 'Đang tải…', signIn: 'Hãy đăng nhập Mingalar Fit trước, rồi mở lại /admin.', denied: 'Tài khoản này không có quyền xem trang quản trị.', failed: 'Không tải được dữ liệu ({s}).',
+    days: '{n} ngày', csv: 'Xuất CSV', loading: 'Đang tải…', signIn: 'Hãy đăng nhập My Fitness trước, rồi mở lại /admin.', denied: 'Tài khoản này không có quyền xem trang quản trị.', failed: 'Không tải được dữ liệu ({s}).',
     attention: 'Điểm cần chú ý', allGood: 'Chưa có điểm bất thường. Cần thêm dữ liệu để kết luận chắc chắn.',
     overview: 'Tổng quan', totalUsers: 'Tổng người dùng', newUsers: 'Người dùng mới ({n} ngày)', activeToday: 'Hoạt động hôm nay', active7: 'Hoạt động 7 ngày', active30: 'Hoạt động 30 ngày (MAU)',
     stickiness: 'Độ gắn bó (DAU/MAU)', stickinessHint: 'Tỉ lệ người dùng của tháng quay lại mỗi ngày. Khoảng 20% thường được xem là tốt.', growth: 'Tổng người dùng theo ngày', dau: 'Người dùng hoạt động mỗi ngày',
@@ -50,7 +50,7 @@ const T = {
   },
   en: {
     title: 'Usage analytics', intro: 'Metrics to understand users and improve the app. No private content (messages, meals, notes, photos). Kept {n} days; users can opt out in Profile.',
-    days: '{n} days', csv: 'Export CSV', loading: 'Loading…', signIn: 'Please sign in to Mingalar Fit first, then reopen /admin.', denied: 'This account is not allowed to view admin analytics.', failed: 'Could not load analytics ({s}).',
+    days: '{n} days', csv: 'Export CSV', loading: 'Loading…', signIn: 'Please sign in to My Fitness first, then reopen /admin.', denied: 'This account is not allowed to view admin analytics.', failed: 'Could not load analytics ({s}).',
     attention: 'What needs attention', allGood: 'Nothing unusual yet. More data is needed for firm conclusions.',
     overview: 'Overview', totalUsers: 'Total users', newUsers: 'New users ({n}d)', activeToday: 'Active today', active7: 'Active 7 days', active30: 'Active 30 days (MAU)',
     stickiness: 'Stickiness (DAU/MAU)', stickinessHint: 'Share of monthly users who come back on a typical day. Around 20% is commonly seen as good.', growth: 'Total users by day', dau: 'Daily active users',

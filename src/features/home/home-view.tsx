@@ -94,7 +94,7 @@ export function HomeView() {
     <header className="mf-top">
       <button type="button" className="mf-who" onClick={() => go('me')}>
         <span className="mf-dot" aria-hidden="true"><UserRound size={18}/></span>
-        <span className="mf-who-t"><strong>{ds.welcome}, {who}</strong><small>Mingalar Fit</small></span>
+        <span className="mf-who-t"><strong>{ds.welcome}, {who}</strong><small>{t.brand}</small></span>
       </button>
       <div className="mf-top-act">
         {/* design: streak flame with the day count (packages stay on the coach card, Me and every Premium tag) */}

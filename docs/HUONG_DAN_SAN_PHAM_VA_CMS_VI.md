@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng Mingalar Fit và CMS
+# Hướng dẫn sử dụng My Fitness và CMS
 
 ## Cập nhật quyền admin kiểm thử — 07/12/2026 (bản SQLite, chưa triển khai server)
 

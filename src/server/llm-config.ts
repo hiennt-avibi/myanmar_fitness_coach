@@ -11,7 +11,7 @@ import { COACH_PROMPT_DEFAULT } from './coach-policy';
 // Anything left empty falls back to the server env (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL / LLM_VISION_MODEL); the env key
 // is only ever sent to the env base URL, never to a different URL typed in the CMS.
 
-export const PLAN_PROMPT_DEFAULT = `You are an experienced personal trainer designing one week of a home/gym training plan inside the Mingalar Fit app.
+export const PLAN_PROMPT_DEFAULT = `You are an experienced personal trainer designing one week of a home/gym training plan inside the My Fitness app.
 Guidelines (knowledge to weigh, not hard rules):
 - Beginners and inactive users start lighter; progress about 5-10% per week when sessions felt right and completion was high; hold or reduce after "too hard", low completion or pain.
 - Every 4th week can be a lighter (deload) week.
