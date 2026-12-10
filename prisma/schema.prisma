@@ -801,6 +801,8 @@ model HomeWorkout {
   imagePos  String   @default("50% 40%")
   minutes   Int
   mode      String   @default("auto")
+  /// Optional 0–3 muscle keys that narrow an auto card. Empty follows the parent group.
+  muscles   Json     @default("[]")
   position  Int      @default(0)
   status    String   @default("published")
   createdAt DateTime @default(now())

@@ -153,6 +153,7 @@ export function ComponentsView() {
       setSections((await adminRequest<{ sections: AdminSection[] }>('workouts/save', {
         ...(draft.id ? { id: draft.id } : {}), sectionId: draft.sectionId, titleEn: draft.titleEn, titleMy: draft.titleMy,
         imageUrl: draft.imageUrl, imagePos: `${draft.x}% ${draft.y}%`, minutes: draft.minutes, mode: draft.mode, status,
+        muscles: draft.mode === 'auto' ? draft.muscles : [],
         items: draft.mode === 'curated' ? draft.items.map(item => ({ exerciseId: item.exerciseId, catalogVideoId: item.catalogVideoId })) : [],
       })).sections);
       setWorkoutForm(null); setNotice('Đã lưu bài.');
@@ -216,6 +217,7 @@ export function ComponentsView() {
             <i className="mf-qc-img" style={{ backgroundImage: workout.imageUrl ? `url(${workout.imageUrl})` : undefined, backgroundPosition: workout.imagePos }} aria-hidden="true"/>
             <span className="mf-qc-chips"><span><Clock size={12} aria-hidden="true"/>{workout.minutes} {tr("Phút")}</span><span>{tr("{0} bài tập").replaceAll('{0}', String(workoutExerciseChipCount(workout)))}</span></span>
             <span className="mf-qc-tx"><strong>{workout.titleEn}</strong></span>
+            {!!workout.muscles?.length && <span className="ds-cms-place-tags hc-wk-muscles">{workout.muscles.map(key => <em key={key} className="grp">{muscleLabel(key)}</em>)}</span>}
           </button>
           <div className="hc-wk-bar">
             <button type="button" onClick={() => { setError(''); setWorkoutForm(workoutDraft(section.id, workout)); }}>{tr("Sửa")}</button>
@@ -229,7 +231,7 @@ export function ComponentsView() {
     })}
     {sections && !shown.length && <div className="ds-empty"><h2>{tr(needle ? 'Không có nhóm phù hợp' : muscleFilter ? 'Chưa có nhóm bài với nhóm cơ này' : 'Chưa có nhóm')}</h2>{muscleFilter && !needle && <button type="button" className="ds-link" onClick={() => setMuscleFilter('')}>{tr("Bỏ bộ lọc")}</button>}</div>}
     {sectionForm && <SectionForm key={sectionForm.id ?? 'new-section'} draft={sectionForm} groups={groups} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setSectionForm(null); setError(''); } }} onSave={(draft, status) => void saveSection(draft, status)} onDelete={() => sectionForm.id && setRemove({ kind: 'section', id: sectionForm.id, title: sectionForm.titleEn })}/>}
-    {workoutForm && <WorkoutForm key={`${workoutForm.id ?? 'new-workout'}-${workoutForm.showPicker}`} draft={workoutForm} videos={videos} groups={groups} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setWorkoutForm(null); setError(''); } }} onSave={(draft, status) => void saveWorkout(draft, status)} onDelete={() => workoutForm.id && setRemove({ kind: 'workout', id: workoutForm.id, title: workoutForm.titleEn })}/>}
+    {workoutForm && <WorkoutForm key={`${workoutForm.id ?? 'new-workout'}-${workoutForm.showPicker}`} draft={workoutForm} videos={videos} groups={groups} section={sections?.find(row => row.id === workoutForm.sectionId) ?? null} busy={busy} error={error} onError={setError} onClose={() => { if (!busy) { setWorkoutForm(null); setError(''); } }} onSave={(draft, status) => void saveWorkout(draft, status)} onDelete={() => workoutForm.id && setRemove({ kind: 'workout', id: workoutForm.id, title: workoutForm.titleEn })}/>}
     {remove && <Modal title={tr(remove.kind === 'section' ? 'Xóa nhóm này?' : 'Xóa bài này?')} close={() => { if (!busy) { setRemove(null); setError(''); } }}><div className="ds-cms-form"><p><strong>{remove.title}</strong></p><p>{tr(remove.kind === 'section' ? 'Nhóm và các bài của nó sẽ bị xóa khỏi CMS, không khôi phục được.' : 'Bài này sẽ bị xóa khỏi CMS, không khôi phục được.')}</p>{error && <p className="ds-error" role="alert">{tr(error)}</p>}<div className="ds-cms-actions"><button type="button" className="ds-btn ds-btn-primary" disabled={busy} onClick={() => void destroy()}>{tr("Xoá")}</button><button type="button" className="ds-btn ds-btn-secondary" disabled={busy} onClick={() => setRemove(null)}>{tr("Huỷ")}</button></div></div></Modal>}
   </section>;
 }

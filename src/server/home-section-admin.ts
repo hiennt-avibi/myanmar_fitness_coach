@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
-import { canonicalMuscles } from '@/shared/section-muscle-keys';
+import { canonicalMuscles, sanitizeWorkoutMuscles, sectionMuscleTicks } from '@/shared/section-muscle-keys';
 import { exerciseCountFor, workoutMinutesSchema } from '@/shared/workout-length';
 import { ApiError } from './validation';
 import { assertMuscles, focusFromMuscles, musclesFromFocus, parseMuscles } from './section-muscles';
@@ -18,7 +18,7 @@ type TitleRow = { en?: string; my?: string };
 type ItemRow = { exerciseId: string; catalogVideoId: string | null; position: number };
 type WorkoutRow = {
   id: string; title: unknown; imageUrl: string | null; imagePos: string; minutes: number;
-  mode: string; position: number; status: string; items: ItemRow[];
+  mode: string; muscles: unknown; position: number; status: string; items: ItemRow[];
 };
 type SectionRow = {
   id: string; slug: string; place: string; title: unknown; focus: string | null; muscles: unknown;
@@ -55,6 +55,7 @@ const workoutSave = z.object({
   imagePos: z.string().regex(IMAGE_POS).optional(),
   minutes: workoutMinutesSchema,
   mode: z.enum(['auto', 'curated']),
+  muscles: z.array(z.string().trim().min(1).max(40)).max(3).optional(),
   status: z.enum(['draft', 'published']),
   items: z.array(itemSave).max(50).optional(),
 }).strict();
@@ -65,12 +66,13 @@ function titles(raw: unknown): TitleRow {
   return raw && typeof raw === 'object' ? raw as TitleRow : {};
 }
 
-function viewWorkout(row: WorkoutRow) {
+function viewWorkout(row: WorkoutRow, sectionMuscles: string[]) {
   const title = titles(row.title);
+  const mode = row.mode === 'curated' ? 'curated' as const : 'auto' as const;
   return {
     id: row.id, titleEn: title.en ?? '', titleMy: title.my ?? '',
     imageUrl: row.imageUrl ?? '', imagePos: row.imagePos, minutes: row.minutes,
-    mode: row.mode === 'curated' ? 'curated' as const : 'auto' as const,
+    mode, muscles: mode === 'auto' ? sanitizeWorkoutMuscles(sectionMuscles, parseMuscles(row.muscles)) : [],
     position: row.position, status: row.status === 'published' ? 'published' as const : 'draft' as const,
     seed: seedWorkout(row.id),
     items: [...row.items].sort((a, b) => a.position - b.position).map(item => ({
@@ -82,18 +84,39 @@ function viewWorkout(row: WorkoutRow) {
 function viewSection(row: SectionRow) {
   const title = titles(row.title);
   const muscles = canonicalMuscles(parseMuscles(row.muscles));
+  const sectionMuscles = muscles.length ? muscles : canonicalMuscles(musclesFromFocus(row.focus));
   return {
     id: row.id, slug: row.slug, place: row.place,
     titleEn: title.en ?? '', titleMy: title.my ?? '', focus: row.focus,
-    muscles: muscles.length ? muscles : canonicalMuscles(musclesFromFocus(row.focus)),
+    muscles: sectionMuscles,
     workoutsOrder: row.workoutsOrder, todayOrder: row.todayOrder,
     showOnWorkouts: row.showOnWorkouts, showOnToday: row.showOnToday,
     todayImageUrl: row.todayImageUrl ?? '', todayImagePos: row.todayImagePos, todayMinutes: row.todayMinutes,
     access: row.access === 'free' ? 'free' as const : 'premium' as const,
     status: row.status === 'published' ? 'published' as const : 'draft' as const,
     seed: seedSection(row.id),
-    workouts: [...row.workouts].sort((a, b) => a.position - b.position).map(viewWorkout),
+    workouts: [...row.workouts].sort((a, b) => a.position - b.position).map(workout => viewWorkout(workout, sectionMuscles)),
   };
+}
+
+function sameKeys(a: string[], b: string[]) {
+  return a.length === b.length && a.every((key, index) => key === b[index]);
+}
+
+function parentMuscles(section: { muscles: unknown; focus: string | null }) {
+  const stored = canonicalMuscles(parseMuscles(section.muscles));
+  return stored.length ? stored : canonicalMuscles(musclesFromFocus(section.focus));
+}
+
+function workoutMusclesForSave(mode: 'auto' | 'curated', raw: string[] | undefined, sectionMuscles: string[]) {
+  if (mode === 'curated') return [];
+  const submitted = (raw ?? []).map(key => key.trim()).filter(Boolean);
+  if (new Set(submitted).size !== submitted.length) throw new ApiError(400, 'INVALID_INPUT');
+  const muscles = canonicalMuscles(submitted);
+  if (muscles.length > 3) throw new ApiError(400, 'INVALID_INPUT');
+  const allowed = new Set(sectionMuscleTicks(sectionMuscles));
+  if (muscles.some(key => !allowed.has(key))) throw new ApiError(400, 'INVALID_INPUT');
+  return muscles;
 }
 
 export async function listAdminSections(place: 'home' | 'gym') {
@@ -142,8 +165,14 @@ export async function saveHomeSection(raw: unknown) {
     todayMinutes: input.todayMinutes === undefined ? existing?.todayMinutes ?? null : input.todayMinutes,
     access: (FREE_FOCUS as readonly string[]).includes(focus) ? 'free' : 'premium',
   };
-  if (existing) await prisma.homeSection.update({ where: { id: existing.id }, data });
-  else {
+  if (existing) {
+    await prisma.homeSection.update({ where: { id: existing.id }, data });
+    const workouts = await prisma.homeWorkout.findMany({ where: { sectionId: existing.id }, select: { id: true, muscles: true } });
+    for (const workout of workouts) {
+      const next = sanitizeWorkoutMuscles(muscles, parseMuscles(workout.muscles));
+      if (!sameKeys(next, parseMuscles(workout.muscles))) await prisma.homeWorkout.update({ where: { id: workout.id }, data: { muscles: next } });
+    }
+  } else {
     const max = await prisma.homeSection.aggregate({ where: { place: input.place }, _max: { workoutsOrder: true, todayOrder: true } });
     await prisma.homeSection.create({ data: {
       ...data, id: `sec-${randomBytes(4).toString('hex')}`, slug,
@@ -211,7 +240,7 @@ async function readyItems(items: { exerciseId: string; catalogVideoId?: string |
 /** Create or edit one workout. A curated workout can be published only with at least one eligible video. Auto workouts store no items. */
 export async function saveHomeWorkout(raw: unknown) {
   const input = workoutSave.parse(raw);
-  const section = await prisma.homeSection.findUnique({ where: { id: input.sectionId }, select: { id: true, place: true } });
+  const section = await prisma.homeSection.findUnique({ where: { id: input.sectionId }, select: { id: true, place: true, muscles: true, focus: true } });
   if (!section || (section.place !== 'home' && section.place !== 'gym')) throw new ApiError(404, 'NOT_FOUND');
   const existing = input.id ? await prisma.homeWorkout.findUnique({ where: { id: input.id } }) : null;
   if (input.id && !existing) throw new ApiError(404, 'NOT_FOUND');
@@ -220,10 +249,11 @@ export async function saveHomeWorkout(raw: unknown) {
   if (input.mode === 'curated' && (input.items?.length ?? 0) > exerciseCountFor(input.minutes)) throw new ApiError(400, 'WORKOUT_TOO_MANY_ITEMS');
   const items = input.mode === 'curated' ? await readyItems(input.items ?? []) : [];
   if (input.status === 'published' && input.mode === 'curated' && items.length < 1) throw new ApiError(400, 'ITEMS_REQUIRED');
+  const muscles = workoutMusclesForSave(input.mode, input.muscles, parentMuscles(section));
   const data = {
     sectionId: section.id, title: { en: input.titleEn, my: input.titleMy },
     imageUrl: input.imageUrl, imagePos: input.imagePos ?? existing?.imagePos ?? '50% 40%',
-    minutes: input.minutes, mode: input.mode, status: input.status,
+    minutes: input.minutes, mode: input.mode, muscles, status: input.status,
   };
   await prisma.$transaction(async tx => {
     if (existing) {

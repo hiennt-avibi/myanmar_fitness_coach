@@ -1,5 +1,6 @@
 /** Muscle ticks for CMS sections. Filter row may combine legs+glutes as “Chân · mông”. */
 export const SECTION_MUSCLE_KEYS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'glutes', 'core'] as const;
+const MUSCLE_SET = new Set<string>(SECTION_MUSCLE_KEYS);
 
 const ALIAS: Record<string, string> = { abs: 'core' };
 
@@ -11,4 +12,22 @@ export function canonicalMuscles(muscles: string[]): string[] {
     if (key && !out.includes(key)) out.push(key);
   }
   return out;
+}
+
+/** Muscle keys a workout card may tick: the parent group's muscles, or all seven for a special/custom group. */
+export function sectionMuscleTicks(sectionMuscles: string[]): string[] {
+  const keys = canonicalMuscles(sectionMuscles);
+  if (keys.length && keys.every(key => MUSCLE_SET.has(key))) {
+    const allowed = new Set(keys);
+    if (allowed.has('legs')) allowed.add('glutes');
+    if (allowed.has('glutes')) allowed.add('legs');
+    return SECTION_MUSCLE_KEYS.filter(key => allowed.has(key));
+  }
+  return [...SECTION_MUSCLE_KEYS];
+}
+
+/** Drop keys the parent group no longer allows. Caps at 3. */
+export function sanitizeWorkoutMuscles(sectionMuscles: string[], workoutMuscles: string[]): string[] {
+  const allowed = new Set(sectionMuscleTicks(sectionMuscles));
+  return canonicalMuscles(workoutMuscles).filter(key => allowed.has(key)).slice(0, 3);
 }

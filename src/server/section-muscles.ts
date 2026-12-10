@@ -1,4 +1,4 @@
-import { canonicalMuscles, SECTION_MUSCLE_KEYS } from '@/shared/section-muscle-keys';
+import { canonicalMuscles, sanitizeWorkoutMuscles, SECTION_MUSCLE_KEYS } from '@/shared/section-muscle-keys';
 import { ApiError } from './validation';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 
@@ -46,6 +46,15 @@ export function focusFromMuscles(muscles: string[]): string {
 export function parseMuscles(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((item): item is string => typeof item === 'string').map(item => item.trim()).filter(Boolean);
+}
+
+/** Auto-card focus from optional workout muscle ticks; empty ticks keep the parent group. */
+export function workoutFocusFromMuscles(mode: string, sectionFocus: string, sectionMuscles: unknown, workoutMuscles: unknown): string {
+  if (mode !== 'auto') return sectionFocus;
+  const parent = canonicalMuscles(parseMuscles(sectionMuscles));
+  const allowedParent = parent.length ? parent : canonicalMuscles(musclesFromFocus(sectionFocus));
+  const keys = sanitizeWorkoutMuscles(allowedParent, parseMuscles(workoutMuscles));
+  return keys.length ? focusFromMuscles(keys) : sectionFocus;
 }
 
 /** Validate 1–5 unique keys. Special focuses must stand alone. Custom groups must be published. */

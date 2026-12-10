@@ -22,7 +22,7 @@ import { exerciseCountFor, workoutMinutesSchema } from '@/shared/workout-length'
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 import { collectionLocked } from './home-collections';
 import { loadPublishedHomeWorkout } from './home-sections';
-import { assertFocus } from './section-muscles';
+import { assertFocus, workoutFocusFromMuscles } from './section-muscles';
 
 const SPLIT_OF:Record<string,DaySplit>={all:'full',chest:'chest_focus',back:'back_focus',upperCore:'upper_core'};
 const MULTI_FOCUS = /^multi:(?:[a-z]+|group:[a-z0-9-]{1,30})(?:,(?:[a-z]+|group:[a-z0-9-]{1,30})){0,4}$/;
@@ -68,9 +68,10 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
     const workout = await loadPublishedHomeWorkout(parsed.workoutId);
     if (workout.section.place !== parsed.location) throw new ApiError(400, 'INVALID_INPUT');
     if (workout.mode === 'curated') return curatedQuickWorkout(userId, parsed.location, workout);
-    const focus = workout.section.focus?.trim() || '';
-    if (collectionLocked(workout.section.access, focus || null, await featureOpen(userId, 'workout_groups'))) await requireFeature(userId, 'workout_groups');
+    const sectionFocus = workout.section.focus?.trim() || '';
+    if (collectionLocked(workout.section.access, sectionFocus || null, await featureOpen(userId, 'workout_groups'))) await requireFeature(userId, 'workout_groups');
     groupCleared = true;
+    const focus = workoutFocusFromMuscles(workout.mode, sectionFocus, workout.section.muscles, workout.muscles);
     const checked = z.object({ focus: FOCUS, minutes: MINUTES }).parse({ focus, minutes: workout.minutes });
     input = { ...parsed, focus: checked.focus, minutes: checked.minutes };
     variety = Math.max(0, workout.position);

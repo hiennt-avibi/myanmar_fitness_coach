@@ -2,7 +2,7 @@ export type Place = 'home' | 'gym';
 export type WorkoutItem = { exerciseId: string; catalogVideoId: string | null; position: number };
 export type AdminWorkout = {
   id: string; titleEn: string; titleMy: string; imageUrl: string; imagePos: string;
-  minutes: number; mode: 'auto' | 'curated'; position: number; status: 'draft' | 'published';
+  minutes: number; mode: 'auto' | 'curated'; muscles: string[]; position: number; status: 'draft' | 'published';
   seed: boolean; items: WorkoutItem[];
 };
 export type AdminSection = {

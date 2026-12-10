@@ -7,6 +7,7 @@ import { prisma } from '@/shared/lib/prisma';
 import { DEFAULT_SECTION_WEIGHT_KG, estimateSectionKcal, sectionIntensity, type SectionWorkoutMeta } from '@/shared/section-meta';
 import { collectionLocked } from './home-collections';
 import { featureOpen } from './billing';
+import { workoutFocusFromMuscles } from './section-muscles';
 import { userModes } from './training-modes';
 import { ApiError, yangonDay } from './validation';
 
@@ -147,12 +148,13 @@ export async function listHomeSections(userId: string | null, place: 'home' | 'g
       const workoutTitle = textPair(workout.title, row.slug);
       if (!workoutTitle) continue;
       const mode = workout.mode === 'curated' ? 'curated' as const : 'auto' as const;
+      const workoutFocus = workoutFocusFromMuscles(mode, focus, row.muscles, workout.muscles);
       workouts.push({
         id: workout.id, title: workoutTitle, img: workout.imageUrl?.trim() || '', pos: workout.imagePos || '50% 40%',
-        minutes: workout.minutes, mode, itemCount: mode === 'curated' ? workout._count.items : 0, focus,
+        minutes: workout.minutes, mode, itemCount: mode === 'curated' ? workout._count.items : 0, focus: workoutFocus,
       });
       metas.push({
-        minutes: workout.minutes, mode, focus,
+        minutes: workout.minutes, mode, focus: workoutFocus,
         exercises: workout.items.map(item => ({ id: item.exercise.id, tags: tagsOf(item.exercise.tags) })),
       });
     }
