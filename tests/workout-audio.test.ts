@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {afterEach,expect,test,vi} from 'vitest';
 import {cueSpeech} from '../src/server/tts';
 import {workoutVoice,voiceLine} from '../src/locales/workout-voice';
@@ -7,6 +8,17 @@ test('workout cache-only misses cannot contact the configured voice gateway',asy
   const network=vi.fn(()=>{throw new Error('Unexpected paid provider call');});vi.stubGlobal('fetch',network);
   await expect(cueSpeech('test',{kind:'encourage',lang:'en',cachedOnly:'1'})).rejects.toMatchObject({code:'VOICE_NOT_CACHED'});
   expect(network).not.toHaveBeenCalled();
+});
+test('replacing a cue stops speech without releasing duck; hard stop releases immediately',()=>{
+  const src=readFileSync(new URL('../src/features/plan/workout-audio.tsx',import.meta.url),'utf8');
+  expect(src).toContain('stopSpeech()');
+  expect(src).toContain('music.releaseDuck()');
+  expect(src).toContain('el.onplaying');
+  expect(src).toContain('u.onstart');
+  expect(src).toContain('beginCue()');
+  expect(src).toContain('endCue()');
+  expect(src).not.toContain('speechSynthesis.speaking');
+  expect(src).toMatch(/if \(!voice \|\| !activeRef\.current\) return;\s*stopSpeech\(\)/);
 });
 test('voice templates and player controls have parallel English/Myanmar contracts',()=>{
   expect(Object.keys(workoutVoice.my).sort()).toEqual(Object.keys(workoutVoice.en).sort());

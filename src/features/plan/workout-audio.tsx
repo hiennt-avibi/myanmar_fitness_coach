@@ -56,41 +56,54 @@ export function useWorkoutAudio(active: boolean, onSettingsChange?:((open:boolea
   const exerciseKey=JSON.stringify([lang,[...new Set(exercises.map(e=>e.id))].slice(0,2)]);
   const preparing=voice&&(!statusReady||(server&&preparedKey!==exerciseKey));
   const activeRef = useRef(active); activeRef.current = active;
-  const player = useRef<HTMLAudioElement | null>(null), seq = useRef(0);
+  const player = useRef<HTMLAudioElement | null>(null), seq = useRef(0), duckOpen = useRef(false);
   useEffect(() => {let dead=false;setStatusReady(false);try { setVoice(localStorage.getItem(VOICE_KEY) !== 'off'); } catch { /* optional */ } window.speechSynthesis?.getVoices(); void voiceStatus().then(s => {if(!dead){setServer(!!s[lang]);setStatusReady(true);}});return()=>{dead=true;};}, [lang]);
   useEffect(()=>{if(!server||!voice||!exercises.length)return;let dead=false;
     void prepareWorkoutAudio(exercises.map(e=>e.id),lang).then(ok=>{if(!dead){setError(!ok);setPreparedKey(exerciseKey);}});
     return()=>{dead=true;};
   },[exerciseKey,server,voice]);
-  const stopAll = () => { seq.current++; window.speechSynthesis?.cancel(); player.current?.pause(); music.duck(false); };
+  const stopSpeech = () => {
+    seq.current++;
+    window.speechSynthesis?.cancel();
+    const el = player.current;
+    if (el) { el.onplaying = null; el.onended = null; el.onerror = null; el.pause(); }
+  };
+  const stopAll = () => { stopSpeech(); duckOpen.current = false; music.releaseDuck(); };
   useEffect(() => () => { stopAll(); }, []);
   useEffect(() => { stopAll(); }, [active,lang]);
   const url = (kind: Cue | 'count', id?: string, n?: number) => cueUrl(lang,kind,id,n);
-  const device = (text: string, v: SpeechSynthesisVoice) => {
-    if (!window.speechSynthesis) return;
+  const beginCue = () => { if (duckOpen.current) return; duckOpen.current = true; music.duck(true); };
+  const endCue = () => { if (!duckOpen.current) return; duckOpen.current = false; music.duck(false); };
+  const device = (text: string, v: SpeechSynthesisVoice, id: number) => {
+    if (!window.speechSynthesis) { endCue(); return; }
     speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang;
-    music.duck(true); u.onend = u.onerror = () => { if (!speechSynthesis.speaking) music.duck(false); };
+    let ended = false;
+    u.onstart = () => { if (ended || id !== seq.current) return; beginCue(); };
+    u.onend = u.onerror = () => { if (ended || id !== seq.current) return; ended = true; endCue(); };
     speechSynthesis.speak(u);
   };
-  const fallback = (kind: Cue | 'count', e?: Exercise, n?: number) => {
+  const fallback = (kind: Cue | 'count', e?: Exercise, n?: number, id = seq.current) => {
     const v = workoutDeviceVoice(window.speechSynthesis?.getVoices() ?? [], lang);
-    if (!v) { setError(true); music.duck(false); return; }
+    if (!v) { setError(true); endCue(); return; }
     const l = v.lang.toLowerCase().replaceAll('_','-').split('-')[0] === 'my' ? 'my' : 'en';
     const name = e ? localExercise(e, l === 'my' ? 'my-MM' : 'en').name.split('—')[0].trim() : '';
-    device(kind === 'count' ? countWords[l][n ?? 0] ?? '' : voiceLine(l, KEY[kind], { name }), v);
+    device(kind === 'count' ? countWords[l][n ?? 0] ?? '' : voiceLine(l, KEY[kind], { name }), v, id);
   };
   const play = async (kind: Cue | 'count', e?: Exercise, n?: number) => {
     if (!voice || !activeRef.current) return;
-    stopAll();
-    if (!server) { fallback(kind, e, n); return; }
-    const id = ++seq.current; window.speechSynthesis?.cancel();
-    music.duck(true);
+    stopSpeech();
+    const id = seq.current;
+    if (!server) { fallback(kind, e, n, id); return; }
+    window.speechSynthesis?.cancel();
     const src = await clip(url(kind, e?.id, n));
     if (id !== seq.current || !activeRef.current) return;
-    if (!src) { setError(true);fallback(kind, e, n); return; }
-    const el = player.current ??= new Audio(); el.pause(); el.src = src;
-    music.duck(true); el.onended = el.onerror = () => {if(id===seq.current)music.duck(false);};
-    void el.play().catch(() => { if(id!==seq.current||!activeRef.current)return;setError(true);music.duck(false); fallback(kind, e, n); });
+    if (!src) { setError(true); fallback(kind, e, n, id); return; }
+    const el = player.current ??= new Audio(); el.pause();
+    let ended = false;
+    el.onplaying = () => { if (ended || id !== seq.current) return; beginCue(); };
+    el.onended = el.onerror = () => { if (ended || id !== seq.current) return; ended = true; endCue(); };
+    el.src = src;
+    void el.play().catch(() => { if (id !== seq.current || !activeRef.current) return; setError(true); fallback(kind, e, n, id); });
   };
   /** Fetch every clip a session will need (names of its exercises, numbers, fixed cues) before it starts. */
   const prefetch = (exercises: Exercise[]) => {
