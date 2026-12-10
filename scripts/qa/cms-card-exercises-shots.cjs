@@ -1,7 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('node:util');
-const { PrismaClient } = require('@prisma/client');
 const { chromium } = require('C:/Users/DELL 5470/AppData/Local/npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright');
 
 const origin = 'http://localhost:3000';
@@ -24,49 +23,11 @@ function adminCreds() {
   return { username, password };
 }
 
-const dbUrl = 'file:D:/myanmar_fitness_coach/output/feedback-dec7.db';
-const prisma = new PrismaClient({ datasources: { db: { url: dbUrl } } });
-
-async function confirmExtraVideos() {
-  const ready = await prisma.catalogVideo.findMany({
-    where: { status: 'published', rightsConfirmed: true },
-    select: { exerciseId: true },
-  });
-  const used = new Set(ready.map(row => row.exerciseId));
-  const extras = await prisma.catalogVideo.findMany({
-    where: { status: 'published', rightsConfirmed: false },
-    include: { exercise: { select: { id: true, equipment: true, tags: true } } },
-    orderBy: { id: 'asc' },
-  });
-  const ids = [];
-  for (const row of extras) {
-    if (used.has(row.exerciseId)) continue;
-    const equipment = Array.isArray(row.exercise.equipment) ? row.exercise.equipment : [];
-    const tags = Array.isArray(row.exercise.tags) ? row.exercise.tags : [];
-    if (!equipment.length || equipment.some(item => item !== 'body weight')) continue;
-    if (tags.some(tag => tag === 'warmup' || tag === 'cooldown')) continue;
-    used.add(row.exerciseId);
-    ids.push(row.id);
-    if (used.size >= 8) break;
-  }
-  if (used.size < 6) throw new Error('not enough unique home catalog videos to confirm');
-  if (ids.length) await prisma.catalogVideo.updateMany({ where: { id: { in: ids } }, data: { rightsConfirmed: true } });
-  return ids;
-}
-
-async function revertVideos(ids) {
-  if (!ids.length) return;
-  await prisma.catalogVideo.updateMany({ where: { id: { in: ids } }, data: { rightsConfirmed: false } });
-}
-
 (async () => {
   const creds = adminCreds();
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const notes = { secretsPrinted: false };
-  let extraIds = [];
   try {
-    extraIds = await confirmExtraVideos();
-    notes.tempConfirmed = extraIds.length;
     const cms = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
     const page = await cms.newPage();
     page.setDefaultTimeout(45000);
@@ -82,9 +43,7 @@ async function revertVideos(ids) {
 
     const sections = await (await cms.request.get(origin + '/api/admin/sections?place=home')).json();
     const workouts = sections.sections.flatMap(section => section.workouts.map(workout => ({ ...workout, sectionId: section.id, focus: section.focus })));
-    const auto = workouts.find(workout => workout.mode === 'auto' && (workout.focus === 'all' || workout.focus === 'chest'))
-      || workouts.find(workout => workout.mode === 'auto' && workout.status === 'published')
-      || workouts.find(workout => workout.mode === 'auto');
+    const auto = workouts.find(workout => workout.mode === 'auto' && workout.status === 'published') || workouts.find(workout => workout.mode === 'auto');
     const curated = workouts.find(workout => workout.mode === 'curated' && workout.items.length > 0) || workouts.find(workout => workout.mode === 'curated');
     if (!auto || !curated) throw new Error('need both auto and curated workouts');
     notes.auto = { id: auto.id, minutes: auto.minutes, items: auto.items.length, focus: auto.focus };
@@ -98,6 +57,7 @@ async function revertVideos(ids) {
     notes.curatedCardText = ((await curatedCard.innerText()) || '').replace(/\s+/g, ' ').trim();
     notes.curatedHasVideoButton = /\bVideo\s*\(/.test(notes.curatedCardText);
     notes.videoButtons = await page.getByRole('button', { name: /Video\s*\(/ }).count();
+    notes.previewBlocks = await page.locator('.hc-auto-preview').count();
     await autoCard.screenshot({ path: path.join(out, 'cms-auto-card-1366x768.png') });
     save('cms-auto-card-1366x768.png');
     await curatedCard.scrollIntoViewIfNeeded();
@@ -108,25 +68,8 @@ async function revertVideos(ids) {
 
     await autoCard.getByRole('button', { name: 'Sửa' }).click();
     await page.locator('dialog[open] .hc-workout-form').waitFor();
-    const typeSelect = page.locator('.hc-workout-form label').filter({ hasText: 'Kiểu' }).locator('select');
-    const minutesSelect = page.locator('.hc-workout-form label').filter({ hasText: 'Phút' }).locator('select');
-    await typeSelect.selectOption('auto');
-    await minutesSelect.selectOption('10');
-    await page.locator('[data-auto-preview] .hc-pick-row').first().waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('[data-auto-preview] .hc-pick-row').length >= 3);
-    await page.locator('.hc-auto-preview').scrollIntoViewIfNeeded();
-    notes.autoTenRows = await page.locator('[data-auto-preview] .hc-pick-row').count();
-    notes.autoPreviewTitle = ((await page.locator('.hc-auto-preview h3').innerText()) || '').trim();
-    await page.locator('.hc-auto-preview').screenshot({ path: path.join(out, 'cms-auto-preview-10-1366x768.png') });
-    save('cms-auto-preview-10-1366x768.png');
-
-    await minutesSelect.selectOption('45');
-    await page.waitForFunction(() => document.querySelectorAll('[data-auto-preview] .hc-pick-row').length >= 6);
-    await page.locator('.hc-auto-preview').scrollIntoViewIfNeeded();
-    notes.autoFortyFiveRows = await page.locator('[data-auto-preview] .hc-pick-row').count();
-    await page.locator('.hc-auto-preview').screenshot({ path: path.join(out, 'cms-auto-preview-45-1366x768.png') });
-    save('cms-auto-preview-45-1366x768.png');
-
+    notes.autoFormPreview = await page.locator('.hc-auto-preview').count();
+    notes.autoFormLine = ((await page.locator('.hc-workout-form .ds-support').first().innerText()) || '').replace(/\s+/g, ' ').trim();
     await page.locator('dialog[open] .icon-button').click();
     await page.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
 
@@ -151,7 +94,7 @@ async function revertVideos(ids) {
     await page.locator('dialog[open] .icon-button').click();
 
     const pass = !notes.autoHasVideoButton && !notes.curatedHasVideoButton && notes.videoButtons === 0
-      && notes.autoTenRows === 3 && notes.autoFortyFiveRows === 6
+      && notes.previewBlocks === 0 && notes.autoFormPreview === 0
       && notes.curatedPick.afterAdd >= notes.curatedPick.before
       && /\d+\s+bài tập/.test(notes.autoCardText) && /\d+\s+bài tập/.test(notes.curatedCardText);
     fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ status: pass ? 'PASS' : 'FAIL', notes }, null, 2));
@@ -159,8 +102,6 @@ async function revertVideos(ids) {
     if (!pass) process.exitCode = 1;
     await cms.close();
   } finally {
-    await revertVideos(extraIds).catch(() => {});
-    await prisma.$disconnect().catch(() => {});
     await browser.close();
   }
 })().catch(error => {
