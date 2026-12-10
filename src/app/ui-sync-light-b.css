@@ -210,3 +210,23 @@
 .water-view .wm-goal{align-items:stretch;text-align:left}
 .water-view .wm-goal .wm-goal-act .button.secondary{background:transparent!important;border:.8px solid #d9dce2!important;color:var(--ink,#1c1f24)!important;box-shadow:none!important}
 [data-theme=dark] .water-view .wm-goal .wm-goal-act .button.secondary{border-color:rgb(255 255 255/.18)!important;color:#fff!important}
+
+/* ===== Me tab, pass 2 (demo view2 `me`, light, 390x844) =====================================================
+   Appended block, Me only. Layout fixes carry a [data-theme=dark] counterpart so both themes share the structure;
+   colours stay with the rules above (light) and mf-me2.css (dark). Kept on purpose: Settings row, Upgrade copy. */
+:root:not([data-theme=dark]) .mf-me3,:root[data-theme=dark] .mf-me3{margin-inline:0;padding-top:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-card,:root[data-theme=dark] .mf-me3 .mf-me-card{padding:16px;border:.8px solid transparent;border-radius:16px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-who small,:root[data-theme=dark] .mf-me3 .mf-me-who small{font-size:13px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits,:root[data-theme=dark] .mf-me3 .mf-me-credits{column-gap:16px;row-gap:4px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits>span,:root[data-theme=dark] .mf-me3 .mf-me-credits>span{gap:3px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits small,:root[data-theme=dark] .mf-me3 .mf-me-credits small{font-size:13px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits strong,:root[data-theme=dark] .mf-me3 .mf-me-credits strong{line-height:32px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-credits .mf-me-note,:root[data-theme=dark] .mf-me3 .mf-me-credits .mf-me-note{grid-column:1/-1}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up,:root[data-theme=dark] .mf-me3 .mf-me-up{padding:16px;gap:12px;border-width:.8px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx,:root[data-theme=dark] .mf-me3 .mf-me-up-tx{gap:3px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-up-tx small,:root[data-theme=dark] .mf-me3 .mf-me-up-tx small{font-size:13px;line-height:1.4;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme=dark]) .mf-me3:not(:lang(my)) .mf-me-row strong,:root[data-theme=dark] .mf-me3:not(:lang(my)) .mf-me-row strong{line-height:24px}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row em,:root[data-theme=dark] .mf-me3 .mf-me-row em{line-height:20px;white-space:nowrap}
+:root:not([data-theme=dark]) .mf-me3 .mf-me-row strong,:root[data-theme=dark] .mf-me3 .mf-me-row strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not([data-theme=dark]) .mf-me3 .me2-signout,:root[data-theme=dark] .mf-me3 .me2-signout{min-height:44px;padding:7px 24px 7px 16px;font-weight:400}
+/* ===== end Me tab, pass 2 ===== */

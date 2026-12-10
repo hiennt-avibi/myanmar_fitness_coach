@@ -55,8 +55,10 @@ export function MeView() {
         </span>
       </div>
       <button type="button" className="mf-me-credits" onClick={() => go('credits')}>
-        <span><small>{m.creditsLeft}</small><strong><Zap size={20} aria-hidden="true"/>{c ? nf(c.total) : '–'}</strong>{balanceNote && <small>{balanceNote}</small>}</span>
+        <span><small>{m.creditsLeft}</small><strong><Zap size={20} aria-hidden="true"/>{c ? nf(c.total) : '–'}</strong></span>
         <span><small>{m.extraCredits}</small><strong>{c ? nf(c.topup) : '–'}</strong></span>
+        {/* full-width row under both columns so "20 free credits every day" stays on one line on narrow phones */}
+        {balanceNote && <small className="mf-me-note">{balanceNote}</small>}
       </button>
     </article>
     {!premium && <button type="button" className="mf-me-up" onClick={() => openPlans()}>
@@ -86,8 +88,10 @@ export function splitIdentity(fullName: string, email: string) {
   return { name: fullName.trim() || '–', phone: email.endsWith('.invalid') ? '' : email };
 }
 
+/** One-letter avatar (demo `me`): the first character of the name, e.g. "Hien" -> "H". */
 export function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const raw = parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? '?').slice(0, 2);
-  return [...raw].slice(0, 2).join('').toUpperCase();
+  const first = name.trim();
+  if (!first) return '?';
+  const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(first)[Symbol.iterator]().next().value?.segment : undefined;
+  return (seg ?? [...first][0]).toUpperCase();
 }
