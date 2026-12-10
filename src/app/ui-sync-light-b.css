@@ -33,3 +33,47 @@
 :root:not([data-theme=dark]) .mf-me3 .me2-signout{min-height:44px;margin-top:0;border:0;background:#c70036;color:#fff;font:500 15px/1.3 var(--ds-font)}
 :root:not([data-theme=dark]) .mf-me3 .me2-signout svg{width:15px;height:15px}
 @media(hover:hover){:root:not([data-theme=dark]) .mf-me3 .me2-signout:hover{background:#a50036}}
+
+/* ---------- Sign in (demo `signin`): white pill field, 44 px CTA, ghost close, native language name ---------- */
+:root:not([data-theme=dark]) .member-login.is-cover{padding-inline:16px}
+:root:not([data-theme=dark]) .member-login .mg-auth-tag{font-size:14px;line-height:1.6}
+:root:not([data-theme=dark]) .member-login input{background:#fff!important;border:1px solid #d9dce2!important;color:#1c1f24!important}
+:root:not([data-theme=dark]) .member-login input::placeholder{color:#8a919e}
+:root:not([data-theme=dark]) .member-login .mg-auth-req{margin-left:2px;color:#c70036}
+:root:not([data-theme=dark]) .member-login .button.primary{min-height:44px;font:500 15px/1 var(--ds-font)}
+:root:not([data-theme=dark]) .member-login .mg-auth-x{width:40px;height:40px;border-radius:8px;background:transparent}
+:root:not([data-theme=dark]) .member-login .mg-auth-lang{min-height:40px;padding:4px 14px 4px 10px;border-color:rgb(255 255 255/.4);background:rgb(5 7 12/.28);font:500 14px/1 var(--ds-font)}
+
+/* ---------- Plans & credits (demo `billing`): photo fades into the page, dark centred title, glass plan cards with the
+   check on the right, "Best value" ribbon on the card edge, outline top-up pills, flat sticky CTA ---------- */
+:root:not([data-theme=dark]) .ds-plans.ds-billing-page::before{height:624px;opacity:1;
+  background:linear-gradient(to bottom,rgb(246 247 249/.35) 0,rgb(246 247 249/.62) 12%,rgb(246 247 249/.84) 22%,rgb(246 247 249/.9) 40%,#f6f7f9 70%),url(/images/poster/credit.webp) top/100% auto no-repeat}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head{position:relative;padding:max(20px,env(safe-area-inset-top)) 16px 12px;padding-top:141px;color:var(--ds-ink)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head .icon-button{position:absolute;top:12px;left:4px;float:none;color:var(--ds-ink)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head h1{margin:0 0 8px;color:var(--ds-ink);font:500 20px/1.3 var(--ds-head);text-shadow:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-head p{color:#666d7a;font:400 14px/1.6 var(--ds-font);text-shadow:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-body{padding:0 16px 24px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkgs{gap:16px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkg.ds-pkg{position:relative;grid-template-columns:1fr auto auto;gap:12px;min-height:71px;padding:16px;overflow:visible;background:rgb(255 255 255/.45)!important;border:0!important;box-shadow:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkg.ds-pkg.on{background:rgb(255 255 255/.7)!important;box-shadow:inset 0 0 0 1.5px var(--mf-cta,#ff7e00)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-main{grid-column:1;grid-row:1;display:block}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-price{grid-column:2;grid-row:1;font:500 16px/1.3 var(--ds-head)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-radio{grid-column:3;grid-row:1;width:22px;height:22px;border:1.5px solid #d9dce2;background:transparent}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-pkg.on .ds-simple-radio{background:#1c1f24;border-color:#1c1f24;color:#f6f7f9}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-radio svg{width:12px;height:12px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-name{display:block;font:500 14px/1.3 var(--ds-head);margin-bottom:4px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-name em{position:absolute;top:-10px;left:16px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;background:#007a55;color:#f6f7f9;font:500 11px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-name em::before{content:"";width:12px;height:12px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6f7f9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E")}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-tag,:root:not([data-theme=dark]) .ds-billing-page .ds-simple-meta{display:inline;font:400 12px/1.4 var(--ds-font);color:#666d7a}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-tag::after{content:" · "}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-meta svg{display:none}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-topups{margin-top:24px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-simple-topups h3{font:500 16px/1.4 var(--ds-head)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-hint{font:400 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topups{gap:8px;padding-bottom:28px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;height:44px;padding:0 12px;border:1px solid #d9dce2;border-radius:999px;background:transparent;overflow:visible}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup b{font:400 15px/1 var(--ds-font);gap:6px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup b svg{width:15px;height:15px}
+:root:not([data-theme=dark]) .ds-billing-page .ds-topup>span{position:absolute;top:100%;left:0;right:0;margin-top:8px;font:400 13px/1.6 var(--ds-font);color:#666d7a;text-align:center}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-cta{padding:16px 16px max(16px,env(safe-area-inset-bottom));background:#f6f7f9!important;border-top:1px solid #e4e6ea!important}
+:root:not([data-theme=dark]) .ds-billing-page .ds-plans-cta>button{font:500 16px/1.3 var(--ds-font)}
