@@ -4,6 +4,7 @@ import { workoutsUi } from '@/locales/workouts-ui';
 import { areaForFocus, bannersFor, todayBanners, type Area } from '@/features/home/workout-catalog';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
+import { DEFAULT_SECTION_WEIGHT_KG, estimateSectionKcal, sectionIntensity, type SectionWorkoutMeta } from '@/shared/section-meta';
 import { collectionLocked } from './home-collections';
 import { featureOpen } from './billing';
 import { userModes } from './training-modes';
@@ -29,6 +30,7 @@ export type HomeSectionCard = {
   showOnToday: boolean; showOnWorkouts: boolean; workoutsOrder: number; todayOrder: number;
   access: 'free' | 'premium'; locked: boolean; todayWorkoutId: string | null;
   workouts: HomeSectionWorkout[];
+  kcal: number | null; seriesCount: number; intensity: 'intense' | 'moderate';
 };
 
 type Named = { id: string; title: { en: string; my: string } };
@@ -57,7 +59,19 @@ function workoutName(title: { en: string; my: string }, n: number): { en: string
   };
 }
 
-function staticSections(place: 'home' | 'gym', groupsOpen: boolean): HomeSectionCard[] {
+function tagsOf(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((tag): tag is string => typeof tag === 'string') : [];
+}
+
+function sectionMeta(workouts: SectionWorkoutMeta[], weightKg: number) {
+  return {
+    seriesCount: workouts.length,
+    intensity: sectionIntensity(workouts),
+    kcal: estimateSectionKcal({ workouts, weightKg }),
+  };
+}
+
+function staticSections(place: 'home' | 'gym', groupsOpen: boolean, weightKg: number): HomeSectionCard[] {
   const today = new Set(todayBanners(place).map(banner => banner.key));
   const banners = bannersFor(place);
   const slugs = [...MUSCLES, ...banners.map(banner => banner.key).filter(key => !(MUSCLES as readonly string[]).includes(key))];
@@ -76,12 +90,13 @@ function staticSections(place: 'home' | 'gym', groupsOpen: boolean): HomeSection
       img: WORKOUT_POSTERS[(posterIndex * 3 + n) % WORKOUT_POSTERS.length],
       pos: '50% 40%', minutes, mode: 'auto' as const, itemCount: 0, focus,
     }));
+    const metas: SectionWorkoutMeta[] = workouts.map(workout => ({ minutes: workout.minutes, mode: 'auto', focus }));
     return [{
       id: `static-${place}-${slug}`, slug, title, focus, area: banner?.area ?? areaForFocus(focus),
       todayImg: banner?.img ?? '', todayPos: banner?.pos ?? '50% 40%', todayMinutes: banner?.minutes ?? null,
       showOnToday: today.has(slug), showOnWorkouts: true, workoutsOrder: index, todayOrder: banner ? banners.indexOf(banner) : 100 + index,
       access, locked: collectionLocked(access, focus, groupsOpen), todayWorkoutId: pickTodayWorkout(workouts, new Set()),
-      workouts,
+      workouts, ...sectionMeta(metas, weightKg),
     }];
   });
 }
@@ -98,18 +113,25 @@ async function doneToday(userId: string | null, now = new Date()) {
 
 /** Published sections for one place. Draft sections and draft workouts are left out. An empty table returns the static groups. userId comes from the server session. */
 export async function listHomeSections(userId: string | null, place: 'home' | 'gym'): Promise<HomeSectionCard[]> {
-  const [modes, groupsOpen, count] = await Promise.all([
+  const [modes, groupsOpen, count, weightRow] = await Promise.all([
     userModes(userId ?? undefined),
     featureOpen(userId || GUEST, 'workout_groups'),
     prisma.homeSection.count(),
+    userId ? prisma.bodyMeasurement.findFirst({ where: { userId }, orderBy: { recordedAt: 'desc' }, select: { weightKg: true } }) : Promise.resolve(null),
   ]);
+  const weightKg = weightRow?.weightKg ?? DEFAULT_SECTION_WEIGHT_KG;
   if (!modes[place]) return [];
-  if (count === 0) return staticSections(place, groupsOpen);
+  if (count === 0) return staticSections(place, groupsOpen, weightKg);
   const [rows, done] = await Promise.all([
     prisma.homeSection.findMany({
       where: { place, status: 'published' },
       orderBy: [{ workoutsOrder: 'asc' }, { slug: 'asc' }],
-      include: { workouts: { where: { status: 'published' }, orderBy: { position: 'asc' }, include: { _count: { select: { items: true } } } } },
+      include: {
+        workouts: {
+          where: { status: 'published' }, orderBy: { position: 'asc' },
+          include: { _count: { select: { items: true } }, items: { select: { exercise: { select: { id: true, tags: true } } } } },
+        },
+      },
     }),
     doneToday(userId),
   ]);
@@ -120,13 +142,18 @@ export async function listHomeSections(userId: string | null, place: 'home' | 'g
     if (!title || !focus || row.workouts.length === 0) continue;
     const access = row.access === 'free' ? 'free' as const : 'premium' as const;
     const workouts: HomeSectionWorkout[] = [];
+    const metas: SectionWorkoutMeta[] = [];
     for (const workout of row.workouts) {
       const workoutTitle = textPair(workout.title, row.slug);
       if (!workoutTitle) continue;
+      const mode = workout.mode === 'curated' ? 'curated' as const : 'auto' as const;
       workouts.push({
         id: workout.id, title: workoutTitle, img: workout.imageUrl?.trim() || '', pos: workout.imagePos || '50% 40%',
-        minutes: workout.minutes, mode: workout.mode === 'curated' ? 'curated' : 'auto',
-        itemCount: workout.mode === 'curated' ? workout._count.items : 0, focus,
+        minutes: workout.minutes, mode, itemCount: mode === 'curated' ? workout._count.items : 0, focus,
+      });
+      metas.push({
+        minutes: workout.minutes, mode, focus,
+        exercises: workout.items.map(item => ({ id: item.exercise.id, tags: tagsOf(item.exercise.tags) })),
       });
     }
     if (!workouts.length) continue;
@@ -137,7 +164,7 @@ export async function listHomeSections(userId: string | null, place: 'home' | 'g
       workoutsOrder: row.workoutsOrder, todayOrder: row.todayOrder, access,
       locked: collectionLocked(access, focus, groupsOpen),
       todayWorkoutId: pickTodayWorkout(workouts, done),
-      workouts,
+      workouts, ...sectionMeta(metas, weightKg),
     });
   }
   return cards;
