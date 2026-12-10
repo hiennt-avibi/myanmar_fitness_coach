@@ -260,12 +260,23 @@ export function intensify(items: PlanItem[], intensity: 'light' | 'medium' | 'ha
 }
 /** The played length lands within +-1.5 min of the chosen one (owner 2026-12-04): more rounds first, then extra moves
  *  (same focus, already dosed) when every move is at its round cap, and one round at a time off when it runs long. */
-export function fitMinutes(items: PlanItem[], minutes: number, step: number, extras: PlanItem[] = []): PlanItem[] {
+export function fitMinutes(items: PlanItem[], minutes: number, step: number, extras: PlanItem[] = [], keepAll = false): PlanItem[] {
   if (!items.length) return items;
   let out = fillToMinutes(items, minutes, step);
-  for (const x of extras) { if (secondsFor(out) >= minutes * 60 - FIT_SLACK || out.length >= 8) break; if (out.some(i => i.id === x.id)) continue;
-    out = fillToMinutes([...out, { ...x, sets: Math.min(x.sets, 2) }], minutes, step); }
-  return secondsFor(out) > minutes * 60 + FIT_SLACK ? trimToMinutes(out, minutes + FIT_SLACK / 60) : out;
+  if (!keepAll) {
+    for (const x of extras) { if (secondsFor(out) >= minutes * 60 - FIT_SLACK || out.length >= 8) break; if (out.some(i => i.id === x.id)) continue;
+      out = fillToMinutes([...out, { ...x, sets: Math.min(x.sets, 2) }], minutes, step); }
+  }
+  if (secondsFor(out) <= minutes * 60 + FIT_SLACK) return out;
+  if (keepAll) {
+    while (secondsFor(out) > minutes * 60 + FIT_SLACK && out.some(it => it.sets > 1)) {
+      let k = -1;
+      out.forEach((it, n) => { if (it.sets > 1 && (k < 0 || it.sets >= out[k].sets)) k = n; });
+      out = out.map((it, n) => n === k ? { ...it, sets: it.sets - 1 } : it);
+    }
+    return out;
+  }
+  return trimToMinutes(out, minutes + FIT_SLACK / 60);
 }
 export function applyIntensity(items: PlanItem[], intensity: 'light' | 'medium' | 'hard', minutes: number, step: number, extras: PlanItem[] = []): PlanItem[] {
   return fitMinutes(intensify(items, intensity), minutes, step, intensify(extras, intensity));

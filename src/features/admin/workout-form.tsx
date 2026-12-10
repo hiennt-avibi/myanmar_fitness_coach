@@ -6,7 +6,7 @@ import { Modal } from '@/shared/ui';
 import { minutesFor } from '@/shared/plan';
 import { suggestedItem } from '@/shared/suggest';
 import type { Exercise } from '@/shared/types';
-import { isWorkoutMinutes, WORKOUT_MINUTES, type WorkoutMinutes } from '@/shared/workout-length';
+import { exerciseCountFor, isWorkoutMinutes, WORKOUT_MINUTES, type WorkoutMinutes } from '@/shared/workout-length';
 import { groupTitle, type CatalogGroup } from './catalog-group-ui';
 import { groupOf, placesOf } from './catalog-filters';
 import { posOf, uploadCmsImage, type AdminWorkout, type LibraryVideo } from './section-types';
@@ -62,6 +62,12 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
     video: videos.find(row => row.id === item.catalogVideoId) ?? videos.find(row => row.exerciseId === item.exerciseId && row.status === 'published' && row.rightsConfirmed) ?? null,
   }));
   const estimate = minutesFor(chosen.flatMap(row => row.video ? [suggestedItem(asExercise(row.video), 'beginner')] : []));
+  const cap = exerciseCountFor(form.minutes);
+  const atCap = form.items.length >= cap;
+  const over = form.mode === 'curated' && form.items.length > cap;
+  const overText = tr('Đang chọn {x} video, tối đa {n}. Bỏ bớt {over} video trước khi lưu')
+    .replaceAll('{x}', String(form.items.length)).replaceAll('{n}', String(cap)).replaceAll('{over}', String(form.items.length - cap));
+  const maxText = tr('Tối đa {n} video cho bài {m} phút').replaceAll('{n}', String(cap)).replaceAll('{m}', String(form.minutes));
   async function upload(file: File | undefined) {
     if (!file) return;
     setUploading(true); onError('');
@@ -76,7 +82,7 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
     setForm(current => ({ ...current, x, y }));
   }
   function add(video: LibraryVideo) {
-    setForm(current => current.items.some(item => item.exerciseId === video.exerciseId) || current.items.length >= 20 ? current : { ...current, mode: 'curated', items: [...current.items, { exerciseId: video.exerciseId, catalogVideoId: video.id }] });
+    setForm(current => current.items.some(item => item.exerciseId === video.exerciseId) || current.items.length >= exerciseCountFor(current.minutes) ? current : { ...current, mode: 'curated', items: [...current.items, { exerciseId: video.exerciseId, catalogVideoId: video.id }] });
   }
   function move(index: number, dir: -1 | 1) {
     setForm(current => {
@@ -90,6 +96,7 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
   }
   function save(status: 'draft' | 'published') {
     if (!form.imageUrl) { onError('Hãy tải ảnh của bài.'); return; }
+    if (over) { onError(overText); return; }
     if (status === 'published' && form.mode === 'curated' && form.items.length < 1) { onError('Bài chọn video cần ít nhất một video trước khi xuất bản.'); return; }
     onSave(form, status);
   }
@@ -111,7 +118,7 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
           <label>{tr("Tiêu đề tiếng Anh")}<input required maxLength={120} value={form.titleEn} onChange={e => setForm({ ...form, titleEn: e.target.value })}/></label>
           <label>{tr("Tiêu đề tiếng Myanmar")}<input required maxLength={120} value={form.titleMy} onChange={e => setForm({ ...form, titleMy: e.target.value })}/></label>
           <label>{tr("Kiểu")}<select value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value as WorkoutDraft['mode'], showPicker: e.target.value === 'curated' })}><option value="auto">{tr("Tự động theo nhóm cơ (10/15/20 phút)")}</option><option value="curated">{tr("Chọn video")}</option></select></label>
-          {form.mode === 'auto' && <label>{tr("Phút")}<select value={form.minutes} onChange={e => setForm({ ...form, minutes: Number(e.target.value) as WorkoutDraft['minutes'] })}>{WORKOUT_MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>}
+          <label>{tr("Phút")}<select value={form.minutes} onChange={e => setForm({ ...form, minutes: Number(e.target.value) as WorkoutDraft['minutes'] })}>{WORKOUT_MINUTES.map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}</select></label>
         </div>
       </div>
       {form.mode === 'curated' && <div className="hc-picker">
@@ -123,7 +130,8 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
             <select aria-label={tr("Nhóm cơ")} value={muscle} onChange={e => setMuscle(e.target.value)}><option value="all">{tr("Tất cả nhóm cơ")}</option>{Object.entries(GROUP_LABELS).map(([key, label]) => <option key={key} value={key}>{tr(label)}</option>)}{groups.filter(group => group.status === 'published').map(group => <option key={group.id} value={`group:${group.slug}`}>{groupTitle(group, locale)}</option>)}</select>
           </div>
           <p className="ds-support">{tr("Chỉ video đã xuất bản và đã xác nhận quyền.")}</p>
-          <div className="hc-picker-col">{library.map(video => <div key={video.id} className="hc-pick-row"><span className="hc-pick-thumb">{video.posterUrl ? <img src={video.posterUrl} alt=""/> : <Clock size={16}/>}</span><span><strong>{video.title}</strong><small>{video.exercise.name}</small></span><button type="button" className="ds-icon-action" aria-label={tr(`Thêm ${video.title}`)} disabled={form.items.some(item => item.exerciseId === video.exerciseId) || form.items.length >= 20} onClick={() => add(video)}><Plus size={18}/></button></div>)}</div>
+          {atCap && <p className="ds-support">{maxText}</p>}
+          <div className="hc-picker-col">{library.map(video => <div key={video.id} className="hc-pick-row"><span className="hc-pick-thumb">{video.posterUrl ? <img src={video.posterUrl} alt=""/> : <Clock size={16}/>}</span><span><strong>{video.title}</strong><small>{video.exercise.name}</small></span><button type="button" className="ds-icon-action" aria-label={tr(`Thêm ${video.title}`)} disabled={form.items.some(item => item.exerciseId === video.exerciseId) || atCap} onClick={() => add(video)}><Plus size={18}/></button></div>)}</div>
         </section>
         <section>
           <h3>{tr("Trong bài này ({0})").replaceAll('{0}', String(form.items.length))}</h3>
@@ -134,10 +142,10 @@ export function WorkoutForm({ draft, videos, groups, busy, error, onClose, onErr
       {!form.seed && form.id && <button type="button" className="ds-link" disabled={busy} onClick={onDelete}>{tr("Xóa bài")}</button>}
       {form.seed && <p className="ds-support">{tr("Bài gốc chỉ được ẩn, không xóa.")}</p>}
       <div className="ds-cms-actions">
-        {error && <p role="alert" className="ds-error">{tr(error)}</p>}
+        {(error || over) && <p role="alert" className="ds-error">{error ? tr(error) : overText}</p>}
         <button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={onClose}>{tr("Huỷ")}</button>
-        <button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading} onClick={() => save('draft')}>{tr(busy ? 'Đang lưu…' : 'Lưu nháp')}</button>
-        <button type="button" className="ds-btn ds-btn-primary" disabled={busy || uploading} onClick={() => save('published')}>{tr("Lưu và xuất bản")}</button>
+        <button type="button" className="ds-btn ds-btn-secondary" disabled={busy || uploading || over} onClick={() => save('draft')}>{tr(busy ? 'Đang lưu…' : 'Lưu nháp')}</button>
+        <button type="button" className="ds-btn ds-btn-primary" disabled={busy || uploading || over} onClick={() => save('published')}>{tr("Lưu và xuất bản")}</button>
       </div>
     </form>
   </Modal>;

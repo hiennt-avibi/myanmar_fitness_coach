@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { FREE_FOCUS } from '@/shared/billing';
 import { prisma } from '@/shared/lib/prisma';
 import { canonicalMuscles } from '@/shared/section-muscle-keys';
-import { workoutMinutesSchema } from '@/shared/workout-length';
+import { exerciseCountFor, workoutMinutesSchema } from '@/shared/workout-length';
 import { ApiError } from './validation';
 import { assertMuscles, focusFromMuscles, musclesFromFocus, parseMuscles } from './section-muscles';
 
@@ -56,7 +56,7 @@ const workoutSave = z.object({
   minutes: workoutMinutesSchema,
   mode: z.enum(['auto', 'curated']),
   status: z.enum(['draft', 'published']),
-  items: z.array(itemSave).max(20).optional(),
+  items: z.array(itemSave).max(50).optional(),
 }).strict();
 
 const idSchema = z.object({ id: z.string().trim().min(1).max(100) }).strict();
@@ -217,6 +217,7 @@ export async function saveHomeWorkout(raw: unknown) {
   if (input.id && !existing) throw new ApiError(404, 'NOT_FOUND');
   if (existing && existing.sectionId !== section.id) throw new ApiError(400, 'INVALID_INPUT');
   acceptImage(input.imageUrl, existing?.imageUrl ?? null);
+  if (input.mode === 'curated' && (input.items?.length ?? 0) > exerciseCountFor(input.minutes)) throw new ApiError(400, 'WORKOUT_TOO_MANY_ITEMS');
   const items = input.mode === 'curated' ? await readyItems(input.items ?? []) : [];
   if (input.status === 'published' && input.mode === 'curated' && items.length < 1) throw new ApiError(400, 'ITEMS_REQUIRED');
   const data = {

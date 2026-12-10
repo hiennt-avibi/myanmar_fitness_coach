@@ -56,8 +56,10 @@ async function curatedQuickWorkout(userId: string, location: 'home' | 'gym', wor
   if (!items.length) throw new ApiError(422, 'NOT_ENOUGH_EXERCISES');
   let moreLocked = 0, kept = items;
   if (kept.length > FREE_MOVES && !(await featureOpen(userId, 'full_workout'))) { moreLocked = kept.length - FREE_MOVES; kept = kept.slice(0, FREE_MOVES); }
+  const step = profile.planStep >= 0 ? profile.planStep : startingStep(level, {});
+  kept = fitMinutes(kept, workout.minutes, step, [], true);
   const seconds = secondsFor(kept);
-  return { day: 1, week: 1, split: 'full' as const, items: kept, minutes: Math.max(1, Math.round(seconds / 60)), seconds, requestedMinutes: workout.minutes, location, picker: 'rules' as const, planOverlap: false, moreLocked, mode: 'curated' as const, workoutId: workout.id };
+  return { day: 1, week: 1, split: 'full' as const, items: kept, minutes: minutesFor(kept) || Math.max(1, Math.round(seconds / 60)), seconds, requestedMinutes: workout.minutes, location, picker: 'rules' as const, planOverlap: false, moreLocked, mode: 'curated' as const, workoutId: workout.id };
 }
 export async function previewQuickWorkout(userId: string, raw: unknown) {
   const parsed = z.object({ focus: FOCUS, minutes: MINUTES, location: z.enum(['home','gym']), exerciseId:z.string().max(100).optional(), single:z.boolean().optional(), intensity:z.enum(['light','medium','hard']).optional(), shuffle:z.number().int().min(0).max(5).optional(), exclude:z.array(z.string().max(100)).max(20).optional(), level:z.enum(['beginner','intermediate','advanced']).optional(), workoutId:z.string().trim().min(1).max(100).optional() }).strict().parse(raw);

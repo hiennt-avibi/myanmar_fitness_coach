@@ -2667,5 +2667,8 @@
   "Thuộc bài: {0}": { "en": "In workout: {0}", "my-MM": "ဘေတွင် ပါသည်: {0}" },
   "Chỉ video đã xuất bản và đã xác nhận quyền.": { "en": "Only published videos with confirmed rights can be picked.", "my-MM": "ထုတ်ဝေပြီး အသုံးပြုခွင့် အတည်ပြုထားသော ဗီဒီယိုကိုသာ ရွေးနိုင်သည်။" },
   "Bỏ video": { "en": "Remove video", "my-MM": "ဗီဒီယို ဖယ်ရန်" },
-  "Lưu nháp": { "en": "Save draft", "my-MM": "မူကြမ်းသိမ်းရန်" }
+  "Lưu nháp": { "en": "Save draft", "my-MM": "မူကြမ်းသိမ်းရန်" },
+  "Tối đa {n} video cho bài {m} phút": { "en": "At most {n} videos for a {m}-minute workout", "my-MM": "{m} မိနစ် ဘေအတွက် ဗီဒီယို အများဆုံး {n} ခု" },
+  "Đang chọn {x} video, tối đa {n}. Bỏ bớt {over} video trước khi lưu": { "en": "{x} videos selected, maximum {n}. Remove {over} before saving", "my-MM": "{x} ခု ရွေးထားသည်၊ အများဆုံး {n}။ မသိမ်းမီ {over} ခု ဖယ်ပါ" },
+  "Đang chọn quá số video cho thời lượng đã chọn.": { "en": "Too many videos for the chosen length.", "my-MM": "ရွေးထားသော အချိန်အတွက် ဗီဒီယို များလွန်းသည်။" }
 }

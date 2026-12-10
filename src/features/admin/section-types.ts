@@ -28,6 +28,7 @@ export const SECTION_ERRORS: Record<string, string> = {
   FOCUS_UNKNOWN: 'Nhóm cơ này không dùng được.',
   FOCUS_REQUIRED: 'Hãy chọn nhóm cơ.',
   ITEMS_REQUIRED: 'Bài chọn video cần ít nhất một video trước khi xuất bản.',
+  WORKOUT_TOO_MANY_ITEMS: 'Đang chọn quá số video cho thời lượng đã chọn.',
   VIDEO_NOT_READY: 'Video chưa xuất bản hoặc chưa xác nhận quyền.',
   UNKNOWN_EXERCISE: 'Hãy chọn bài tập cho video.',
 };
