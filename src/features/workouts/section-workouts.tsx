@@ -13,6 +13,7 @@ import { useLanguage } from '@/shared/language';
 import { useTrainingLanguage } from '@/shared/training-language';
 import type { Exercise } from '@/shared/types';
 import { suggestWorkout } from '@/shared/suggest';
+import { exerciseCountFor } from '@/shared/workout-length';
 import { useHideNav } from '@/shared/hide-nav';
 
 type PickedWorkout = { focus: string; minutes: number; title: string; image: string; workoutId: string; mode: 'auto' | 'curated' };
@@ -42,7 +43,7 @@ export function SectionWorkouts({ section, place, back }: { section: HomeSection
   const wu = workoutsUi[lang];
   const locked = todayGroupLocked(section, useBilling().locked('workout_groups'));
   const level = (data.profile?.experience as Level) ?? 'beginner';
-  const countOf = (workout: SectionWorkout) => workout.mode === 'curated' ? workout.itemCount : (library.length ? suggestWorkout(library, { focus: workout.focus, minutes: workout.minutes, location: place, level }).items.length : 0);
+  const countOf = (workout: SectionWorkout) => workout.mode === 'curated' ? workout.itemCount : workout.focus === 'stretch' ? exerciseCountFor(workout.minutes) : (library.length ? suggestWorkout(library, { focus: workout.focus, minutes: workout.minutes, location: place, level }).items.length : 0);
   const openWorkout = (workout: SectionWorkout) => {
     if (locked) { openPlans('workout_groups'); return; }
     setPicked({ focus: workout.focus, minutes: workout.minutes, title: sectionLabel(workout.title, lang), image: workout.img, workoutId: workout.id, mode: workout.mode });

@@ -101,15 +101,15 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   const whole=library, everything=library.filter(e=>!cmsPlaced(e)||availableAt(e,input.location));
   const inPlace=library.filter(e=>availableAt(e,input.location)&&hasCollectionVideo(e));
   library=inPlace;
-  // Stretching card (owner 2026-12-04): the CMS "Giãn cơ" videos this package opens, repeated in rounds to about the
-  // chosen length; videos beyond the package's number show as a locked "See more" row
+  // Stretching card: the package's open "Giãn cơ" videos, capped at the length table, repeated in rounds to about
+  // the chosen minutes. moreLocked stays 0 so this card never shows "See N more moves".
   if(input.focus==='stretch'&&!input.exerciseId){
     const all=stretchPool(whole), ok=await stretchAccess(userId), open=all.filter(ok);
     if(!open.length)throw new ApiError(422,'NO_EXERCISE_MATCH');
-    // the most rounds (1-4) that still fit the chosen length
-    const withSets=(sets:number)=>open.map(e=>({...stretchItem(e),sets}));
+    const picked=open.slice(0,Math.min(exerciseCountFor(input.minutes),open.length));
+    const withSets=(sets:number)=>picked.map(e=>({...stretchItem(e),sets}));
     let items=withSets(1);for(let s=2;s<=4&&secondsFor(withSets(s))<=input.minutes*60+FIT_SLACK;s++)items=withSets(s);
-    return {day:1,week:1,split:'full' as DaySplit,items,minutes:minutesFor(items),stretches:[],seconds:secondsFor(items),requestedMinutes:input.minutes,location:input.location,picker:'rules' as const,planOverlap:false,moreLocked:all.length-open.length};
+    return {day:1,week:1,split:'full' as DaySplit,items,minutes:minutesFor(items),stretches:[],seconds:secondsFor(items),requestedMinutes:input.minutes,location:input.location,picker:'rules' as const,planOverlap:false,moreLocked:0};
   }
   if(input.exerciseId){
     const base=library.find(e=>e.id===input.exerciseId)??whole.find(e=>e.id===input.exerciseId);

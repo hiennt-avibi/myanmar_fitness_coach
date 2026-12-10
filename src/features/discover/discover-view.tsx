@@ -17,6 +17,7 @@ import type { Exercise } from '@/shared/types';
 import { enabledPlaces } from '@/shared/training-modes';
 import { getLocation } from '../plan/plan-view';
 import { suggestWorkout } from '@/shared/suggest';
+import { exerciseCountFor } from '@/shared/workout-length';
 import { useHideNav } from '@/shared/hide-nav';
 
 type View = { k: 'main' } | { k: 'section'; id: string };
@@ -37,7 +38,7 @@ export function DiscoverView() {
   useHideNav(!!picked || view.k !== 'main');
   if (picked) return <WorkoutIntro focus={picked.focus} minutes={picked.minutes} title={picked.title} image={picked.image} location={place} workoutId={picked.workoutId} mode={picked.mode} startIntensity="medium" back={() => setPicked(null)}/>;
   const locked = (section: HomeSection) => todayGroupLocked(section, premium.locked('workout_groups'));
-  const countOf = (workout: SectionWorkout) => workout.mode === 'curated' ? workout.itemCount : (library.length ? suggestWorkout(library, { focus: workout.focus, minutes: workout.minutes, location: place, level }).items.length : 0);
+  const countOf = (workout: SectionWorkout) => workout.mode === 'curated' ? workout.itemCount : workout.focus === 'stretch' ? exerciseCountFor(workout.minutes) : (library.length ? suggestWorkout(library, { focus: workout.focus, minutes: workout.minutes, location: place, level }).items.length : 0);
   const openWorkout = (section: HomeSection, workout: SectionWorkout) => {
     if (locked(section)) { openPlans('workout_groups'); return; }
     setPicked({ focus: workout.focus, minutes: workout.minutes, title: sectionLabel(workout.title, lang), image: workout.img, workoutId: workout.id, mode: workout.mode });
