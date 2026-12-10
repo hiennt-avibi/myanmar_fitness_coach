@@ -77,3 +77,39 @@
 :root:not([data-theme=dark]) .ds-billing-page .ds-topup>span{position:absolute;top:100%;left:0;right:0;margin-top:8px;font:400 13px/1.6 var(--ds-font);color:#666d7a;text-align:center}
 :root:not([data-theme=dark]) .ds-billing-page .ds-plans-cta{padding:16px 16px max(16px,env(safe-area-inset-bottom));background:#f6f7f9!important;border-top:1px solid #e4e6ea!important}
 :root:not([data-theme=dark]) .ds-billing-page .ds-plans-cta>button{font:500 16px/1.3 var(--ds-font)}
+
+/* ---------- Profile & body (demo `profile`, `profileRisk`) ---------- */
+:root:not([data-theme=dark]) .me2-goal strong{font:600 24px/1.3 var(--ds-head)}
+:root:not([data-theme=dark]) .app-shell main .me2-goal small,:root:not([data-theme=dark]) .app-shell main .me2-level-row span,:root:not([data-theme=dark]) .app-shell main .me2-focus>span{font-size:13px;color:#666d7a}
+:root:not([data-theme=dark]) .me2-level{min-height:29px;padding:0 10px;border-radius:6px;background:rgb(194 65 12/.18);color:#1c1f24;font:500 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-weight-top strong{font:600 24px/1.25 var(--ds-head)}
+:root:not([data-theme=dark]) .me2-weight-top strong span{font:400 14px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .app-shell main .me2-weight small{color:#666d7a}
+:root:not([data-theme=dark]) .me2-facts{border-top-color:#e4e6ea}
+:root:not([data-theme=dark]) .me2-chip{min-height:36px;padding:6px 14px;border-color:#d9dce2;background:#fff;font:500 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-chip.on{border-color:var(--me2-accent);background:color-mix(in srgb,var(--me2-accent) 12%,#fff)}
+:root:not([data-theme=dark]) .me2-notes textarea{border-color:#d9dce2;border-radius:8px;font:500 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-notes>span{font-weight:400}
+
+/* ---------- Notifications + switches (demo `notif`, `notif2`, `notifications` switches) ----------
+   The in-card "Notifications" heading repeats the page title: kept for screen readers only. */
+:root:not([data-theme=dark]) .me2-list-hd{justify-content:flex-end}
+:root:not([data-theme=dark]) .me2-list-hd h2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:root:not([data-theme=dark]) .me2-empty img{width:96px;height:auto}
+:root:not([data-theme=dark]) .me2-sw{gap:12px;font:500 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .me2-sw i{width:44px;height:24px}
+:root:not([data-theme=dark]) .me2-sw i::after{top:3px;left:3px;width:18px;height:18px}
+:root:not([data-theme=dark]) .me2-sw input:checked+i::after{transform:translateX(20px)}
+:root:not([data-theme=dark]) .me2-toggles{gap:0}
+
+/* ---------- Training schedule (demo `planSched`): seven 36 px day chips in one row, 16 px stat cards, white save bar ---------- */
+:root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-intro{font-size:14px;line-height:1.6}
+:root:not([data-theme=dark]) .mf-ps-group legend{font:500 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-group .mf-ps-chips.wrap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+:root:not([data-theme=dark]) .mf-ps-group .mf-ps-chip{justify-content:center;min-height:36px;padding:0;border-color:#d9dce2;font:500 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-group .mf-ps-chip.on{border-color:var(--ps-or)}
+:root:not([data-theme=dark]) .mf-ps-stats{gap:8px}
+:root:not([data-theme=dark]) .mf-ps-stats div{padding:16px;gap:4px}
+:root:not([data-theme=dark]) .mf-ps-stats small{font-size:14px}
+:root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-cta{background:#fff;border-top-color:#e4e6ea}
+:root:not([data-theme=dark]) .mf-ps-sub:has(.mf-ps-stats) .mf-ps-go{min-height:44px;font:500 15px/1.4 var(--ds-font)}
