@@ -14,7 +14,7 @@ const en = {
   rangeError: 'Enter a number from {min} to {max} {unit}.', clearHint: 'Leave empty to clear this number.',
   height: 'Height (cm)', birthYear: 'Birth year', weight: 'Weight ({u})', target: 'Target ({u})',
   health: 'Health check',
-  risk: { heart: 'Heart condition', chestPain: 'Chest pain', dizziness: 'Dizziness', joint: 'Joint or back pain', medication: 'Heart or blood-pressure medicine', pregnancy: 'Pregnant or postpartum', other: 'Other health reason' },
+  risk: { heart: 'Heart condition or medical exercise restriction', chestPain: 'Chest pain with activity', dizziness: 'Dizziness or fainting', joint: 'Joint or back pain', medication: 'Medication affecting exercise', pregnancy: 'Pregnant or recently postpartum', other: 'Another health consideration' },
   none: 'None of these',
   doctor: 'Check with a doctor before training.',
   cleared: 'A qualified professional has cleared me',
