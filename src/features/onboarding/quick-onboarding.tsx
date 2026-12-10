@@ -14,6 +14,7 @@ import { NumberPicker } from './number-picker';
 import { meUi } from '@/locales/me-ui';
 import { Switch } from '../me/me-screens';
 import { bodyPlausible } from '@/shared/body-check';
+import { refreshWithRetry } from '@/shared/retry-refresh';
 
 // Onboarding (design 2026-12-07): nine steps. Birth year, height and weight share one screen and a three-tab control.
 // Questions that left the onboarding keep their previous answer or a neutral default.
@@ -29,7 +30,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const { data, refresh, go } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage(); const q = tt.quiz, u = useIntakeLanguage();
   const ds = dsUi[locale === 'my-MM' ? 'my' : 'en'];
   const p = data.profile; const thisYear = new Date().getUTCFullYear();
-  const [i, setI] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState(''), [making, setMaking] = useState(8);
+  const [i, setI] = useState(0), [busy, setBusy] = useState(false), [saved, setSaved] = useState(false), [error, setError] = useState(''), [making, setMaking] = useState(8);
   useEffect(() => { void import('../plan/ai-plan-overlay'); }, []);
   useEffect(() => {
     if (!busy) return;
@@ -66,7 +67,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   const valid = step === 'sex' ? !!sex : step === 'goal' ? !!goal : step === 'level' ? !!level : step === 'place' ? !!place
     : step === 'schedule' ? !!days && !!minutes : step === 'weekdays' ? weekdays.length === days : step === 'health' ? healthAnswered && (!risky || cleared) : step === 'weight' || step === 'review' ? bodyOk : true;
   const titles: Record<Step, string> = { sex: ds.onbSex, year: ds.onbAge, height: ds.onbHeight, weight: ds.onbWeight, goal: ds.onbGoal, level: ds.onbLevel, place: ds.onbPlace, schedule: ds.onbSchedule, weekdays: ds.onbDays, health: ds.onbHealth, review: ds.onbReview };
-  const errorMessage = !error ? '' : error === 'GOAL_BMI_TOO_LOW' ? u.lowWeightGoal : error === 'BODY_IMPLAUSIBLE' ? ds.bodyImplausible : error === 'HEALTH_REVIEW_REQUIRED' ? u.reviewRequired : error === 'UNAUTHORIZED' ? u.sessionExpired : error === 'INVALID_ORIGIN' ? u.retryConnection : error === 'INVALID_INPUT' ? u.checkAnswers : u.saveError;
+  const errorMessage = !error ? '' : saved ? u.savedReconnect : error === 'GOAL_BMI_TOO_LOW' ? u.lowWeightGoal : error === 'BODY_IMPLAUSIBLE' ? ds.bodyImplausible : error === 'HEALTH_REVIEW_REQUIRED' ? u.reviewRequired : error === 'UNAUTHORIZED' ? u.sessionExpired : error === 'INVALID_ORIGIN' ? u.retryConnection : error === 'INVALID_INPUT' ? u.checkAnswers : u.saveError;
   const goTo = (n: number) => setI(n);
   function next() {
     // picking how many days pre-fills a sensible spread; the user can change it on the next step
@@ -77,7 +78,8 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
   async function finish() {
     if (busy) return; setBusy(true); setError('');
     try {
-      await trainingApi('intake', { locale, heightCm: height, weightKg: weight, age, sex,
+      // once the answers are saved the plan exists on the server: only the follow-up read is retried, never the save
+      if (!saved) await trainingApi('intake', { locale, heightCm: height, weightKg: weight, age, sex,
         goal: goal === 'muscle' ? 'build_muscle' : goal === 'strength' ? 'build_strength' : 'general_fitness',
         weightGoal: goal === 'lose' ? 'lose' : goal === 'muscle' ? 'gain' : 'maintain', experience: level,
         activityLevel: (p?.activityLevel as 'sedentary' | 'light' | 'active' | undefined) ?? 'light', trainingLocation: place,
@@ -85,8 +87,9 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
         daysPerWeek: days, sessionMinutes: minutes, weekdays, limitations: p?.limitations ?? '',
         weightUnit: p?.weightUnit ?? 'kg', distanceUnit: p?.distanceUnit ?? 'km', timezone: p?.timezone ?? 'Asia/Yangon',
         screening, healthClearance: risky && cleared, bodyPreferences });
+      setSaved(true);
       try { localStorage.setItem('mingalar-location', place!); } catch { /* optional */ }
-      await refresh(); go(doneView);
+      await refreshWithRetry(() => refresh(true)); go(doneView);
     } catch (e) { setError(e instanceof Error ? e.message : 'REQUEST_FAILED'); }
     finally { setBusy(false); }
   }

@@ -17,6 +17,7 @@ export default {
   intro: 'Your workout', budgetHint: 'Actual time includes work, both sides and rests. A new or inactive user starts with a shorter session, even if more time is available.',
   noMatch: 'No suitable video workout matches these settings. Change the focus or review your restrictions.',
   left: 'Left side', right: 'Right side', next: 'Next exercise', total: 'Total',
+  savedReconnect: 'Your plan is saved. Reconnect, then tap Create my plan again to open it.',
   saveError: 'Could not save. Your answers are still here.', needsProfile: 'Complete your training profile first.',
   sessionExpired: 'Sign in again to save your plan.',
   retryConnection: 'Reconnect, then try saving again.',
