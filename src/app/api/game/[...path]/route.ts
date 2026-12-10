@@ -20,7 +20,7 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
     else if(write&&route==='schedule')result=await updateSchedule(user.id,body);
     else if(!write&&route==='notifications'){await tickUser(user.id);result=await notificationState(user.id);}
     else if(write&&route==='notifications/preferences')result=await saveNotificationPreferences(user.id,body);
-    else if(write&&route==='notifications/read'){z.object({}).strict().parse(body);result=await prisma.notificationJob.updateMany({where:{userId:user.id,status:'delivered',readAt:null},data:{readAt:new Date()}});}
+    else if(write&&route==='notifications/read'){const {id}=z.object({id:z.string().min(1).max(64).optional()}).strict().parse(body);result=await prisma.notificationJob.updateMany({where:{userId:user.id,status:'delivered',readAt:null,...(id?{id}:{})},data:{readAt:new Date()}});}
     else if(write&&route==='push/subscribe')result=await subscribePush(user.id,body);
     else if(write&&route==='push/unsubscribe')result=await unsubscribePush(user.id,z.object({endpoint:z.string().max(2048)}).strict().parse(body).endpoint);
     else throw new ApiError(404,'NOT_FOUND');
