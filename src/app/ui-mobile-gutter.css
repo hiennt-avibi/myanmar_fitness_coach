@@ -1,0 +1,7 @@
+/* Phone page gutter: 16px like demo 8766 (was 18px from globals.css). One variable so full-bleed rows stay in step. */
+:root{--page-x:16px}
+@media(max-width:760px){
+  main{padding-left:var(--page-x);padding-right:var(--page-x)}
+  .topbar{padding-left:var(--page-x);padding-right:var(--page-x)}
+  .mf-lib-chips{margin-left:calc(-1*var(--page-x));margin-right:calc(-1*var(--page-x));padding-left:var(--page-x);padding-right:var(--page-x)}
+}
