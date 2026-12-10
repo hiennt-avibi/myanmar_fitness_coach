@@ -22,6 +22,12 @@ test('Profile & body saves only for the owner, appends weight only when changed,
   expect(await prisma.fitnessProfile.findUnique({ where: { userId: b }, select: { heightCm: true, limitations: true } })).toEqual({ heightCm: null, limitations: '' });
   await expect(saveProfileBody(a, { ...input, userId: b })).rejects.toThrow();
   await expect(saveProfileBody(a, { ...input, heightCm: 50 })).rejects.toThrow();
+  // PO 2026-12-10: minimum height is 110 cm; a ticked risk needs the clearance switch (DEV-ME-02, DEV-ME-03)
+  await expect(saveProfileBody(a, { ...input, heightCm: 109 })).rejects.toThrow();
+  expect(await saveProfileBody(a, { ...input, heightCm: 110, goalWeightKg: 50 })).toMatchObject({ heightCm: 110 });
+  await expect(saveProfileBody(a, { ...input, healthClearance: false })).rejects.toMatchObject({ code: 'CLEARANCE_REQUIRED' });
+  await expect(saveProfileBody(a, { ...input, screening: { ...none, chestPain: true, dizziness: true }, healthClearance: false })).rejects.toMatchObject({ code: 'CLEARANCE_REQUIRED' });
+  expect(await saveProfileBody(a, { ...input, screening: none, healthClearance: false })).toMatchObject({ healthClearance: false });
   await expect(saveProfileBody(a, { ...input, goalWeightKg: 40 })).rejects.toMatchObject({ code: 'GOAL_BMI_TOO_LOW' });
   await expect(saveProfileBody(prefix + 'missing', input)).rejects.toMatchObject({ code: 'COMPLETE_PROFILE_FIRST' });
 });

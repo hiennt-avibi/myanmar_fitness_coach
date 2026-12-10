@@ -48,17 +48,18 @@ export function ProfileBody() {
     const num = (v: string, lo: number, hi: number, int = false) => v !== '' && (!Number.isFinite(Number(v)) || Number(v) < lo || Number(v) > hi || (int && !Number.isInteger(Number(v))));
     const kg = (v: string) => { const x = toKg(v); return v !== '' && (x === null || !Number.isFinite(x) || x < 30 || x > 200); };
     const h = form.height === '' ? null : Number(form.height), mix = (v: string) => v !== '' && !bodyPlausible(h, toKg(v));
-    return { height: num(form.height, 120, 190), birthYear: num(form.birthYear, 1940, Math.min(2012, year - 13), true), weight: kg(form.weight) || mix(form.weight), target: kg(form.target) || mix(form.target) };
+    return { height: num(form.height, 110, 190), birthYear: num(form.birthYear, 1940, Math.min(2012, year - 13), true), weight: kg(form.weight) || mix(form.weight), target: kg(form.target) || mix(form.target) };
   }, [form, unit, year]);
 
   if (redo) return <QuickOnboarding/>;
 
   const goalKey = p?.weightGoal === 'lose' ? 'lose' : p?.goal === 'build_muscle' ? 'muscle' : p?.goal === 'build_strength' ? 'strength' : 'fit';
   const kgNow = toKg(form.weight); const cm = Number(form.height);
-  const bmi = cm >= 120 && kgNow && kgNow > 0 ? (kgNow / (cm / 100) ** 2).toFixed(1) : '';
+  const bmi = cm >= 110 && kgNow && kgNow > 0 ? (kgNow / (cm / 100) ** 2).toFixed(1) : '';
 
   async function save() {
     if (Object.values(bad).some(Boolean)) { notify(m.invalid, true); return; }
+    if (anyRisk && !form.cleared) { notify(m.clearFirst, true); return; }
     setBusy(true);
     try {
       const screening = { ...form.screening, ...(male ? { pregnancy: false } : {}) };
@@ -67,11 +68,11 @@ export function ProfileBody() {
         weightKg: roundKg(toKg(form.weight)), goalWeightKg: roundKg(toKg(form.target)),
         screening, healthClearance: anyRisk && form.cleared, limitations: form.notes,
       });
-      await refresh(); notify(m.saved);
+      await refresh(); notify(m.saved); go('me');
     } catch (e) { notify(errorText(e, t), true); } finally { setBusy(false); }
   }
   const limits = {
-    height: { min: 120, max: 190, unit: 'cm' },
+    height: { min: 110, max: 190, unit: 'cm' },
     birthYear: { min: 1940, max: Math.min(2012, year - 13), unit: '' },
     weight: { min: unit === 'lb' ? Math.ceil(30 / LB) : 30, max: unit === 'lb' ? Math.floor(200 / LB) : 200, unit },
     target: { min: unit === 'lb' ? Math.ceil(30 / LB) : 30, max: unit === 'lb' ? Math.floor(200 / LB) : 200, unit },
@@ -87,7 +88,7 @@ export function ProfileBody() {
     const num = (v: string, lo: number, hi: number, int = false) => v !== '' && (!Number.isFinite(Number(v)) || Number(v) < lo || Number(v) > hi || (int && !Number.isInteger(Number(v))));
     const to = (v: string) => v === '' ? null : unit === 'lb' ? Number(v) * LB : Number(v);
     const kgBad = (v: string) => { const x = to(v); return v !== '' && (x === null || !Number.isFinite(x) || x < 30 || x > 200 || !bodyPlausible(next.height === '' ? null : Number(next.height), x)); };
-    if (key === 'height') return num(value, 120, 190);
+    if (key === 'height') return num(value, 110, 190);
     if (key === 'birthYear') return num(value, 1940, Math.min(2012, year - 13), true);
     return kgBad(value);
   }

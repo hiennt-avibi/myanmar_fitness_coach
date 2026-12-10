@@ -117,7 +117,7 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
           <button type="button" className={`ob3-gc ${sex === v ? 'on' : ''}`} aria-pressed={sex === v} onClick={() => setSex(v)}>{sex === v && <Check size={16} aria-hidden="true"/>}{u.sexes[v]}</button></div>)}</div>
         <button type="button" className={`ob3-gc ob3-sx-none ${sex === 'unspecified' ? 'on' : ''}`} aria-pressed={sex === 'unspecified'} onClick={() => setSex('unspecified')}>{sex === 'unspecified' && <Check size={16} aria-hidden="true"/>}{u.sexes.unspecified}</button></div>}
       {step === 'year' && <NumberPicker key="by" label={ds.birthYear} value={birthYear} min={thisYear - 90} max={thisYear - 18} step={1} vertical onChange={setBirthYear}/>}
-      {step === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={120} max={230} step={1} unit="cm" vertical onChange={setHeight}/>}
+      {step === 'height' && <NumberPicker key="h" label={ds.height} value={height} min={110} max={230} step={1} unit="cm" vertical onChange={setHeight}/>}
       {step === 'weight' && <><NumberPicker key="w" label={ds.weight} value={weight} min={30} max={250} step={0.1} unit="kg" onChange={setWeight}/>
         {!bodyOk && <p className="ob3-note" role="alert">{ds.bodyImplausible}</p>}</>}
       {step === 'goal' && pills(['lose', 'muscle', 'strength', 'fit'] as const, goal, setGoal, v => q.goals[v], 'col')}

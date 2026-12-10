@@ -37,7 +37,7 @@ const en = {
   LOG_A_SET_FIRST: 'Log at least one set before finishing.', INVALID_ORIGIN: 'Please reload the page and try again.',
   LLM_NOT_CONFIGURED: 'AI Coach is not connected yet.', GATEWAY_UNAVAILABLE: 'AI Coach could not connect. Please try later.',
   GATEWAY_INVALID_RESPONSE: 'AI Coach could not complete this reply. Please try again.', PLEASE_WAIT: 'Please wait a moment before sending again.',
-  GOAL_BMI_TOO_LOW: 'That goal weight is below a healthy range (BMI under 18.5). Please choose a higher goal.', COMPLETE_PROFILE_FIRST: 'Save your fitness preferences first.', STORAGE_UNAVAILABLE: 'Your data could not be confirmed saved. Please try again.',
+  CLEARANCE_REQUIRED: 'Confirm the doctor clearance first.', GOAL_BMI_TOO_LOW: 'That goal weight is below a healthy range (BMI under 18.5). Please choose a higher goal.', COMPLETE_PROFILE_FIRST: 'Save your fitness preferences first.', STORAGE_UNAVAILABLE: 'Your data could not be confirmed saved. Please try again.',
   REQUEST_FAILED: 'The request could not be completed. Please try again.', UNKNOWN_EXERCISE: 'Choose an exercise from the library.',
   INVALID_SET: 'This set does not match the workout.', EXERCISE_LOCATION_MISMATCH: 'One of these moves is not available for this place (Home/Gym). Switch place or pick another workout.', PLAN_DAY_LOCKED: 'This plan day opens tomorrow. Free workouts are open anytime.', PLAN_DAY_NOT_OPEN: 'Finish the earlier plan days first. Free workouts are open anytime.', REQUEST_TOO_LARGE: 'Please shorten your entry.',
   PROPOSAL_NOT_PENDING: 'This plan proposal is no longer awaiting approval.', TOO_MANY_TOOL_CALLS: 'Please try a smaller request.',

@@ -8,7 +8,7 @@ import { startingStep } from '@/shared/training-profile';
 import { bodyPlausible } from '@/shared/body-check';
 
 export const intakeInput = profileSchema.extend({
-  heightCm: z.number().min(120).max(230), weightKg: z.number().min(30).max(250),
+  heightCm: z.number().min(110).max(230), weightKg: z.number().min(30).max(250),
   age: z.number().int().min(18).max(90), sex: z.enum(['male', 'female', 'unspecified']),
   activityLevel: z.enum(['sedentary', 'light', 'active']), trainingLocation: z.enum(['home', 'gym']),
   sessionMinutes: z.union([z.literal(10), z.literal(20), z.literal(30), z.literal(45)]),

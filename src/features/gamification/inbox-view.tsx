@@ -57,6 +57,7 @@ export function InboxView() {
     try { const registration = await navigator.serviceWorker.getRegistration(); const subscription = await registration?.pushManager.getSubscription(); if (subscription) { await gameApi('push/unsubscribe', { endpoint: subscription.endpoint }); await subscription.unsubscribe(); } await load(); setPushMessage(''); }
     catch { notify(t.error, true); } finally { setBusy(false); }
   }
+  async function readOne(id: string) { setInbox(v => v && { ...v, items: v.items.map(i => i.id === id ? { ...i, readAt: new Date() } : i) }); try { await gameApi('notifications/read', { id }); } catch { notify(t.error, true); await load(); } }
   async function readAll() { try { await gameApi('notifications/read', {}); await load(); } catch { notify(t.error, true); } }
 
   const header = <MeHeader title={m.notifications} back={() => go('me')} backLabel={m.back}/>;
@@ -73,7 +74,7 @@ export function InboxView() {
         ? <div className="me2-empty"><Mascot state="sleepy" size={120}/><p>{m.empty}</p></div>
         : <ul>{inbox.items.map(item => {
           const cap = item.type.charAt(0).toUpperCase() + item.type.slice(1), key = ((`notification${cap}` in t) ? cap : 'Milestone') as 'Milestone';
-          return <li key={item.id} className={`me2-item ${!item.readAt ? 'unread' : ''}`}>
+          return <li key={item.id} className={`me2-item ${!item.readAt ? 'unread' : ''}`} tabIndex={item.readAt ? undefined : 0} onClick={() => { if (!item.readAt) void readOne(item.id); }} onKeyDown={e => { if (!item.readAt && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); void readOne(item.id); } }}>
             <span className="me2-item-av"><Mascot state={item.type === 'milestone' ? 'celebrating' : item.type === 'rest' ? 'sleepy' : item.type === 'weekly' ? 'proud' : item.type === 'missed' ? 'pointing' : 'waving'} size={40} still label=""/></span>
             <div className="me2-item-tx">
               <h3>{t[`notification${key}`]}{!item.readAt && <i className="me2-dot" role="img" aria-label="unread"/>}</h3>
@@ -91,7 +92,6 @@ export function InboxView() {
       <Switch label={m.remWeekly} checked={pref.enabled && pref.summaries} disabled={busy} onChange={v => void save(flip(pref, 'summaries', v))}/>
       <Switch label={m.quiet.replace('{from}', toTime(quietOn ? pref.quietStart : QUIET.start)).replace('{to}', toTime(quietOn ? pref.quietEnd : QUIET.end))} checked={quietOn} disabled={busy}
         onChange={v => void save({ ...pref, quietStart: v ? QUIET.start : 0, quietEnd: v ? QUIET.end : 0 })}/>
-      {!inbox.pushAvailable && <p className="me2-note" role="note">{m.pushOff}</p>}
     </div>
     <details className="me2-card me2-setup"><summary>{m.more}</summary>
       <div className="me2-toggles">

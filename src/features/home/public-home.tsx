@@ -7,7 +7,7 @@ import { useTrainingLanguage } from '@/shared/training-language';
 import { Logo } from '@/shared/ui';
 import { publicHome } from '@/locales/public-home';
 import type { View } from '@/shared/app-context';
-import { MEMBER_DESTINATIONS, SIGN_IN_DESTINATION } from '@/shared/member-access';
+import { MEMBER_DESTINATIONS, SIGN_IN_DESTINATION, peekSignedOut, clearSignedOut } from '@/shared/member-access';
 import { AuthView } from '../authentication/auth-view';
 import { GuestMe, GuestSettings } from './guest-me';
 import { bannerLabel } from './workout-catalog';
@@ -75,7 +75,8 @@ export function PublicHome({ open }: { open: (view: View) => void }) {
 type Page = 'home' | 'me' | 'settings' | 'login';
 export function PublicApp({ signedIn }: { signedIn: () => Promise<void> }) {
   const u = useTrainingLanguage().ux;
-  const [page, setPage] = useState<Page>('home'); const [from, setFrom] = useState<Page>('home');
+  const [page, setPage] = useState<Page>(() => peekSignedOut() ? 'login' : 'home'); const [from, setFrom] = useState<Page>('home');
+  useEffect(() => { clearSignedOut(); }, []);
   useEffect(() => { const requested = new URLSearchParams(window.location.search).get('view'); if (requested && MEMBER_DESTINATIONS.includes(requested as View)) open(requested as View); }, []);
   const show = (p: Page) => { setPage(p); window.scrollTo({ top: 0 }); };
   function open(view: View) { try { sessionStorage.setItem(SIGN_IN_DESTINATION, view); } catch { /* optional */ } setFrom(page === 'login' ? from : page); show('login'); }
