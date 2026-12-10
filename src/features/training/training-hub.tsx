@@ -75,7 +75,7 @@ export function TrainingHub() {
     <fieldset className="location-switch"><legend>{tt.location}</legend>{enabledPlaces(data.trainingModes).map(l => <button type="button" key={l} aria-pressed={location === l} className={location === l ? 'selected' : ''} onClick={() => guardPlace(gymLocked, setLocation)(l)}><strong>{tt[l]}{l === 'gym' && gymLocked && <Crown size={13} className="mf-place-lock" aria-label="Premium"/>}</strong><small>{l === 'home' ? tt.homeHint : tt.gymHint}</small></button>)}</fieldset>
     <div hidden={mode !== 'nutrition'}>{mode === 'nutrition' && <NutritionView/>}</div>
     <div hidden={mode !== 'plan'}>{library.length > 0 && <CoachPlan library={library} location={location}/>}</div>
-    <div hidden={mode !== 'free'}><FreeBuilder library={library} name={name} location={location} start={body => start('free', body)} preset={preset?.mode === 'free' ? preset : undefined}/></div>
+    <div hidden={mode !== 'free'}><FreeBuilder library={library} name={name} location={location} start={body => start('free', { ...(body as object), custom: true })} preset={preset?.mode === 'free' ? preset : undefined}/></div>
   </section>;
 }
 

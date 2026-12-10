@@ -1,6 +1,6 @@
 import { requireTrainingPlace, resolveTrainingPlace, requireModeExercises } from './training-modes';
 import { activeCatalog } from './catalog';
-import { libraryFilter, planMovesFor, stretchAccess } from './billing';
+import { libraryFilter, planMovesFor, requireFeature, stretchAccess } from './billing';
 import { mirrorsSides } from '@/shared/sides';
 import { civilDay } from './streak';
 import { availableAt, hasCollectionVideo } from '@/shared/exercise-place';
@@ -15,7 +15,7 @@ import { PROGRAMS } from '@/shared/plan';
 
 // Free Workout: manual exercises/sets/reps/weight/rest. No total-duration limit exists for this mode.
 const prescription = z.object({ exerciseId: z.string().min(1).max(100), sets: z.number().int().min(1).max(8), reps: z.number().int().min(1).max(600), restSeconds: z.number().int().min(10).max(600), targetKg: z.number().min(0).max(400).default(0), supersetGroup: z.string().regex(/^[A-J]$/).nullable().optional(), timed: z.boolean().optional() }).strict();
-export const freeInput = z.object({ requestId:z.string().min(8).max(80).regex(/^[a-zA-Z0-9-]+$/).optional(), name: z.string().trim().min(2).max(100), exercises: z.array(prescription).min(1).max(20), location: z.enum(['home','gym']).optional(), program: z.object({ key: z.enum(PROGRAMS), day: z.number().int().min(1).max(60) }).strict().optional() }).strict()
+export const freeInput = z.object({ requestId:z.string().min(8).max(80).regex(/^[a-zA-Z0-9-]+$/).optional(), name: z.string().trim().min(2).max(100), exercises: z.array(prescription).min(1).max(20), location: z.enum(['home','gym']).optional(), custom: z.literal(true).optional(), program: z.object({ key: z.enum(PROGRAMS), day: z.number().int().min(1).max(60) }).strict().optional() }).strict()
   .refine(v => Object.values(v.exercises.reduce<Record<string, number>>((m, e) => (e.supersetGroup ? { ...m, [e.supersetGroup]: (m[e.supersetGroup] ?? 0) + 1 } : m), {})).every(n => n >= 2 && n <= 4), 'A superset groups 2-4 exercises');
 const ranks = ['beginner', 'intermediate', 'advanced'] as const;
 // Phase timers tolerate 1 s of client/server clock rounding.
@@ -51,6 +51,8 @@ export async function createTraining(userId: string, mode: 'free' | 'follow', ra
   const rows = input?.exercises ?? Object.values(routine!.phases.filter(p => p.kind === 'exercise').reduce((all, p) => {
     const key = p.exerciseId!; all[key] ??= { exerciseId: key, sets: 0, reps: p.reps || 1, restSeconds: routine!.settings.restSeconds, targetKg: 0 }; all[key].sets++; return all;
   }, {} as Record<string, { exerciseId: string; sets: number; reps: number; restSeconds: number; targetKg: number }>));
+  // Build a workout declares itself with custom:true (the server cannot tell it from a free workout otherwise): needs the package benefit
+  if (input?.custom) await requireFeature(userId, 'custom_workout');
   await requireModeExercises(rows.map(r => r.exerciseId), userId);
   const profile=await prisma.fitnessProfile.findUnique({where:{userId}});
   const requested = input?.location ?? (mode === 'follow' ? sequenceInput.parse(raw).location : undefined);

@@ -8,7 +8,7 @@ type Text = {
   perDay: string; perPeriod: (days: number) => string; day: (n: number) => string; renews: string; oneTime: string;
   compare: string; choose: string; recommended: string; topups: string; topupHint: string; creditRule: string; alwaysFree: string;
   cta: (name: string, price: string) => string; ctaBoth: (price: string) => string; ctaNone: string; demo: string;
-  locked: string; seePlans: string; lockedBody: string; noCredits: string; noCreditsBody: string; coachExpired: (name: string, date: string) => string; coachNoCredits: string; coachEnding: (name: string, date: string) => string; buyCredits: string; renew: string; daysLeft: (n: number) => string; endsOn: (date: string) => string; freeDaily: (n: number) => string; myPlan: string; costLine: (n: number) => string;
+  locked: string; seePlans: string; lockedBody: string; noCredits: string; noCreditsBody: string; coachExpired: (name: string, date: string) => string; coachNoCredits: string; coachNoCreditsOnce: string; upgradePlan: string; coachEnding: (name: string, date: string) => string; buyCredits: string; renew: string; daysLeft: (n: number) => string; endsOn: (date: string) => string; freeDaily: (n: number) => string; myPlan: string; costLine: (n: number) => string;
   planRow: string; planBasic: (n: number) => string; planFull: string; basicPlanTag: (n: number) => string;
   congratsTitle: (name: string) => string; congratsCoach: string; congratsUntil: (d: string) => string; congratsCredits: (n: string) => string; congratsUnlocked: string; congratsStart: string; congratsLater: string; buyFailed: string;
   confirmTitle: string; confirmPay: string; confirmBody: (credits: string, days: string, renew: string) => string; confirmBtn: string; back: string; history: string; historyEmpty: string; granted: string;
@@ -31,6 +31,7 @@ export const plansUi: Record<'en' | 'my', Text> = {
     noCredits: 'Out of AI credits', noCreditsBody: 'Free credits come back tomorrow, or choose a package for more.',
     coachExpired: (name, date) => `Your ${name} package ended on ${date}. Renew it to get its credits and features back.`,
     coachNoCredits: 'You have used all your AI credits. Buy more credits to keep using AI; free credits come back tomorrow.',
+    coachNoCreditsOnce: 'You have used all your AI credits. Buy more credits or upgrade your plan to keep using AI.', upgradePlan: 'Upgrade plan',
     coachEnding: (name, date) => `Your ${name} package ends on ${date}. Unused package credits end with it, so renew to keep going.`,
     buyCredits: 'Buy credits', renew: 'Renew package', daysLeft: n => n === 1 ? '1 day left' : `${n} days left`, endsOn: date => `Ends ${date}`,
     freeDaily: n => `${n} free credits every day`, myPlan: 'My plan', costLine: n => n === 1 ? 'Uses 1 credit' : `Uses ${n} credits`,
@@ -57,6 +58,7 @@ export const plansUi: Record<'en' | 'my', Text> = {
     noCredits: 'AI ခရက်ဒစ် ကုန်သွားပါပြီ', noCreditsBody: 'အခမဲ့ ခရက်ဒစ် မနက်ဖြန် ပြန်ရမည်၊ သို့မဟုတ် ပိုရရန် အစီအစဉ် ရွေးပါ။',
     coachExpired: (name, date) => `သင့် ${name} အစီအစဉ် ${date} တွင် ကုန်ဆုံးသွားပါပြီ။ ခရက်ဒစ်နှင့် လုပ်ဆောင်ချက်များ ပြန်ရရန် သက်တမ်းတိုးပါ။`,
     coachNoCredits: 'AI ခရက်ဒစ် အားလုံး သုံးပြီးပါပြီ။ AI ဆက်သုံးရန် ခရက်ဒစ် ထပ်ဝယ်ပါ။ အခမဲ့ ခရက်ဒစ် မနက်ဖြန် ပြန်ရမည်။',
+    coachNoCreditsOnce: 'AI ခရက်ဒစ် အားလုံး သုံးပြီးပါပြီ။ AI ဆက်သုံးရန် ခရက်ဒစ် ထပ်ဝယ်ပါ သို့မဟုတ် အစီအစဉ် မြှင့်တင်ပါ။', upgradePlan: 'အစီအစဉ် မြှင့်ရန်',
     coachEnding: (name, date) => `သင့် ${name} အစီအစဉ် ${date} တွင် ကုန်ဆုံးမည်။ မသုံးရသေးသော ခရက်ဒစ်လည်း ကုန်ဆုံးမည်ဖြစ်၍ သက်တမ်းတိုးပါ။`,
     buyCredits: 'ခရက်ဒစ် ဝယ်ရန်', renew: 'သက်တမ်းတိုးရန်', daysLeft: n => `${n} ရက် ကျန်သည်`, endsOn: date => `${date} တွင် ကုန်ဆုံးမည်`,
     freeDaily: n => `နေ့စဉ် အခမဲ့ ခရက်ဒစ် ${n}`, myPlan: 'ကျွန်ုပ်၏ အစီအစဉ်', costLine: n => `ခရက်ဒစ် ${n} သုံးမည်`,

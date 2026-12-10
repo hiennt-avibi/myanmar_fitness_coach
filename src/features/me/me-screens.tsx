@@ -23,10 +23,10 @@ export function MeHeader({ title, back, backLabel }: { title: string; back: () =
   </header>;
 }
 
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+export function Switch({ checked, onChange, label, disabled, badge }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean; badge?: ReactNode }) {
   return <label className="me2-sw">
     <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)}/>
-    <i aria-hidden="true"/><span>{label}</span>
+    <i aria-hidden="true"/><span>{label}</span>{badge}
   </label>;
 }
 
