@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { ChevronLeft, Undo2, UtensilsCrossed } from 'lucide-react';
+import { ChevronLeft, Minus, Plus, Undo2, UtensilsCrossed } from 'lucide-react';
 import { trainingApi } from '@/shared/client';
 import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
@@ -77,11 +77,15 @@ export function WaterView() {
       {!w ? <div className="sk sk-hero"/> : <>
         <div className="wm-top"><div><p className="wm-big"><strong>{new Intl.NumberFormat('en-US').format(w.totalMl)}</strong> <span>{c.of.replace('{n}', new Intl.NumberFormat('en-US').format(w.targetMl))}</span></p>{pct >= 100 && <p className="wm-sub">{u.waterDone}</p>}</div><Glass pct={pct} adds={w.entries.length}/></div>
         {goalOpen && <Modal title={c.editGoal} close={() => setGoalOpen(false)}>
-          <div className="wm-goal"><label>{c.goalHint}<input type="number" min={1000} max={6000} step={250} value={goalDraft} onChange={ev => setGoalDraft(Number(ev.target.value))}/></label>
+          <div className="wm-goal">
+            <label className="wm-goal-lab" htmlFor="wm-goal-in">{c.goalHint}</label>
+            <div className="wm-step"><button type="button" aria-label="-250 ml" disabled={busy || goalDraft <= 1000} onClick={() => setGoalDraft(v => Math.max(1000, v - 250))}><Minus size={20} aria-hidden="true"/></button>
+              <span className="wm-step-val"><input id="wm-goal-in" type="number" inputMode="numeric" min={1000} max={6000} step={250} value={goalDraft} onChange={ev => setGoalDraft(Number(ev.target.value))}/><span>ml</span></span>
+              <button type="button" aria-label="+250 ml" disabled={busy || goalDraft >= 6000} onClick={() => setGoalDraft(v => Math.min(6000, v + 250))}><Plus size={20} aria-hidden="true"/></button></div>
             <p className="wm-note">{c.recommended.replace('{n}', fmt(w.autoMl))}</p>
-            <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(goalDraft)}>{c.saveGoal}</button>
-            <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(null)}>{c.useRecommended}</button>
-            {goalError && <p className="error-text" role="alert">{goalError}</p>}</div></Modal>}
+            {goalError && <p className="error-text" role="alert">{goalError}</p>}
+            <div className="wm-goal-act"><button type="button" className="button primary" disabled={busy} onClick={() => void saveGoal(goalDraft)}>{c.saveGoal}</button>
+              <button type="button" className="button secondary" disabled={busy} onClick={() => void saveGoal(null)}>{c.useRecommended}</button></div></div></Modal>}
         <p className="wm-note">{c.rule}{c.ruleWorkout}. <button type="button" className="wm-link" onClick={openGoal}>{c.editGoal}</button></p>
         <div className="wm-chips">{[150, 250, 500].map(ml => <button key={ml} type="button" className="wm-chip" disabled={busy} onClick={() => void add(ml)}>+{ml} ml</button>)}
           </div>

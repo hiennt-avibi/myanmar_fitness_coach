@@ -188,3 +188,25 @@
 /* Short chip labels never break ("+150 ml" wrapped on phones with a larger system font). */
 .water-view .wm-chip,.water-view .wm-undo,.water-view .wm-log .quick-row .button{white-space:nowrap}
 .water-view .wm-card:first-of-type .wm-chips .wm-chip{padding-left:6px;padding-right:6px;min-width:0}
+
+/* Edit goal sheet: label, full-width stepper (-/+ 250 ml), recommendation line, then full-width actions. */
+.wm-goal{display:flex;flex-direction:column;gap:12px}
+.wm-goal .wm-goal-lab{font:500 14px/1.5 var(--ds-font);color:var(--ink,#1c1f24)}
+.wm-goal .wm-step{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px}
+.wm-goal .wm-step>button{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;border:.8px solid #d9dce2;border-radius:999px;background:transparent;color:var(--ink,#1c1f24);cursor:pointer}
+.wm-goal .wm-step>button:disabled{opacity:.4;cursor:default}
+.wm-goal .wm-step-val{display:flex;align-items:baseline;justify-content:center;gap:6px;height:52px;border:.8px solid #d9dce2;border-radius:16px;align-items:center}
+.wm-goal .wm-step-val input{width:5.5ch;padding:0;border:0;background:transparent;text-align:right;font:500 24px/1 var(--ds-head,var(--ds-font));color:var(--ink,#1c1f24);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.wm-goal .wm-step-val input::-webkit-inner-spin-button,.wm-goal .wm-step-val input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.wm-goal .wm-step-val input:focus{outline:none}
+.wm-goal .wm-step-val:focus-within{border-color:var(--mf-cta,#ff7e00);box-shadow:0 0 0 3px rgb(255 126 0/.18)}
+.wm-goal .wm-step-val span{font:400 15px/1 var(--ds-font);color:#666d7a}
+.wm-goal .wm-note{margin:0;text-align:center}
+.wm-goal .wm-goal-act{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.wm-goal .wm-goal-act .button{width:100%;min-height:48px;justify-content:center;white-space:nowrap}
+[data-theme=dark] .wm-goal .wm-step>button,[data-theme=dark] .wm-goal .wm-step-val{border-color:rgb(255 255 255/.18);color:#fff}
+[data-theme=dark] .wm-goal .wm-step-val input,[data-theme=dark] .wm-goal .wm-goal-lab{color:#fff}
+[data-theme=dark] .wm-goal .wm-step-val span{color:rgb(255 255 255/.6)}
+.water-view .wm-goal{align-items:stretch;text-align:left}
+.water-view .wm-goal .wm-goal-act .button.secondary{background:transparent!important;border:.8px solid #d9dce2!important;color:var(--ink,#1c1f24)!important;box-shadow:none!important}
+[data-theme=dark] .water-view .wm-goal .wm-goal-act .button.secondary{border-color:rgb(255 255 255/.18)!important;color:#fff!important}
