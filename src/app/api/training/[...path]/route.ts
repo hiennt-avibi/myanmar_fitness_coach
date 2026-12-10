@@ -18,6 +18,7 @@ import {getSession} from '@/server/services';
 import {persistDatabase} from '@/server/durability';
 import {recordClientEvents,setAnalyticsOptOut,trackRoute} from '@/server/analytics';
 import {addWater,dayScores,getPlan,getPrefs,savePrefs,setProgram,setWaterGoal,streakBoard,undoWater,waterSummary,swapExercise} from '@/server/plan';
+import {deleteProgramme,listProgrammes,saveProgramme} from '@/server/programmes';
 import {ApiError} from '@/server/validation';
 import {billingFor,demoPurchase,requireFeature,withCredits} from '@/server/billing';
 import {logRouteError} from '@/server/support-log';
@@ -126,6 +127,9 @@ async function handler(request:Request,context:{params:Promise<{path:string[]}>}
   else if(!write&&key==='plan/ai-job')result=await readJob(user.id);
   else if(write&&key==='plan/ai-job/seen')result=await markJobSeen(user.id);
   else if(write&&key==='quick-plan')result=await previewQuickWorkout(user.id,body);
+  else if(!write&&key==='programmes')result=await listProgrammes(user.id);
+  else if(write&&key==='programmes')result=await saveProgramme(user.id,body);
+  else if(write&&key==='programmes/delete')result=await deleteProgramme(user.id,body);
   else if(write&&key==='free')result=await createTraining(user.id,'free',body);
   else if(write&&key==='preview')result=await previewRoutine(user.id,body);
   else if(write&&key==='follow')result=await createTraining(user.id,'follow',body);

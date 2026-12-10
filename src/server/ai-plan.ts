@@ -44,7 +44,7 @@ async function buildInput(userId: string, week: number, location: 'home' | 'gym'
   const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const trainingWeekdays = ((game?.weekdays as number[] | undefined) ?? []).filter(d => d >= 0 && d <= 6).sort((a, b) => a - b).map(d => WD[d]);
   let swapped: { replaced: string; with: string }[] = [];
-  try { swapped = Object.entries(JSON.parse(swapRow?.content ?? '{}') as Record<string, string>).slice(0, 20).map(([from, to]) => ({ replaced: from, with: to })); } catch { /* ignore a broken row */ }
+  try { swapped = Object.entries(JSON.parse(swapRow?.content ?? '{}') as Record<string, string>).slice(0, 20).map(([from, to]) => ({ replaced: from.replace(/^d\d+:/, ''), with: to })); } catch { /* ignore a broken row */ }
   const body = (p.bodyPreferences ?? {}) as { protectedAreas?: string[]; focusAreas?: string[] };
   const allowed = await libraryFilter(userId); all = all.filter(allowed); // the AI sees only moves this package may use
   const screening = (p.screening ?? {}) as Record<string, boolean>;
