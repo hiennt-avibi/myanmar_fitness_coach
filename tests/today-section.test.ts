@@ -10,6 +10,7 @@ test('a Today group stays behind the Premium lock and opens the shared list, not
   expect(todayGroupLocked({ locked: false, focus: 'legs' }, false)).toBe(false);
   const home = readFileSync(new URL('../src/features/home/home-view.tsx', import.meta.url), 'utf8');
   expect(home).toContain('SectionWorkouts');
+  expect(home).toContain('PremiumTag');
   expect(home).not.toContain('todayWorkoutId');
   expect(home).not.toContain('selectedWorkout');
   const discover = readFileSync(new URL('../src/features/discover/discover-view.tsx', import.meta.url), 'utf8');
