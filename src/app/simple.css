@@ -155,7 +155,6 @@ h1,.page-heading h1,.plan-head h1,.quiz-title,:root[data-theme=dark] :is(h1,.pag
   .hv-banners{grid-auto-columns:200px;margin-right:0;padding-right:0}
 }
 /* desktop chrome */
-.sidebar .brand-mark{background:var(--v2);color:#fff}
 .sidebar-label{display:none}
 .topbar{border-bottom:1px solid var(--line)}
 .hv-metric{padding:0 10px;column-gap:8px}

@@ -167,10 +167,17 @@ div.mf-ht{cursor:default}
 .mg-auth-x{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:999px;background:rgb(0 0 0/.35);color:#fff;cursor:pointer}
 .mg-auth-lang{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-left:auto;padding:4px 12px 4px 6px;border:1px solid rgb(255 255 255/.28);border-radius:999px;background:rgb(0 0 0/.35);color:#fff;font:600 13px/1 var(--ds-font);cursor:pointer}
 .mg-auth-flag{width:22px;height:16px;border-radius:2px;overflow:hidden}
-.member-login .mg-auth-logo{display:flex;align-items:center;gap:12px}
-.member-login .mg-logo-t{display:flex;flex-direction:column;line-height:1.15}
-.member-login .mg-logo-t b{font:500 18px/1.2 var(--ds-head);color:#fff}
+.member-login .mg-auth-logo{display:flex;align-items:center;gap:12px;color:#fff}
+.member-login .mg-auth-logo .brand-mark-img{height:36px}
+.member-login .mg-logo-t{display:flex;flex-direction:column;gap:4px;line-height:1.15;color:#fff}
+.member-login .mg-logo-t .brand-wordmark{height:18px;color:#fff}
 .member-login .mg-logo-t i{font-style:normal;font-size:9px;letter-spacing:.14em;color:rgb(255 255 255/.78)}
+@media(max-width:1100px){
+  .sidebar .brand-lockup{gap:8px}
+  .sidebar .brand-mark-img{height:32px}
+  .sidebar .brand-wordmark{height:16px}
+  .sidebar .brand-lockup small{margin-top:6px;letter-spacing:1.1px}
+}
 .member-login h1{font:400 26px/1.25 var(--ds-head);color:#fff;margin:0}
 .member-login .mg-auth-tag{margin:4px 0 0;color:rgb(255 255 255/.78);font:400 16px/1.6 var(--ds-font)}
 .member-login label{color:#fff;font:500 14px/20px var(--ds-font)}

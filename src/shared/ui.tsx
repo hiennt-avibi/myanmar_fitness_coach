@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ArrowRight, Dumbbell, X } from 'lucide-react';
+import { BrandWordmark } from './brand-wordmark';
 import { useLanguage } from './language';
 export function Logo({ light = false }: { light?: boolean }) {
-  return <span className={`brand-lockup ${light ? 'light' : ''}`}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 23V10l10 12 10-12v13M10 7l6 7 6-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Mingalar<span className="brand-fit">Fit</span><small>MYANMAR FITNESS COACH</small></span></span>;
+  return <span className={`brand-lockup ${light ? 'light' : ''}`} aria-label="My Fitness"><img className="brand-mark-img" src="/brand/my-fitness-mark.svg" alt="" aria-hidden="true" height={40}/><span className="brand-word"><BrandWordmark className="brand-wordmark"/><small>MYANMAR FITNESS COACH</small></span></span>;
 }
 export function Modal({ title, close, children, wide = false, align, mark }: { title: string; close: () => void; children: ReactNode; wide?: boolean; align?: 'center'; mark?: 'ring' }) {
   const ref = useRef<HTMLDialogElement>(null);

@@ -5,6 +5,7 @@ import { useLanguage } from '@/shared/language';
 import { publicHome } from '@/locales/public-home';
 import { phoneLogin } from '@/locales/phone-login';
 import { authRequest, AuthRequestTimeout } from '@/shared/auth-request';
+import { BrandWordmark } from '@/shared/brand-wordmark';
 
 const PHONE_PATTERN = /^\+?[0-9\s-]{8,15}$/;
 
@@ -92,12 +93,9 @@ export function AuthView({ signedIn, close }: { signedIn: () => Promise<void>; c
         {my ? <FlagMy/> : <FlagEn/>}<span>{my ? 'MY' : 'EN'}</span>
       </button>
     </div>
-    <div className="mg-auth-logo">
-      <svg className="mg-logo-m" width={36} height={36} viewBox="0 0 36 36" aria-hidden="true">
-        <rect width={36} height={36} rx={10} fill="var(--mf-cta, #ff7e00)"/>
-        <path d="M9.500 26V11.500l8.500 9.500 8.500-9.500V26" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-      <span className="mg-logo-t"><b>MingalarFit</b><i>MYANMAR FITNESS COACH</i></span>
+    <div className="mg-auth-logo" aria-label="My Fitness">
+      <img className="brand-mark-img" src="/brand/my-fitness-mark.svg" alt="" aria-hidden="true" height={36}/>
+      <span className="mg-logo-t"><BrandWordmark className="brand-wordmark"/><i>MYANMAR FITNESS COACH</i></span>
     </div>
     <div>
       <h1 id="member-login-title">{x.hello}</h1>
