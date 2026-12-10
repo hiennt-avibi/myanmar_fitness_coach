@@ -3,7 +3,7 @@ export const dsUi = {
   en: {
     workoutsTitle: 'Workouts', level: 'Level', areas: { stretch: 'Stretching', full: 'Full body', upper: 'Upper body', lower: 'Lower body', core: 'Core', cardio: 'Cardio' },
     tools: 'More ways to train', seeAll: 'See all',
-    forYou: 'For you', today: 'Today', start: 'Start', openPlan: 'Open today’s workout', progressTitle: 'Progress', charts: 'Charts and history', chartsHint: 'Weight, workouts, records and photos',
+    forYou: 'Workouts for you', today: 'Today', start: 'Start', openPlan: 'Open today’s workout', progressTitle: 'Progress', charts: 'Charts and history', chartsHint: 'Weight, workouts, records and photos',
     meTitle: 'Me', coachLine: 'Ask the AI coach', needsEquipment: 'Gym equipment', bodyWeight: 'No equipment',
     guidance: 'More guidance',
     beginnerHint: 'New here? Start with Full body. No setup needed.',
@@ -15,7 +15,7 @@ export const dsUi = {
   my: {
     workoutsTitle: 'လေ့ကျင့်ခန်းများ', level: 'အဆင့်', areas: { stretch: 'ကြွက်သားဆန့်', full: 'တစ်ကိုယ်လုံး', upper: 'ခန္ဓာကိုယ် အပေါ်ပိုင်း', lower: 'ခန္ဓာကိုယ် အောက်ပိုင်း', core: 'ဗိုက်နှင့် ခါး (Core)', cardio: 'ကာဒီယို (Cardio)' },
     tools: 'အခြား လေ့ကျင့်နည်းများ', seeAll: 'အားလုံး ကြည့်ရန်',
-    forYou: 'သင့်အတွက်', today: 'ယနေ့', start: 'စတင်ရန်', openPlan: 'ယနေ့ လေ့ကျင့်ခန်း ဖွင့်ရန်', progressTitle: 'တိုးတက်မှု', charts: 'ဇယားနှင့် မှတ်တမ်း', chartsHint: 'ကိုယ်အလေးချိန်၊ လေ့ကျင့်မှု၊ မှတ်တမ်းနှင့် ဓာတ်ပုံ',
+    forYou: 'သင့်အတွက် လေ့ကျင့်ခန်းများ', today: 'ယနေ့', start: 'စတင်ရန်', openPlan: 'ယနေ့ လေ့ကျင့်ခန်း ဖွင့်ရန်', progressTitle: 'တိုးတက်မှု', charts: 'ဇယားနှင့် မှတ်တမ်း', chartsHint: 'ကိုယ်အလေးချိန်၊ လေ့ကျင့်မှု၊ မှတ်တမ်းနှင့် ဓာတ်ပုံ',
     meTitle: 'ကျွန်ုပ်', coachLine: 'AI နည်းပြကို မေးရန်', needsEquipment: 'Gym ကိရိယာ', bodyWeight: 'ကိရိယာ မလို',
     guidance: 'နောက်ထပ် လမ်းညွှန်ချက်များ',
     beginnerHint: 'စတင်သူလား။ တစ်ကိုယ်လုံး လေ့ကျင့်ခန်းဖြင့် စပါ။',
