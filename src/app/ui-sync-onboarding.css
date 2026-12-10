@@ -1,0 +1,37 @@
+/* Onboarding sync with the 8766 demo: "Where will you train?" (ob8 / ob8g) and the on-state of switches.
+   Measured at 390x844 against the demo (see docs/UI_SYNC_8766.md). The onboarding surface is dark in both themes.
+   Intentional differences: Be Vietnam Pro, brand orange #ff7e00 (demo uses #ff8a3d dark / #c2410c light), no "Both" chip. */
+
+/* ---- ob8: chips + one preview photo (+ gym equipment chips) ---- */
+.ob3[data-step=place] .ob3-body{overflow-y:auto;padding-bottom:8px}
+.ob8{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:12px;margin-top:32px}/* demo: title bottom to chips = 48px (app body starts 16px below the title) */
+.ob8-chips{display:flex;flex-wrap:wrap;gap:10px}
+.ob8-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:10px 18px;border:1px solid rgb(255 255 255/.2);border-radius:999px;background:rgb(255 255 255/.06);color:rgb(255 255 255/.9);font:400 15px/1.3 var(--ds-font);text-align:left;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background-color .2s,box-shadow .2s,color .2s}
+:lang(my) .ob8-chip{line-height:1.7}
+.ob8-chip.on{border-color:transparent;background-color:#ff7e00;background-image:linear-gradient(180deg,color-mix(in srgb,#ff7e00 70%,#fff) 0%,#ff7e00 100%);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 -1px 0 rgb(5 7 12/.12),0 2px 10px rgb(255 126 0/.3);color:#1c1f24}
+.ob8-chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ob8-chip .mf-crown-badge{margin:-2px 0}
+.ob8-ph{position:relative;flex:0 1 340px;min-height:160px;margin-top:16px;border-radius:20px;overflow:hidden}
+.ob8-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;animation:ob8-in .35s ease both}
+@keyframes ob8-in{from{opacity:0}}
+.ob8-eq{margin-top:12px}
+.ob8-eq-t{margin:12px 0 10px;font:400 14px/1.4 var(--ds-font);color:rgb(255 255 255/.7)}
+@media(prefers-reduced-motion:reduce){.ob8-chip{transition:none}.ob8-ph img{animation:none}}
+
+/* demo: disabled Next is the orange CTA at 45% opacity (app default is a white pill); scoped to this step */
+.ob3[data-step=place] .ob3-next:disabled{background:#ff7e00;color:#1c1f24;opacity:.45}
+
+/* ---- switches (Switch in me-screens.tsx, label.me2-sw): ON = brand orange in light and dark, everywhere ----
+   Before: the on-colour came from --me2-accent, which only exists inside .me2, so onboarding showed no orange. */
+:root:root:root .me2-sw input:checked+i{background:#ff7e00}
+:root:root:root .me2-sw input:focus-visible+i{outline-color:#ff7e00}
+/* demo geometry: 44x24 track, 18px thumb, 3px inset, 20px travel, label 14/500 (same in both themes) */
+:root:root .me2-sw{gap:12px;font:500 14px/1.5 var(--ds-font);color:var(--me2-ink,inherit)}
+:root:root .me2-sw i{width:44px;height:24px;background:rgb(255 255 255/.15)}
+:root:root .me2-sw i::after{top:3px;left:3px;width:18px;height:18px}
+:root:root .me2-sw input:checked+i::after{transform:translateX(20px)}
+:root:root:not([data-theme=dark]) .me2-sw i{background:#d9dce2}
+/* onboarding is a dark surface in both themes */
+:root:root:root .ob3 .me2-sw i{background:rgb(255 255 255/.15)}
+:root:root:root .ob3 .me2-sw input:checked+i{background:#ff7e00}
+.ob3 .me2-sw{color:#fff;margin-top:4px}
