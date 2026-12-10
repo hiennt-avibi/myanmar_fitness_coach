@@ -1,7 +1,8 @@
 'use client';
 import { Dumbbell, Home } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { Clock, Crown, Dumbbell as Weights } from 'lucide-react';
+import { Clock, Crown, Dumbbell as Weights, Search } from 'lucide-react';
+import { libraryUi } from '@/locales/library-ui';
 import { workoutsUi } from '@/locales/workouts-ui';
 import { dsUi } from '@/locales/ds-ui';
 import { sectionLabel, useHomeSections, type HomeSection, type SectionWorkout } from '../home/use-home-sections';
@@ -24,7 +25,7 @@ type View = { k: 'main' } | { k: 'section'; id: string };
 type PickedWorkout = { focus: string; minutes: number; title: string; image: string; workoutId: string; mode: 'auto' | 'curated' };
 
 export function DiscoverView() {
-  const { data } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
+  const { data, go } = useApp(); const { locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux;
   const [library, setLibrary] = useState<Exercise[]>([]); const [place, setPlace] = useState<'home' | 'gym'>(() => getLocation(data.profile?.trainingLocation, data.trainingModes));
   const [view, setView] = useState<View>({ k: 'main' });
   useEffect(() => { trainingApi<Exercise[]>('exercises').then(setLibrary).catch(() => {}); }, []);
@@ -62,7 +63,7 @@ export function DiscoverView() {
     if (section) return <SectionWorkouts section={section} place={place} back={() => setView({ k: 'main' })}/>;
   }
   return <section className="ds-workouts mf-wk3">
-    <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1></header>
+    <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1><button type="button" className="mf-wk-search" aria-label={libraryUi[lang].searchOpen} onClick={() => go('exercises')}><Search size={22} aria-hidden="true"/></button></header>
     {segmented}
     {sections.map(section => <section key={section.id} className="mf-area" aria-labelledby={`section-${section.id}`}>
       <div className="mf-lh"><h2 id={`section-${section.id}`}>{sectionLabel(section.title, lang)}</h2><button type="button" className="mf-wk-all" onClick={() => setView({ k: 'section', id: section.id })}>{wu.viewAll}</button></div>

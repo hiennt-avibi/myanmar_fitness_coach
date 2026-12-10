@@ -18,7 +18,7 @@ import type { Exercise } from '@/shared/types';
 import { MuscleMap, MAPPED_MUSCLES } from './muscle-map';
 import { ExerciseMedia } from './exercise-media';
 import { homeAvailable, useLocationPref } from './exercise-guidance';
-import { MuscleBrowser } from './muscle-browser';
+import { ExerciseLibrary } from './exercise-library';
 import type { PlanDay as GeneratedDay } from '@/shared/plan';
 import { trainingErrorText } from '../training/training-hub';
 import { music, StartBar } from '../plan/workout-music';
@@ -28,31 +28,13 @@ import { BeeMessage } from '../gamification/mascot';
 import type { Level } from '@/shared/dose';
 
 export function ExerciseView() {
-  const libraryLocked = useBilling().locked('full_library'); // CMS: Premium moves show grey with a lock
-  const { data, notify, exerciseId, openExercise, go } = useApp(); const { locale, t } = useLanguage(); const tt = useTrainingLanguage();
+  const { notify, exerciseId } = useApp(); const { t } = useLanguage();
   const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [loading, setLoading] = useState(true); const [search, setSearch] = useState(''); const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
   useEffect(() => { trainingApi<Exercise[]>('exercises').then(setExercises).catch(error => notify(errorText(error, t), true)).finally(() => setLoading(false)); }, []);
-  const [location, setLocation] = useLocationPref(); const [place, setPlace] = useState<'all' | 'home' | 'gym'>('all');
-  useEffect(() => { setPlace(location); }, [location]);
-  const [tab, setTab] = useState<'muscles' | 'all'>('muscles');
   const selected = exercises.find(e => e.id === exerciseId);
   if (selected) return <ExerciseDetail exercise={selected} library={exercises}/>;
-  const results = exercises.filter(exercise => (place === 'all' ? (availableAt(exercise,'home') || availableAt(exercise,'gym')) : availableAt(exercise,place)) && hasCollectionVideo(exercise) && (filter === 'all' || exercise.equipment.includes(filter)) && `${exercise.name} ${localExercise(exercise, locale).name} ${(exercise.primaryMuscles ?? exercise.muscles).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
-  return <section><button type="button" className="text-button back-link" onClick={() => go('discover')}><ArrowLeft size={18}/>{tt.back}</button><div className="page-heading"><span className="overline">{t.movement}</span><h1>{t.browse}</h1><p>{t.browseHint}</p></div><BeeTip context="library"/>
-    <div className="seg-switch library-tabs" role="tablist">{(['muscles', 'all'] as const).map(x => <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'selected' : ''} onClick={() => setTab(x)}>{x === 'muscles' ? tt.byMuscle : tt.allExercises}</button>)}</div>
-    {tab === 'muscles' ? (loading ? <p className="loading-inline">{t.loading}</p> : <MuscleBrowser library={exercises.filter(e=>availableAt(e,location)&&hasCollectionVideo(e))}/>) : <>
-    <div className="library-toolbar"><div className="search-box"><Search size={19}/><input aria-label={t.search} placeholder={t.search} value={search} onChange={event => setSearch(event.target.value)}/></div><span className="count-label">{results.length} {t.exercises}</span></div>
-    <div className="seg-switch library-place" role="tablist">{(['all', ...enabledPlaces(data.trainingModes)] as const).map(p => <button key={p} role="tab" aria-selected={place === p} className={place === p ? 'selected' : ''} onClick={() => { setPlace(p); if (p !== 'all') setLocation(p); }}>{p === 'all' ? t.all : tt[p]}</button>)}</div>
-    <div className="filter-row">{['all', 'body weight', 'dumbbell', 'barbell', 'bench', 'cable', 'band', 'machine'].map(item => <button key={item} className={`filter ${filter === item ? 'selected' : ''}`} onClick={() => setFilter(item)}>{item === 'all' ? t.all : t.equipmentLabels[item as keyof typeof t.equipmentLabels]}</button>)}</div>
-    {loading ? <p className="loading-inline">{t.loading}</p> : <div className="exercise-grid">{results.map(exercise => {
-      const primary = exercise.primaryMuscles ?? [];
-      const locked = libraryLocked && isPremiumMove(exercise);
-      return <button key={exercise.id} className={`exercise-card ${locked ? 'locked' : ''}`} onClick={() => locked ? openPlans('full_library') : openExercise(exercise.id)} data-exercise={exercise.canonicalId ?? exercise.id}>{locked && <span className="ds-lock-badge corner" aria-label="Premium"><Lock size={16}/></span>}
-        <div className="card-map"><MuscleMap primary={primary} secondary={exercise.secondaryMuscles ?? []} compact/><span className="card-badges">{exercise.videoUrl && <span className="card-badge"><PlayCircle size={13}/>{tt.video}</span>}{isHomeExercise(exercise) && <span className="card-badge"><House size={13}/>{tt.home}</span>}</span></div><div className="exercise-card-body"><span className="overline">{primary.map(m => tt.muscleNames[m as keyof typeof tt.muscleNames] ?? m).join(' · ') || exercise.muscles[0]}</span><h3>{localExercise(exercise, locale).name}</h3>
-          <div className="card-meta"><span>{exercise.equipment.map(item => t.equipmentLabels[item as keyof typeof t.equipmentLabels] ?? item).join(' · ')}</span><ArrowUpRight size={18}/></div></div></button>;
-    })}</div>}
-    {!loading && !results.length && <Empty title={t.noResults}/>}</>}<p className="translation-note">{t.provisional}</p></section>;
+  return <ExerciseLibrary exercises={exercises} loading={loading}/>;
 }
 
 // Exercise intro: video + muscles at a glance, "Try this" for the single move, and a same-muscle set with a sticky Start bar.

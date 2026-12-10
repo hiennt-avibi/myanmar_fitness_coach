@@ -1,0 +1,52 @@
+/* UI sync with the reference demo (docs/UI_SYNC_8766.md). Loaded last. Tokens come from mf-v3.css (--mf-*, --w-* inside .mf-wk3). */
+
+/* Workouts header: title + search icon (opens the Exercise library) */
+.mf-wk-hd .mf-wk-search{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin-right:-8px;border:0;border-radius:999px;background:transparent;color:var(--w-ink);cursor:pointer}
+.mf-wk-hd .mf-wk-search:hover{background:var(--w-seg)}
+.mf-wk-hd .mf-wk-search:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
+
+/* Workouts group rows: portrait cards as in the demo (about 4:5), peek of the next card */
+.mf-wk3>.mf-area .mf-qc-row>.mf-qc{width:min(80vw,310px);aspect-ratio:4/5}
+.mf-wk3>.mf-area .mf-qc-row>.mf-qc:only-child{width:min(80vw,310px);aspect-ratio:4/5}
+
+/* Exercise library */
+.mf-lib{gap:16px}
+.mf-lib-hd{display:flex;align-items:center;gap:4px;min-height:48px}
+.mf-lib-hd h1{flex:1;min-width:0;margin:0;font:500 20px/1.3 var(--ds-head);color:var(--w-ink)}
+:lang(my) .mf-lib-hd h1{line-height:1.7}
+.mf-lib-ico{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:999px;background:transparent;color:var(--w-ink);cursor:pointer}
+.mf-lib-ico:hover{background:var(--w-seg)}
+.mf-lib-hd .mf-lib-ico:first-child{margin-left:-10px}
+.mf-lib-hd .mf-lib-ico:last-child{margin-right:-10px}
+.mf-lib-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:2px 18px}
+.mf-lib-chips::-webkit-scrollbar{display:none}
+.mf-lib-chips.mf-lib-wrap{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+.mf-lib-chip{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid transparent;border-radius:999px;background:var(--w-card);color:var(--w-ink);font:500 14px/1.3 var(--ds-font);cursor:pointer;white-space:nowrap}
+.mf-lib-chip.on{border-color:var(--mf-link);background:color-mix(in srgb,var(--mf-link) 14%,var(--w-card));color:var(--w-ink)}
+.mf-lib-chip:focus-visible,.mf-lib-row:focus-visible,.mf-lib-level:focus-visible,.mf-lib-link:focus-visible,.mf-lib-close:focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
+.mf-lib-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--w-muted);font:400 14px/1.4 var(--ds-font)}
+.mf-lib-level{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--w-seg);color:var(--w-ink);font:500 14px/1.3 var(--ds-font);cursor:pointer}
+.mf-lib-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.mf-lib-list>li+li{border-top:1px solid var(--w-seg)}
+.mf-lib-row{display:grid;grid-template-columns:56px minmax(0,1fr) 18px;align-items:center;gap:14px;width:100%;min-height:72px;padding:8px 0;border:0;background:transparent;color:var(--w-ink);text-align:left;cursor:pointer}
+.mf-lib-row.locked{opacity:.6}
+.mf-lib-thumb{display:block;width:56px;height:56px;border-radius:12px;overflow:hidden;background:var(--w-seg)}
+.mf-lib-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.mf-lib-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mf-lib-tx strong{font:600 16px/1.35 var(--ds-font);overflow-wrap:anywhere}
+.mf-lib-tx small{font:400 14px/1.4 var(--ds-font);color:var(--w-muted);overflow-wrap:anywhere}
+:lang(my) .mf-lib-tx strong,:lang(my) .mf-lib-tx small{line-height:1.7}
+.mf-lib-link{align-self:flex-start;min-height:44px;padding:0;border:0;background:none;color:var(--mf-link);font:500 15px/1.3 var(--ds-font);cursor:pointer}
+.mf-lib-all{margin-top:-4px}
+.mf-lib-note,.mf-lib-empty p{margin:0;color:var(--w-muted);font:400 15px/1.5 var(--ds-font)}
+.mf-lib-empty{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:24px 0}
+.mf-lib-empty strong{font:600 17px/1.4 var(--ds-font);color:var(--w-ink)}
+.mf-lib-find{display:flex;align-items:center;gap:8px}
+.mf-lib-input{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:999px;background:var(--w-card);color:var(--w-muted)}
+.mf-lib-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--w-ink);font:400 16px/1.3 var(--ds-font)}
+.mf-lib-close{flex:none;min-height:44px;padding:0 6px;border:0;background:none;color:var(--w-ink);font:500 15px/1.3 var(--ds-font);cursor:pointer}
+.mf-lib-h{margin:8px 0 0;font:500 16px/1.4 var(--ds-font);color:var(--w-ink)}
+.mf-lib-sheet-h{margin:0 0 12px;font:500 15px/1.5 var(--ds-font);color:var(--ds-ink)}
+.mf-lib-sheet .mf-lib-chip{background:var(--mf-track);color:var(--ds-ink)}
+.mf-lib-sheet .mf-lib-chip.on{background:color-mix(in srgb,var(--mf-link) 14%,transparent);color:var(--ds-ink)}
+.mf-lib-sheet .mf-qw-apply{margin-top:20px}
