@@ -11,6 +11,7 @@ import type { historySession, trainingHistory } from '@/server/history';
 import { progressUi } from '@/locales/progress-ui';
 import { StreakView } from './streak-view';
 import { useHideNav } from '@/shared/hide-nav';
+import { takeJourneyIntent } from '@/shared/journey-intent';
 
 export type GameSummary = Awaited<ReturnType<typeof gameSummary>>;
 type History = Awaited<ReturnType<typeof trainingHistory>>;
@@ -33,7 +34,7 @@ const addDay = (day: string, n: number) => { const d = new Date(day + 'T12:00:00
 // streak & badges are local sub-views. Records, body numbers, photos and charts stay reachable via `progress`, not shown here.
 export function JourneyView() {
   const { data } = useApp();
-  const [sub, setSub] = useState<Sub>({ kind: 'list' });
+  const [sub, setSub] = useState<Sub>(() => takeJourneyIntent() === 'streak' ? { kind: 'streak' } : { kind: 'list' });
   const [game, setGame] = useState<GameSummary | null>(null);
   const [history, setHistory] = useState<History | null>(null), [failed, setFailed] = useState(false);
   const load = () => { setFailed(false); trainingApi<History>('history').then(setHistory).catch(() => setFailed(true)); gameApi<GameSummary>('summary').then(setGame).catch(() => {}); };

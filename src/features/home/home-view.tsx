@@ -21,6 +21,7 @@ import { PremiumTag } from '../billing/plans-sheet';
 import { CoachCard } from './coach-card';
 import { HomeGame } from './home-game';
 import { plansUi } from '@/locales/plans-ui';
+import { setJourneyIntent } from '@/shared/journey-intent';
 
 // Today (DESIGN.md v2, design-system/pages/today.md): greeting + coach line, plan hero, today's numbers, picks rail.
 // Workouts for you reads published sections that show on Today. The old collection cards stay on the public home.
@@ -98,7 +99,7 @@ export function HomeView() {
       </button>
       <div className="mf-top-act">
         {/* design: streak flame with the day count (packages stay on the coach card, Me and every Premium tag) */}
-        <button type="button" className="mf-streak-btn" onClick={() => go('journey')} aria-label={`${ds.streak}: ${data.stats.streak} ${ds.days}`} title={ds.streak}><FlameIcon size={26} aria-hidden="true"/><b>{data.stats.streak}</b></button>
+        <button type="button" className="mf-streak-btn" onClick={() => { setJourneyIntent('streak'); go('journey'); }} aria-label={`${ds.streak}: ${data.stats.streak} ${ds.days}`} title={ds.streak}><FlameIcon size={26} aria-hidden="true"/><b>{data.stats.streak}</b></button>
         <button type="button" className="mf-icon-btn" onClick={() => go('inbox')} aria-label={ds.inbox} title={ds.inbox}><Bell size={18}/></button>
       </div>
     </header>

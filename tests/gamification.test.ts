@@ -36,7 +36,7 @@ test('verified completion, no duplicate XP, no reward from app opens or backdate
  const concurrent=await Promise.allSettled([finishSession(id,session.id,''),finishSession(id,session.id,'')]);
  expect(concurrent.some(result=>result.status==='fulfilled')).toBe(true);
  expect(await prisma.workoutCredit.count({where:{userId:id}})).toBe(1);
- expect((await gameSummary(id)).xp).toBe(50);expect((await gameSummary(id)).xp).toBe(50);expect((await gameSummary(other)).xp).toBe(0);
+ expect((await gameSummary(id)).xp).toBe(20);expect((await gameSummary(id)).xp).toBe(20);expect((await gameSummary(other)).xp).toBe(0);
  expect(await prisma.achievement.count({where:{userId:id,key:'first'}})).toBe(1);
  const next=await startSession(id,plan.days[0].id);
  for(const setIndex of [0,1])await logSet(id,next.id,{exerciseId:exercise.id,setIndex,reps:5,weight:0,unit:'kg',restSeconds:30});

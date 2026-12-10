@@ -78,6 +78,8 @@ export function workCompleted(session:CreditSession){
   const logged=items.filter(p=>!p.skipped).reduce((n,p)=>n+Array.from({length:p.sets},(_,i)=>session.sets.some(s=>s.exerciseId===p.exerciseId&&s.setIndex===i&&s.completed&&(s.reps>0||(s.seconds??0)>0))).filter(Boolean).length,0);
   return target>0&&logged>=Math.ceil(target*0.8);
 }
+// PO decision 10/12: one verified workout credit = 20 XP (level step 250 XP is the demo default, still unconfirmed).
+export const WORKOUT_XP=20;
 export async function grantWorkoutCredit(tx:Tx,userId:string,sessionId:string,now=new Date()) {
   const state=await syncDays(tx,userId,now),today=civilDay(now,state.timezone);
   const session=await tx.workoutSession.findFirstOrThrow({where:{id:sessionId,userId},include:{sets:true,prescriptions:true,phaseLogs:true,day:{include:{exercises:true}}}});
@@ -90,7 +92,7 @@ export async function grantWorkoutCredit(tx:Tx,userId:string,sessionId:string,no
   if(session.creditTimezone!==state.timezone)return {awarded:false,xp:0,reason:'timezone_transition'};
   const last=await tx.workoutCredit.findFirst({where:{userId},orderBy:{createdAt:'desc'}});
   if(last&&last.timezone!==state.timezone&&now.getTime()-last.createdAt.getTime()<20*3600000)return {awarded:false,xp:0,reason:'timezone_transition'};
-  await tx.workoutCredit.create({data:{userId,sessionId,day:today,timezone:state.timezone,xp:50,createdAt:now}});
+  await tx.workoutCredit.create({data:{userId,sessionId,day:today,timezone:state.timezone,xp:WORKOUT_XP,createdAt:now}});
   await tx.gameDay.upsert({where:{userId_day:{userId,day:today}},create:{userId,day:today,week:weekOf(today),timezone:state.timezone,planned:true,weeklyGoal:state.weeklyGoal,kind:'complete'},update:{kind:'complete'}});
   const days=await tx.gameDay.findMany({where:{userId}}),streak=calculateStreak(days,today);
   const total=await tx.workoutCredit.count({where:{userId}}),unlocked:string[]=[];
@@ -103,7 +105,7 @@ export async function grantWorkoutCredit(tx:Tx,userId:string,sessionId:string,no
     if(key.startsWith('week:')&&state.shields<2)await tx.gameState.update({where:{userId},data:{shields:Math.min(2,state.shields+1)}});
     await tx.notificationJob.upsert({where:{userId_key:{userId,key:'achievement:'+key}},create:{userId,key:'achievement:'+key,type:'milestone',day:today},update:{}});
   }
-  return {awarded:true,xp:50,unlocked,streak:streak.current};
+  return {awarded:true,xp:WORKOUT_XP,unlocked,streak:streak.current};
 }
 
 // User picks training days directly (Today card). Weekly goal is clamped to the chosen days; profile days/week follows.

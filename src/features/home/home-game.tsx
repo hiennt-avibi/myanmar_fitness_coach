@@ -48,12 +48,12 @@ export function HomeGame() {
   const title = done ? t.doneMission : kind === 'recovery' ? t.recoveryMission : resting ? t.restMission : t.trainMission;
   const act = () => data.activeSession ? openWorkout(data.activeSession.id) : go('myplan');
   return <div className="mf-hgame">
-    <button type="button" className="mf-hxp" onClick={() => go('achievements')} aria-label={`${t.level} ${level}, ${game.xp} ${t.xp}`}>
+    <div className="mf-hxp" role="group" aria-label={`${t.level} ${level}, ${into} / ${XP_PER_LEVEL} ${t.xp}`} style={{ cursor: 'default' }}>
       {/* design: star, "Level N" over "into / 250 XP", ring with the progress to the next level */}
       <span className="mf-hxp-ico" aria-hidden="true"><LevelStar/></span>
       <span className="mf-hxp-t"><small>{t.level} {level}</small><strong>{into} / {XP_PER_LEVEL} {t.xp}</strong></span>
       <svg className="mf-hxp-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/>{into > 0 && <circle cx="20" cy="20" r="16" className="on" strokeDasharray={`${2 * Math.PI * 16 * into / XP_PER_LEVEL} 200`}/>}</svg>
-    </button>
+    </div>
     <button type="button" className={`mf-hmission ${resting ? 'rest' : done ? 'done' : ''}`} onClick={resting || done ? () => go('achievements') : act}>
       <span className="mf-hmission-ico" aria-hidden="true">{resting ? <Moon size={22}/> : done ? <CheckCircle2 size={22}/> : <MissionTrophy/>}</span>
       <span className="mf-hmission-t"><small>{t.mission}</small><strong>{title}</strong><span>{resting ? t.restHint : t.missionHint}</span></span>
