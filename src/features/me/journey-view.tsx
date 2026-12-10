@@ -20,7 +20,7 @@ type Sub = { kind: 'list' } | { kind: 'session'; id: string } | { kind: 'streak'
 
 export const useProgressText = () => { const { locale } = useLanguage(); return progressUi[locale === 'my-MM' ? 'my' : 'en']; };
 /** "Mon, 30 Nov" for a civil day (YYYY-MM-DD), in the UI language. */
-const MY_MONTHS = ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'];
+export const MY_MONTHS = ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'];
 const MY_DAYS = ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ'];
 export function dayLabel(day: string, locale: string) {
   const d = new Date(day + 'T12:00:00Z');
