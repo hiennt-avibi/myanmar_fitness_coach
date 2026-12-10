@@ -99,7 +99,7 @@ export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean }) {
   }
   return <>
     <button type="button" className={iconOnly ? 'mf-ps-music' : 'music-chip'} onClick={openList} aria-haspopup="dialog" aria-label={`${v.music}: ${label}`}>
-      <Music4 size={iconOnly ? 20 : 18}/>
+      <Music4 size={iconOnly ? 20 : 16}/>
       {iconOnly ? <span className="sr-only">{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
     </button>
     {open && <Modal title={v.musicTitle} close={dismiss} align="center">

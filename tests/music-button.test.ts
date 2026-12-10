@@ -65,20 +65,21 @@ test('music controls share the Music4 notes glyph', () => {
   const source = readFileSync(new URL('../src/features/plan/workout-music.tsx', import.meta.url), 'utf8');
   expect(source).toContain('Music4');
   expect(source).not.toContain('Music2');
-  expect(source).toContain('<Music4 size={iconOnly ? 20 : 18}/>');
+  expect(source).toContain('<Music4 size={iconOnly ? 20 : 16}/>');
   expect(source).toContain('<Music4 size={22}/>');
 });
 
-test('Workouts music chip is an 8px outline control', () => {
+test('Workouts music chip is a compact outlined pill', () => {
   const css = readFileSync(new URL('../src/app/mf-workouts.css', import.meta.url), 'utf8');
   const block = css.slice(css.indexOf('.mf-qw .start-bar .music-chip{'));
-  expect(block).toContain('min-height:44px');
-  expect(block).toContain('border-radius:8px');
-  expect(block).toContain('padding:0 16px');
-  expect(block).toContain('gap:8px');
-  expect(block).toContain('border:1px solid var(--ds-muted)!important');
+  expect(block).toContain('height:40px');
+  expect(block).toContain('min-height:40px!important');
+  expect(block).toContain('border-radius:999px');
+  expect(block).toContain('padding:0 14px 0 12px');
+  expect(block).toContain('gap:6px');
+  expect(block).toContain('border:1px solid var(--mf-chip-line)!important');
   expect(block).toContain('max-width:40%');
-  expect(css).toContain(':root:not([data-theme=dark]) .mf-qw .start-bar .music-chip{border-color:var(--ds-muted)!important');
+  expect(css).toContain(':root:not([data-theme=dark]) .mf-qw .start-bar .music-chip{border-color:var(--mf-chip-line)!important');
   expect(css).toContain('border-color:var(--ds-ink)!important');
-  expect(css).toContain('.mf-qw .music-chip strong{font:500 15px/1.4 var(--ds-font)}');
+  expect(css).toContain('.mf-qw .music-chip strong{display:block;font:500 14px/1 var(--ds-font)');
 });
