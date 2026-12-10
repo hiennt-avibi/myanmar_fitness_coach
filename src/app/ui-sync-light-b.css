@@ -157,7 +157,7 @@
 .ob-pill.on{font-weight:500}
 .ob3[data-step=year] .ob-wheel{margin-block:auto;padding-bottom:104px}
 /* Summary rows (demo `.mg-ob-sr`): 70 px, bold label, muted value, quiet Edit */
-.ob3-review button{min-height:70px}
+.ob3 .ob3-review button{min-height:70px;padding-block:16px}
 .ob3-review strong{font-weight:600}
 .ob3-review em{font:400 13px/1 var(--ds-font);color:rgb(255 255 255/.65)}
 /* Days per week and time per workout are segmented pills (demo `.mg-gseg`) */
