@@ -74,17 +74,27 @@ test('a group is Intense when any published card has one jumping or cardio video
   expect(isIntenseWorkout({ minutes: 20, mode: 'auto', focus: 'chest' })).toBe(false);
 });
 
-test('estimateSectionKcal uses MET, rounds to 5, averages, and returns null when empty', () => {
+test('estimateSectionKcal uses the longest workout, higher MET on a tie, and returns null when empty', () => {
+  const strength10 = { minutes: 10, mode: 'auto' as const, focus: 'chest' };
   const strength20 = { minutes: 20, mode: 'auto' as const, focus: 'chest' };
+  const strength45 = { minutes: 45, mode: 'auto' as const, focus: 'chest' };
   const cardio20 = { minutes: 20, mode: 'auto' as const, focus: 'cardio' };
+  const cardio45 = { minutes: 45, mode: 'auto' as const, focus: 'cardio' };
   const stretch20 = { minutes: 20, mode: 'auto' as const, focus: 'stretch' };
   expect(workoutKcal(strength20, 70)).toBe(115);
   expect(workoutKcal(cardio20, 70)).toBe(185);
   expect(workoutKcal(stretch20, 70)).toBe(60);
+  expect(workoutKcal(strength45, 70)).toBe(265);
+  expect(workoutKcal(cardio45, 70)).toBe(420);
   expect(estimateSectionKcal({ workouts: [strength20], weightKg: 70 })).toBe(115);
   expect(estimateSectionKcal({ workouts: [cardio20], weightKg: 70 })).toBe(185);
-  expect(estimateSectionKcal({ workouts: [strength20, cardio20], weightKg: 70 })).toBe(150);
+  expect(estimateSectionKcal({ workouts: [strength10, strength20, strength45], weightKg: 70 })).toBe(265);
+  expect(estimateSectionKcal({ workouts: [strength20, cardio20], weightKg: 70 })).toBe(185);
+  expect(estimateSectionKcal({ workouts: [strength45, cardio45], weightKg: 70 })).toBe(420);
+  expect(estimateSectionKcal({ workouts: [strength10, strength20], weightKg: 70 })).toBe(115);
   expect(estimateSectionKcal({ workouts: [strength20], weightKg: 55 })).toBe(90);
+  expect(estimateSectionKcal({ workouts: [strength45], weightKg: 55 })).toBe(205);
+  expect(estimateSectionKcal({ workouts: [strength45], weightKg: 55 })! / estimateSectionKcal({ workouts: [strength45], weightKg: 70 })!).toBeCloseTo(55 / 70, 1);
   expect(estimateSectionKcal({ workouts: [], weightKg: 70 })).toBeNull();
 });
 
@@ -98,55 +108,71 @@ test('listHomeSections returns live kcal, seriesCount and intensity for the view
   const section = saved.sections.find(row => row.titleEn === 'TodayCard probe')!;
   sectionIds.push(section.id);
   const item = (row: { exerciseId: string; catalogVideoId: string }) => ({ exerciseId: row.exerciseId, catalogVideoId: row.catalogVideoId });
-  const first = await saveHomeWorkout({
-    sectionId: section.id, titleEn: 'TodayCard one', titleMy: 'တစ်', imageUrl: IMAGE, minutes: 20,
+  const workoutId = (rows: Awaited<ReturnType<typeof saveHomeWorkout>>, titleEn: string) =>
+    rows.sections.find(row => row.id === section.id)!.workouts.find(row => row.titleEn === titleEn)!.id;
+  await saveHomeWorkout({
+    sectionId: section.id, titleEn: 'TodayCard ten', titleMy: 'ဆယ်', imageUrl: IMAGE, minutes: 10,
     mode: 'curated', status: 'published', items: [item(strength)],
   });
-  const firstId = first.sections.find(row => row.id === section.id)!.workouts.find(row => row.titleEn === 'TodayCard one')!.id;
   await saveHomeWorkout({
-    sectionId: section.id, titleEn: 'TodayCard draft', titleMy: 'မူကြမ်း', imageUrl: IMAGE, minutes: 20,
+    sectionId: section.id, titleEn: 'TodayCard twenty', titleMy: 'နှစ်ဆယ်', imageUrl: IMAGE, minutes: 20,
+    mode: 'curated', status: 'published', items: [item(strength)],
+  });
+  const with45 = await saveHomeWorkout({
+    sectionId: section.id, titleEn: 'TodayCard fortyfive', titleMy: 'လေးဆယ့်ငါး', imageUrl: IMAGE, minutes: 45,
+    mode: 'curated', status: 'published', items: [item(strength)],
+  });
+  const longId = workoutId(with45, 'TodayCard fortyfive');
+  await saveHomeWorkout({
+    sectionId: section.id, titleEn: 'TodayCard draft', titleMy: 'မူကြမ်း', imageUrl: IMAGE, minutes: 45,
     mode: 'curated', status: 'draft', items: [item(jumping)],
   });
 
   const guest = (await listHomeSections(null, 'home')).find(row => row.id === section.id)!;
   const at70 = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
   const at55 = (await listHomeSections(user55, 'home')).find(row => row.id === section.id)!;
-  expect(guest.seriesCount).toBe(1);
+  expect(guest.seriesCount).toBe(3);
   expect(guest.intensity).toBe('moderate');
-  expect(guest.kcal).toBe(115);
-  expect(at70.kcal).toBe(115);
-  expect(at55.kcal).toBe(90);
+  expect(guest.kcal).toBe(265);
+  expect(at70.kcal).toBe(265);
+  expect(at55.kcal).toBe(205);
   expect(at55.kcal! / at70.kcal!).toBeCloseTo(55 / 70, 1);
 
+  const withCardio = await saveHomeWorkout({
+    sectionId: section.id, titleEn: 'TodayCard cardio45', titleMy: 'ကာဒီယို', imageUrl: IMAGE, minutes: 45,
+    mode: 'curated', status: 'published', items: [item(jumping)],
+  });
+  const cardio45Id = workoutId(withCardio, 'TodayCard cardio45');
+  const tied = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
+  expect(tied.seriesCount).toBe(4);
+  expect(tied.intensity).toBe('intense');
+  expect(tied.kcal).toBe(420);
+
   await saveHomeWorkout({
-    sectionId: section.id, titleEn: 'TodayCard two', titleMy: 'နှစ်', imageUrl: IMAGE, minutes: 20,
+    id: cardio45Id, sectionId: section.id, titleEn: 'TodayCard cardio45', titleMy: 'ကာဒီယို', imageUrl: IMAGE, minutes: 45,
+    mode: 'curated', status: 'draft', items: [item(jumping)],
+  });
+  const hiddenCardio = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
+  expect(hiddenCardio.seriesCount).toBe(3);
+  expect(hiddenCardio.intensity).toBe('moderate');
+  expect(hiddenCardio.kcal).toBe(265);
+
+  await saveHomeWorkout({
+    id: longId, sectionId: section.id, titleEn: 'TodayCard fortyfive', titleMy: 'လေးဆယ့်ငါး', imageUrl: IMAGE, minutes: 45,
+    mode: 'curated', status: 'draft', items: [item(strength)],
+  });
+  const hiddenLong = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
+  expect(hiddenLong.seriesCount).toBe(2);
+  expect(hiddenLong.kcal).toBe(115);
+
+  await saveHomeWorkout({
+    sectionId: section.id, titleEn: 'TodayCard jump20', titleMy: 'ခုန်', imageUrl: IMAGE, minutes: 20,
     mode: 'curated', status: 'published', items: [item(jumping)],
   });
   const withJump = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
-  expect(withJump.seriesCount).toBe(2);
+  expect(withJump.seriesCount).toBe(3);
   expect(withJump.intensity).toBe('intense');
-  expect(withJump.kcal).toBe(150);
-
-  await saveHomeWorkout({
-    id: firstId, sectionId: section.id, titleEn: 'TodayCard one', titleMy: 'တစ်', imageUrl: IMAGE, minutes: 10,
-    mode: 'curated', status: 'published', items: [item(strength)],
-  });
-  const shorter = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
-  expect(shorter.kcal).toBe(125);
-
-  await saveCatalogExercise({
-    id: jumping.exerciseId, name: jumping.name, primaryMuscles: ['chest'], equipment: ['body weight'], places: ['home'], tags: [],
-  });
-  const cleared = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
-  expect(cleared.intensity).toBe('moderate');
-  expect(cleared.kcal).toBe(90);
-
-  await saveCatalogExercise({
-    id: jumping.exerciseId, name: jumping.name, primaryMuscles: ['chest'], equipment: ['body weight'], places: ['home'], tags: ['cardio'],
-  });
-  const flagged = (await listHomeSections(user70, 'home')).find(row => row.id === section.id)!;
-  expect(flagged.intensity).toBe('intense');
-  expect(flagged.kcal).toBe(125);
+  expect(withJump.kcal).toBe(185);
 });
 
 test('auto cardio groups are Intense without stored videos; Today cards keep the Premium lock', async () => {

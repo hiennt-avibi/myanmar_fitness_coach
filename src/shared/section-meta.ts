@@ -61,11 +61,15 @@ export function workoutKcal(workout: SectionWorkoutMeta, weightKg: number): numb
   return roundTo5(workoutMet(workout) * weightKg * workout.minutes / 60);
 }
 
-/** Average kcal of published workouts in a group. Empty group → null. Swap this later for an AI estimate. */
+/** Kcal of the longest published workout in a group (higher MET on a minutes tie). Empty group → null. Swap this later for an AI estimate. */
 export function estimateSectionKcal({ workouts, weightKg }: { workouts: SectionWorkoutMeta[]; weightKg: number }): number | null {
   if (!workouts.length) return null;
-  const total = workouts.reduce((sum, workout) => sum + workoutKcal(workout, weightKg), 0);
-  return roundTo5(total / workouts.length);
+  return workouts.reduce((best, workout) => {
+    const kcal = workoutKcal(workout, weightKg);
+    if (workout.minutes > best.minutes) return { minutes: workout.minutes, kcal };
+    if (workout.minutes === best.minutes && kcal > best.kcal) return { minutes: workout.minutes, kcal };
+    return best;
+  }, { minutes: -1, kcal: -1 }).kcal;
 }
 
 export function sectionIntensity(workouts: SectionWorkoutMeta[]): 'intense' | 'moderate' {
