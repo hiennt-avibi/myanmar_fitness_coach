@@ -2,7 +2,7 @@
 import { guardPlace, openPlans, useBilling } from '../billing/use-billing';
 import { Dumbbell, Home, Play } from '@/shared/app-icons';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, LayoutGrid, Loader2, Lock, Pencil, RotateCcw } from 'lucide-react';
+import { ChevronLeft, CalendarCheck, Crown, Check, ChevronDown, ChevronRight, Clock, Compass, LayoutGrid, Loader2, Lock, Pencil, RotateCcw } from 'lucide-react';
 import { useApp, type View } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { gameApi } from '@/shared/game-client';
@@ -132,7 +132,7 @@ export function PlanScreen() {
         .sort((a, b) => Number(groupOf(b) === g) - Number(groupOf(a) === g) || Number(!!b.videoUrl) - Number(!!a.videoUrl)).slice(0, 8); };
     const places = enabledPlaces(data.trainingModes);
     return <section className="mf-ps mf-ps-sub">
-      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={p.backPlan} onClick={() => setScreen({ kind: 'plan' })}><ArrowLeft size={22}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
+      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={p.backPlan} onClick={() => setScreen({ kind: 'plan' })}><ChevronLeft size={26}/></button><h1>{u.day} {d.day} · {title(d)}</h1></header>
       <article className="mf-ps-hero">
         <i className="mf-ps-hero-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
         {(canStart || again || data.activeSession)
@@ -182,9 +182,7 @@ export function PlanScreen() {
       <span><small>{p.weekOnly.replace('{w}', String(blockWeek)).replace('{m}', '4')}</small>
         <strong>{u.stages[plan.stage]}{plan.deload ? ` · ${u.deloadWeek}` : ''}</strong></span>
       <b className="mf-ps-count" role="progressbar" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.completed} aria-label={p.weekOf.replace('{w}', String(blockWeek)).replace('{m}', '4').replace('{d}', String(plan.completed)).replace('{t}', String(plan.total))}><LayoutGrid size={20} aria-hidden="true"/>{plan.completed}/{plan.total}</b></div>
-    {plan.source === 'ai' && plan.aiRationale && <p className="mf-ps-bnote" role="note">{(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}</p>}
     {(plan.missed ?? 0) > 0 && <p className="mf-ps-bnote" role="note">{lk.missed.replace('{n}', String(plan.missed)).replace('{d}', String(plan.current))}</p>}
-    {plan.days.some(d => d.minutes < plan.sessionMinutes - 3) && <p className="mf-ps-muted">{copy.budgetHint}</p>}
     {!plan.days.length && <p className="mf-ps-muted">{p.noDays}</p>}
     {plan.days.length > 0 && !current && <p className="mf-ps-bnote" role="note">{u.weekDone}</p>}
     <ol className="mf-ps-tl">{plan.days.map(d => { const isToday = current?.day === d.day, locked = isToday && plan.lockedToday && !data.activeSession;
@@ -211,6 +209,11 @@ export function PlanScreen() {
             <i className="mf-ps-next-img" style={{ backgroundImage: `url(${coverFor(plan.days, d.day)})` }} aria-hidden="true"/>
           </button>
         </article>}</li>; })}</ol>
+    {/* Real plan explanations (AI rationale, time budget). The reference demo shows none under the week card, so they sit below the timeline. */}
+    {(plan.source === 'ai' && plan.aiRationale) || plan.days.some(d => d.minutes < plan.sessionMinutes - 3) ? <div className="mf-ps-foot">
+      {plan.source === 'ai' && plan.aiRationale && <p className="mf-ps-bnote" role="note">{(locale === 'my-MM' && plan.aiRationaleMy) || plan.aiRationale}</p>}
+      {plan.days.some(d => d.minutes < plan.sessionMinutes - 3) && <p className="mf-ps-muted">{copy.budgetHint}</p>}
+    </div> : null}
     {current && plan.lockedToday && !data.activeSession && <div className="mf-ps-locked" role="status"><p className="mf-ps-bnote">{lk.locked.replace('{n}', String(current.day))}</p>
       <div className="mf-ps-locked-row">{doneToday && <button type="button" className="mf-ps-pill" disabled={busy !== null} onClick={() => void start(doneToday)}>{busy === doneToday.day ? <Loader2 className="spin" size={18}/> : <RotateCcw size={18}/>}{lk.again} · {u.day} {doneToday.day}</button>}
         <button type="button" className="mf-ps-pill" onClick={() => go('discover')}><Compass size={18}/>{lk.free}</button></div></div>}
@@ -235,7 +238,7 @@ function EditPlan({ plan, back, openSchedule, saved }: { plan: PersonalPlan; bac
   }
   const focusOn = (a: typeof FOCUS_AREAS[number]) => body.focusAreas.includes(a);
   return <section className="mf-ps mf-ps-sub mf-ps-editscreen">
-    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ArrowLeft size={22}/></button><h1>{p.editTitle}</h1></header>
+    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ChevronLeft size={26}/></button><h1>{p.editTitle}</h1></header>
     <p className="mf-ps-intro">{p.editIntro}</p>
     <label className="mf-ps-field"><span>{p.goal}</span><span className="mf-ps-select"><select value={goal} onChange={e => setGoal(e.target.value as GoalChoice)}>
       <option value="lose">{tt.quiz.goals.lose}</option>{(['general_fitness', 'build_strength', 'build_muscle', 'improve_endurance'] as const).map(g => <option key={g} value={g}>{t[g]}</option>)}</select><ChevronDown size={20} aria-hidden="true"/></span></label>
@@ -264,7 +267,7 @@ function Schedule({ initial, back, saved }: { initial: number[]; back: () => voi
   }
   const valid = days.length >= 1 && days.length <= 6;
   return <section className="mf-ps mf-ps-sub">
-    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ArrowLeft size={22}/></button><h1>{p.scheduleTitle}</h1></header>
+    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={tt.ux.back} onClick={back}><ChevronLeft size={26}/></button><h1>{p.scheduleTitle}</h1></header>
     <p className="mf-ps-intro">{p.scheduleIntro}</p>
     <fieldset className="mf-ps-group"><legend>{p.trainingDays}</legend>
       <div className="mf-ps-chips wrap">{t.weekdaysShort.map((w, i) => <button key={w} type="button" aria-pressed={days.includes(i)} className={`mf-ps-chip ${days.includes(i) ? 'on' : ''}`} onClick={() => toggle(i)}>{w}</button>)}</div>

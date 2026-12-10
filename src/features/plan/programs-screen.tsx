@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { Modal } from '@/shared/ui';
 import { useLanguage } from '@/shared/language';
 import { fill } from '@/shared/training-language';
@@ -33,7 +33,7 @@ export function ProgramsScreen({ active, gymOn, atHome, busy, titles, copy, back
   });
   const rest = list.filter(x => x !== active);
   return <section className="mf-ps mf-ps-sub">
-    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={backLabel} onClick={onBack}><ArrowLeft size={22}/></button><h1>{copy.myProgrammes}</h1></header>
+    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={backLabel} onClick={onBack}><ChevronLeft size={26}/></button><h1>{copy.myProgrammes}</h1></header>
     <p className="mf-ps-intro">{copy.programNote}</p>
     <h2 className="mf-ps-sec">{copy.activeProgramme}</h2>
     <ProgramCard program={active} copy={titles[active]} tall>
@@ -55,7 +55,7 @@ export function ProgramsScreen({ active, gymOn, atHome, busy, titles, copy, back
           </ProgramCard>
         </li>)}</ul>
     </>}
-    <button type="button" className="mf-ps-build" onClick={onBuild}>{copy.buildWorkout}</button>
+    <button type="button" className="mf-ps-build" onClick={onBuild}><Plus size={18} aria-hidden="true"/>{copy.buildWorkout}</button>
     {askDelete && <Modal title={askDelete.name} close={() => setAskDelete(null)}>
       <p>{b.confirmDelete}</p>
       <button type="button" className="mf-ps-go" disabled={deleting} onClick={async () => { setDeleting(true); try { await onDeleteBuilt(askDelete); } finally { setDeleting(false); setAskDelete(null); } }}>{fill(b.removeProgramme, { name: askDelete.name })}</button>

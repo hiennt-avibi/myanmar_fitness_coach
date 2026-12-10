@@ -1,0 +1,152 @@
+/* Light-theme UI sync with the reference demo, group A (Today, Your plan, Workouts, library, programmes, player,
+   Progress, Session, Streak). Loaded last. See docs/UI_SYNC_8766.md "Light sync, group A".
+   Light only: every rule is scoped with :root:not([data-theme=dark]). Demo tokens used: surface-muted #eceef2,
+   line #e4e6ea, ink #1c1f24, muted #666d7a. The brand orange and Be Vietnam Pro are intentionally kept. */
+
+/* ---------- Today (home) ---------- */
+/* Section titles are 16/500 in the demo (same size as the card titles inside them). */
+:root:not([data-theme=dark]) .mf-hc .mf-section-hd h2{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-hc .mf-count{font-weight:500}
+:root:not([data-theme=dark]) .mf-hc .mf-section-hd .mf-link{font-weight:400}
+:root:not([data-theme=dark]) .mf-hc .mf-wk-title{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]):lang(my) .mf-hc .mf-wk-title{line-height:1.7}
+/* Level badge on workout cards: white pill with a hairline, like the demo (no glass) */
+:root:not([data-theme=dark]) .mf-hc .mf-wk-lv{padding:2px 8px;border:1px solid rgb(5 7 12/.12);border-radius:8px;background:#fff;color:rgb(5 7 12/.66);font:500 11px/18px var(--ds-font);text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Active plan: the Premium "Basic plan" entry is a real feature; it stays but is compacted so the card is close to the demo height */
+:root:not([data-theme=dark]) .mf-plan .ds-plan-ai{margin:-6px 0 -2px;font-size:12px;line-height:20px}
+:root:not([data-theme=dark]) .mf-hc .mf-coach{margin-bottom:24px}
+
+/* ---------- Your plan ---------- */
+/* Edit: plain text button with a pen icon, no outline (demo) */
+:root:not([data-theme=dark]) .mf-ps-edit{min-height:44px;padding:0 4px 0 12px;border:0;border-radius:999px;background:transparent;font:400 13px/1 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-edit svg{width:14px;height:14px}
+/* Plan name row and Change link */
+:root:not([data-theme=dark]) .mf-ps-name{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ps-change{font:500 14px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]):lang(my) .mf-ps-name{font-size:15px;line-height:1.7}
+/* Week card: light-grey surface, bee without a circle, 80px tall */
+:root:not([data-theme=dark]) .mf-ps-stage{gap:12px;padding:12px 16px;background:#eceef2}
+:root:not([data-theme=dark]) .mf-ps-bee{width:48px;height:56px;border-radius:0;background:none;overflow:visible}
+:root:not([data-theme=dark]) .mf-ps-bee img{width:48px;height:56px;object-fit:contain}
+:root:not([data-theme=dark]) .mf-ps-stage>span:nth-child(2){gap:2px}
+:root:not([data-theme=dark]) .mf-ps-stage small{font:400 13px/18px var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-stage strong{font:500 16px/22px var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ps-count{font:500 15px/22px var(--ds-head);display:inline-flex;align-items:center;gap:6px}
+:root:not([data-theme=dark]) .mf-ps-count svg{width:20px;height:20px}
+/* Real plan notes (AI rationale, time budget) live below the timeline, small and muted */
+.mf-ps-foot{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.mf-ps-foot .mf-ps-muted,.mf-ps-foot .mf-ps-bnote{margin:0;font:400 13px/1.5 var(--ds-font)}
+/* Timeline rhythm: 12px between days, dots 14px below each card top */
+:root:not([data-theme=dark]) .mf-ps-tl{margin-top:0;gap:12px}
+:root:not([data-theme=dark]) .mf-ps-tl>li::before{bottom:-12px}
+:root:not([data-theme=dark]) .mf-ps-tl>li:first-child::before{top:28px}
+:root:not([data-theme=dark]) .mf-ps-tl>li:last-child::before{bottom:calc(100% - 28px)}
+:root:not([data-theme=dark]) .mf-ps-tl>li>.mf-ps-dot,:root:not([data-theme=dark]) .mf-ps-tl>li:has(.mf-ps-next)>.mf-ps-dot,:root:not([data-theme=dark]) .mf-ps-tl>li:has(.mf-ps-now)>.mf-ps-dot{margin-top:14px}
+/* Cards: hairline grey border (today included), badges are 22px rounded-8 tags */
+:root:not([data-theme=dark]) .is-today .mf-ps-day{border-color:#e4e6ea}
+:root:not([data-theme=dark]) .mf-ps-day.mf-ps-now{border-width:1px}
+:root:not([data-theme=dark]) .mf-ps-now .mf-ps-day-main::before,:root:not([data-theme=dark]) .mf-ps-now .mf-ps-day-main:before{background:rgb(5 7 12/.28)}
+:root:not([data-theme=dark]) .mf-ps-now-tx strong{font:700 32px/38px var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ps-now-tx small{font:500 15px/22px var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-badge{padding:0 8px;min-height:22px;border:1px solid transparent;border-radius:8px;font:500 11px/20px var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-now .mf-ps-badge{background:#fff1e8;color:#c2410c;border-color:transparent}
+:root:not([data-theme=dark]) .mf-ps-next .mf-ps-badge{background:#fff;color:#666d7a;border-color:#e4e6ea}
+:root:not([data-theme=dark]) .mf-ps-next .mf-ps-badge.done{background:var(--ps-success-soft);color:var(--ps-success);border-color:transparent}
+:root:not([data-theme=dark]) .mf-ps-next-tx{gap:4px;padding:16px}
+:root:not([data-theme=dark]) .mf-ps-next-tx strong{margin-top:0;font:700 28px/34px var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ps-next-tx small{font:500 15px/22px var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-next-tx .mf-ps-next-m{font:400 13px/18px var(--ds-font)!important}
+:root:not([data-theme=dark]) .mf-ps-now .mf-ps-day-act{padding:0 10px 10px}
+:root:not([data-theme=dark]) .mf-ps-go{min-height:44px;font:500 15px/1.4 var(--ds-font)}
+/* Vertical rhythm of the header block: header, plan name row and week card sit 4px / 8px apart in the demo */
+:root:not([data-theme=dark]) .mf-ps>.mf-ps-head{min-height:44px;margin-bottom:-12px}
+:root:not([data-theme=dark]) .mf-ps>.mf-ps-namerow{margin-bottom:-8px}
+/* Done state: green #007a55 on #ecfdf5 as in the demo (plan2) */
+:root:not([data-theme=dark]) .mf-ps{--ps-success:#007a55;--ps-success-soft:#ecfdf5}
+:root:not([data-theme=dark]) .is-done>.mf-ps-dot svg{color:#fff}
+
+/* ---------- Page background and shared chrome ---------- */
+:root:not([data-theme=dark]){--ds-bg:#f6f7f9}
+/* Home / Gym switch: #f8f8f8 track with a 1px inset ring, white thumb with a ring */
+:root:not([data-theme=dark]) .ds-segmented{background:#f8f8f8;box-shadow:inset 0 0 0 1px #e5e7eb}
+:root:not([data-theme=dark]) .ds-segmented button{font:500 13px/20px var(--ds-font)}
+:root:not([data-theme=dark]) .ds-segmented button.on{box-shadow:0 1px 2px rgb(16 24 40/.06),0 0 0 1px #e5e7eb}
+
+/* ---------- Workouts (wkQ), View all (wkQsec) ---------- */
+:root:not([data-theme=dark]) .mf-lh h2{font:500 16px/1.5 var(--ds-head)}
+:root:not([data-theme=dark]):lang(my) .mf-lh h2{font-size:16px;line-height:1.7}
+:root:not([data-theme=dark]) .mf-wk-all{font:500 13px/1.4 var(--ds-font)}
+/* Group cards: 258 x 323 (4:5) with the next card peeking, like the demo */
+:root:not([data-theme=dark]) .mf-wk3>.mf-area .mf-qc-row>.mf-qc,:root:not([data-theme=dark]) .mf-wk3>.mf-area .mf-qc-row>.mf-qc:only-child{width:min(66vw,258px);aspect-ratio:4/5}
+:root:not([data-theme=dark]) .mf-qc{padding:12px 16px 16px}
+:root:not([data-theme=dark]) .mf-qc-chips{margin:0 -4px}
+:root:not([data-theme=dark]) .mf-qc-chips>span{gap:4px;min-height:26px;padding:4px 10px;border:1px solid rgb(255 255 255/.28);background:linear-gradient(rgb(5 7 12/.28),rgb(5 7 12/.28)),rgb(255 255 255/.14);font:400 12px/16px var(--ds-font);text-shadow:0 1px 2px rgb(5 7 12/.45);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}
+:root:not([data-theme=dark]) .mf-qc-tx strong,:root:not([data-theme=dark]) .mf-qc.is-wide .mf-qc-tx strong{font:600 20px/25px var(--ds-head);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+:root:not([data-theme=dark]):lang(my) .mf-qc-tx strong{font-size:17px;line-height:1.7}
+/* View all page: wide cards are 4:3 (358 x 269) */
+@media(max-width:899px){:root:not([data-theme=dark]) .mf-qc.is-wide{height:auto;aspect-ratio:4/3;padding:12px 16px 16px}}
+
+/* ---------- Quick workout intro (wkIntro) ---------- */
+:root:not([data-theme=dark]) .mf-qw-hero{min-height:300px;margin-bottom:16px}
+:root:not([data-theme=dark]) .mf-qw-lead{font:400 13px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-qw-chips{margin-bottom:16px}
+:root:not([data-theme=dark]) .mf-qw-chips span{min-height:22px;padding:0 10px;font:400 12px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-qw-row{min-height:88px}
+:root:not([data-theme=dark]) .mf-qw-thumb{width:108px}
+:root:not([data-theme=dark]) .mf-qw-row-tx strong{font:500 15px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-qw-row-m{font:400 12px/1.5 var(--ds-font)}
+
+/* ---------- Exercise library / search (workoutsLib, libFromBuild, searchEx, libEmpty) ---------- */
+:root:not([data-theme=dark]) .mf-lib-chip{min-height:40px;padding:0 16px;border:0;background:#fff;box-shadow:0 1px 2px rgb(16 24 40/.06)}
+:root:not([data-theme=dark]) .mf-lib-chip.on{border:0;background:#f6e4dd;color:#c2410c;box-shadow:0 1px 2px rgb(16 24 40/.06)}
+:root:not([data-theme=dark]) .mf-lib-bar{font:400 13px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-lib-level{min-height:32px;padding:0 12px;border-radius:999px;background:#eceef2;font:600 13px/1.3 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-lib-tx strong{font:600 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-lib-tx small{font:400 13px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-lib-thumb{background:#eceef2;border-radius:12px}
+/* Search page: grey pill input (40px), round focus-area photos, grey equipment chips */
+:root:not([data-theme=dark]) .mf-lib-input{min-height:40px;height:40px;background:#eceef2;box-shadow:none;border:0}
+:root:not([data-theme=dark]) .mf-lib-h{font:600 16px/1.6 var(--ds-head)}
+.mf-lib-focus{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 12px;margin:0}
+.mf-lib-fa{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:var(--w-ink);font:400 13px/1.4 var(--ds-font);cursor:pointer}
+.mf-lib-fa:focus-visible{outline:2px solid #ff7e00;outline-offset:2px;border-radius:12px}
+.mf-lib-fa-img{display:block;width:64px;height:64px;border-radius:999px;overflow:hidden;background:#eceef2}
+.mf-lib-fa-img img{display:block;width:100%;height:100%;object-fit:cover}
+:root:not([data-theme=dark]) .mf-lib-search .mf-lib-chip{background:#eceef2;box-shadow:none;font-weight:400;min-height:44px}
+:root:not([data-theme=dark]) .mf-lib-search .mf-lib-chip.on{background:#f6e4dd}
+
+/* ---------- My programmes (routines, routines2) ---------- */
+:root:not([data-theme=dark]) .mf-ps-intro{font:400 14px/1.6 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-sec{margin:4px 0 0;font:500 16px/1.4 var(--ds-head);color:var(--ps-ink)}
+:root:not([data-theme=dark]) .mf-ps-prog{border-radius:16px;min-height:126px}
+:root:not([data-theme=dark]) .mf-ps-prog.is-active{min-height:200px}
+:root:not([data-theme=dark]) .mf-ps-prog h2{font:500 16px/1.3 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ps-prog.is-active h2{font:600 24px/1.25 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-ps-prog p{font:400 13px/1.6 var(--ds-font);color:rgb(255 255 255/.75)}
+:root:not([data-theme=dark]) .mf-ps-prog .mf-ps-go{min-height:44px;padding:0 13px;border-color:transparent;font:400 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-prog .mf-ps-pill{min-height:44px;padding:0 24px;font:500 15px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-build{min-height:44px;border:0;background:#eceef2;color:#1c1f24;font:400 15px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-prog .mf-ps-go{color:#fff!important}
+:root:not([data-theme=dark]) .mf-ps-build{display:flex;align-items:center;justify-content:center;gap:8px}
+
+/* ---------- Build a workout (routineNew) ---------- */
+:root:not([data-theme=dark]) .mf-bd-card{padding:16px;border-color:transparent}
+:root:not([data-theme=dark]) .mf-bd-remove{min-height:32px;padding:0 8px;color:#c70036!important;font:400 13px/1.4 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-bd-f{font:400 14px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-bd-f input,:root:not([data-theme=dark]) .mf-bd-search input{min-height:40px;padding:0 14px;border-color:#d9dce2;border-radius:999px;background:#fff;font:400 15px/1.5 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-seg{padding:4px;background:#f8f8f8;box-shadow:inset 0 0 0 1px #e5e7eb}
+:root:not([data-theme=dark]) .mf-ps-seg button{min-height:44px;font:500 13px/1.2 var(--ds-font)}
+:root:not([data-theme=dark]) .mf-ps-seg button.on{box-shadow:0 1px 2px rgb(16 24 40/.06),0 0 0 1px #e5e7eb}
+
+/* ---------- Player, Ready to go (partial, see docs/UI_SYNC_8766.md) ---------- */
+/* Panel type like the demo: 56/800 clock aligned left, 20/500 exercise name, wide 64px Start button with 20px corners.
+   The full-bleed photo and the large countdown over it need a player layout change and stay open. */
+:root:not([data-theme=dark]) .minimal-player .pw-panel:has(.pw-start) .pw-t{align-self:flex-start;font:800 56px/1.1 var(--ds-head,var(--ds-font))}
+:root:not([data-theme=dark]) .minimal-player .pw-name{font-weight:500}
+:root:not([data-theme=dark]) .minimal-player .pw-ctl-ready{padding:8px 0 4px}
+:root:not([data-theme=dark]) .minimal-player .pw-start{width:100%;min-width:0;min-height:64px;border-radius:20px;background:#1c1f24;color:#fff}
+
+/* ---------- Progress (progressP) ---------- */
+:root:not([data-theme=dark]) .mf-pgx-big{font:500 16px/1.6 var(--ds-head)}
+:root:not([data-theme=dark]) .mf-pgx-row .mf-lr-ic{width:44px;height:44px;background:#eceef2}
+:root:not([data-theme=dark]) .mf-pgx-heat i,:root:not([data-theme=dark]) .mf-pgx-legend i{border-radius:3px}

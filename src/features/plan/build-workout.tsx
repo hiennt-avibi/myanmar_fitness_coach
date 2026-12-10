@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Play, Plus, Search } from 'lucide-react';
+import { ChevronLeft, Loader2, Play, Plus, Search } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { localExercise, trainingApi } from '@/shared/client';
 import { useLanguage } from '@/shared/language';
@@ -74,7 +74,7 @@ export function BuildWorkout({ weekdays, preset, back, saved }: { weekdays: numb
     const q = query.trim().toLowerCase(), used = new Set(list.map(r => r.exerciseId));
     const hits = choices.filter(e => !used.has(e.id) && (!q || `${label(e)} ${(e.primaryMuscles ?? []).join(' ')} ${e.equipment.join(' ')}`.toLowerCase().includes(q)));
     return <section className="mf-ps mf-ps-sub mf-bd">
-      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={b.libraryBack} onClick={() => { setPicking(false); setQuery(''); }}><ArrowLeft size={22}/></button><h1>{b.libraryTitle}</h1></header>
+      <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={b.libraryBack} onClick={() => { setPicking(false); setQuery(''); }}><ChevronLeft size={26}/></button><h1>{b.libraryTitle}</h1></header>
       <label className="mf-bd-search"><Search size={18} aria-hidden="true"/><input type="search" autoFocus value={query} placeholder={b.search} aria-label={b.search} onChange={e => setQuery(e.target.value)}/></label>
       {hits.length ? <ul className="mf-bd-pick">{hits.slice(0, 60).map(e => <li key={e.id}><button type="button" className="mf-bd-pickrow"
         onClick={() => { setRows(all => [...(all ?? []), newRow(e.id)]); setPicking(false); setQuery(''); setTouched(false); }}>
@@ -85,7 +85,7 @@ export function BuildWorkout({ weekdays, preset, back, saved }: { weekdays: numb
   }
 
   return <section className="mf-ps mf-ps-sub mf-bd">
-    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={b.back} onClick={back}><ArrowLeft size={22}/></button><h1>{b.title}</h1></header>
+    <header className="mf-ps-bar"><button type="button" className="mf-ps-back" aria-label={b.back} onClick={back}><ChevronLeft size={26}/></button><h1>{b.title}</h1></header>
     {failed ? <p className="error-text" role="alert">{b.failed}</p> : rows === null ? <div className="sk sk-card" role="status" aria-label={b.loading}/> : <>
       <ul className="mf-bd-list">{list.map(r => { const e = byId(r.exerciseId), nm = e ? label(e) : r.exerciseId, err = touched ? problem(r) : '';
         return <li key={r.exerciseId} className="mf-bd-card">
