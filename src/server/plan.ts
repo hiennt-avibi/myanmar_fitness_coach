@@ -22,7 +22,8 @@ import { energySummary } from './energy';
 import { workoutKcal } from '@/shared/energy';
 import type { Level } from '@/shared/dose';
 import { bodyPreferencesSchema, focusMuscles, readBodyPreferences } from '@/shared/body-preferences';
-import { dayStretches, stretchPool, stretchSeconds, trainedMuscles } from '@/shared/stretch';
+import { dayStretches, isStretch, stretchPool, stretchSeconds, trainedMuscles } from '@/shared/stretch';
+import { mirrorsSides } from '@/shared/sides';
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 async function library() {
@@ -78,7 +79,8 @@ async function getPlanWeek(userId: string, rawLocation: unknown) {
   const byId = new Map(eligible.map(e => [e.id, e]));
   // user swaps ("replace X with Y") per programme + place; skipped when the target is missing, wrong place or already in that day
   const swaps = await readSwaps(userId, program, location);
-  const applySwaps = () => { for (const d of days) d.items = d.items.map(i => { const to = swaps[i.id], e = to ? byId.get(to) : null;
+  // a swap is saved for one plan day ("d2:<id>"); an older global one ("<id>") still applies to every day without its own
+  const applySwaps = () => { for (const d of days) d.items = d.items.map(i => { const to = swaps[daySwapKey(d.day, i.id)] ?? swaps[i.id], e = to ? byId.get(to) : null;
     return e && availableAt(e, location) && !d.items.some(x => x.id === to) ? { ...i, id: e.id, swappedFrom: i.id } : i; }); };
   applySwaps();
   // Gym day still under 75% of the chosen length: add sets (capped at 5 per lift), then eligible library moves of the
@@ -138,6 +140,11 @@ async function getPlanWeek(userId: string, rawLocation: unknown) {
   const stretchOk = await stretchAccess(userId), stretches = stretchPool(lib.filter(allowed).filter(stretchOk), avoided), libById = new Map(lib.map(e => [e.id, e]));
   const paid = await hasPaidPackage(userId);
   days.forEach((day, i) => { day.stretches = dayStretches(ai?.days[i]?.stretches, trainedMuscles(day.items, libById), stretches, stretchSeconds(day.minutes, paid), day.items.map(x => x.id)); });
+  // Finished days stay as they were played: the plan is rebuilt on every read (new step, recent moves), so a done day shows
+  // the moves of the session that completed it, not a fresh rule-plan pick.
+  const played = await playedDayItems([...byDay.values()].map(x => x.id), libById);
+  days.forEach(day => { const x = played.get(byDay.get(day.day)?.id ?? ''); if (!x?.items.length) return;
+    day.items = x.items; day.minutes = minutesFor(x.items); day.stretches = x.stretches; });
   const current = days.find(d => !byDay.has(d.day))?.day ?? null;
   // Plan days open by calendar: day k opens (k - first) days after the first plan day was done. A missed day stays open,
   // so after skipping, both the missed day and today's day are available (catch-up). Free workouts are never locked.
@@ -181,14 +188,28 @@ export async function getPlan(userId: string, rawLocation: unknown) {
   return plan;
 }
 
+/** The moves a finished plan session was played with (main moves and closing stretches), as plan items. */
+async function playedDayItems(sessionIds: string[], libById: Map<string, { id: string; tags: string[] }>) {
+  const out = new Map<string, { items: PlanItem[]; stretches: PlanItem[] }>();
+  if (!sessionIds.length) return out;
+  const rows = await prisma.sessionExercise.findMany({ where: { sessionId: { in: sessionIds }, skipped: false }, orderBy: [{ sessionId: 'asc' }, { order: 'asc' }] });
+  for (const r of rows) {
+    const entry = out.get(r.sessionId) ?? { items: [], stretches: [] }; out.set(r.sessionId, entry);
+    const perSide = r.timed && mirrorsSides(r.exerciseId);
+    const item: PlanItem = { id: r.exerciseId, sets: perSide ? Math.max(1, Math.round(r.sets / 2)) : r.sets, target: r.reps, unit: r.timed ? 'seconds' : 'reps', rest: r.restSeconds, perSide, ...(r.targetKg > 0 ? { weightKg: r.targetKg } : {}) };
+    (isStretch({ tags: libById.get(r.exerciseId)?.tags }) ? entry.stretches : entry.items).push(item);
+  }
+  return out;
+}
 const swapKey = (program: string, location: string) => `plan:swaps:${program}:${location}`;
+export const daySwapKey = (day: number, id: string) => `d${day}:${id}`;
 async function readSwaps(userId: string, program: string, location: string): Promise<Record<string, string>> {
   const m = await prisma.aiMemory.findUnique({ where: { userId_key: { userId, key: swapKey(program, location) } } });
   try { const v = m ? JSON.parse(m.content) : {}; return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
 /** Replace one exercise of the user's programme with another (or undo with to=null). Owner-scoped; validated against the library. */
 export async function swapExercise(userId: string, raw: unknown) {
-  const b = z.object({ from: z.string().min(1).max(80), to: z.string().min(1).max(80).nullable(), location: z.enum(['home', 'gym']) }).strict().parse(raw);
+  const b = z.object({ from: z.string().min(1).max(80), to: z.string().min(1).max(80).nullable(), location: z.enum(['home', 'gym']), day: z.number().int().min(1).max(600).optional() }).strict().parse(raw);
   const profile = await prisma.fitnessProfile.findUnique({ where: { userId }, select: { program: true, onboarded: true } });
   if (!profile?.onboarded) throw new ApiError(400, 'COMPLETE_PROFILE_FIRST');
   if (b.to) {
@@ -198,7 +219,8 @@ export async function swapExercise(userId: string, raw: unknown) {
   }
   await requireTrainingPlace(b.location, userId);
   const swaps = await readSwaps(userId, profile.program, b.location);
-  if (b.to && b.to !== b.from) swaps[b.from] = b.to; else delete swaps[b.from];
+  const slot = b.day ? daySwapKey(b.day, b.from) : b.from;
+  if (b.to && b.to !== b.from) swaps[slot] = b.to; else delete swaps[slot];
   if (Object.keys(swaps).length > 40) throw new ApiError(400, 'TOO_MANY_SWAPS');
   const key = swapKey(profile.program, b.location), content = JSON.stringify(swaps);
   await prisma.aiMemory.upsert({ where: { userId_key: { userId, key } }, create: { userId, key, content }, update: { content } });

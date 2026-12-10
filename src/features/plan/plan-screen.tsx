@@ -96,7 +96,7 @@ export function PlanScreen() {
   }
   async function swap(item: PlanItem, to: string | null) {
     setSwapping(true);
-    try { const next = await trainingApi<PersonalPlan>('plan/swap', { from: item.swappedFrom ?? item.id, to, location }); setPlan(next); setSwapFor(null); notify(u.swapSaved); }
+    try { const next = await trainingApi<PersonalPlan>('plan/swap', { from: item.swappedFrom ?? item.id, to, location, ...(screen.kind === 'day' ? { day: screen.day } : {}) }); setPlan(next); setSwapFor(null); notify(u.swapSaved); }
     catch (e) { notify(trainingErrorText(e, t, tt)); } finally { setSwapping(false); }
   }
 
