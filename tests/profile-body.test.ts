@@ -35,7 +35,7 @@ test('Profile & body saves only for the owner, appends weight only when changed,
 test('water reminders have their own owner-scoped switch and default to the reminder switch', async () => {
   const c = prefix + 'c';
   await prisma.user.create({ data: { id: c, name: 'T', email: c + '@example.test' } });
-  const base = { enabled: true, reminders: true, milestones: true, summaries: true, restMessages: true, reminderMinute: 0, quietStart: 0, quietEnd: 0 };
+  const base = { enabled: true, reminders: true, milestones: true, summaries: false, restMessages: true, reminderMinute: 0, quietStart: 0, quietEnd: 0 };
   expect((await notificationState(c)).preferences.water).toBe(true);
   await saveNotificationPreferences(c, { ...base, water: false });
   expect((await notificationState(c)).preferences.water).toBe(false);

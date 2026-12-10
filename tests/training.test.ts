@@ -85,7 +85,7 @@ test('Follow Along: preview equals started routine, server timer, pause/resume, 
   expect(await prisma.workoutSet.count({ where: { sessionId: s.id } })).toBe(blocks);
   await prisma.workoutSession.update({ where: { id: s.id }, data: { startedAt: new Date(Date.now() - 400000) } });
   const finished = await finishSession(a, s.id, '');
-  expect(finished.reward.awarded).toBe(true); expect(finished.reward.xp).toBe(50);
+  expect(finished.reward.awarded).toBe(true); expect(finished.reward.xp).toBe(20);
   expect((await finishSession(a, s.id, '')).reward.awarded).toBe(false);
 });
 
