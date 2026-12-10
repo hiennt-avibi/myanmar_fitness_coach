@@ -142,11 +142,12 @@ div.mf-ht{cursor:default}
 .mf-wk::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,rgb(13 13 14/.85) 0,rgb(13 13 14/.25) 45%,rgb(13 13 14/.35) 100%)}
 .mf-wk-chips{position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:8px;font:500 14px/1 var(--ds-font)}
 .mf-wk-chips>span{display:inline-flex;align-items:center;gap:6px;opacity:.92}
-.mf-wk-copy{position:absolute;left:16px;right:72px;bottom:16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.mf-wk-copy{position:absolute;left:16px;right:72px;bottom:16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .mf-wk-title{position:absolute;left:16px;right:72px;bottom:16px;font:500 20px/1.3 var(--ds-head)}
-.mf-wk-copy .mf-wk-title{position:static;left:auto;right:auto;bottom:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mf-wk-copy .mf-wk-title{position:static;left:auto;right:auto;bottom:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:2.6em}
 :lang(my) .mf-wk-title{font-size:18px;line-height:1.7}
-.mf-wk-sub{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;color:#fff;font:400 14px/1.2 var(--ds-font);white-space:nowrap}
+:lang(my) .mf-wk-copy .mf-wk-title{max-height:3.4em}
+.mf-wk-sub{display:flex;align-items:center;gap:6px;flex:none;min-width:0;max-width:100%;min-height:22px;margin:0;color:#fff;font:400 14px/22px var(--ds-font);white-space:nowrap}
 .mf-wk-sub>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mf-wk-lv{display:inline-flex;align-items:center;flex:none;height:22px;padding:0 8px;border-radius:999px;border:1px solid rgb(255 255 255/.3);background:rgb(255 255 255/.18);color:#fff;font:600 12px/1 var(--ds-font)}
 .mf-wk-lv.is-intense{background:color-mix(in srgb,var(--ds-primary) 24%,transparent);color:#ffb080;border-color:color-mix(in srgb,var(--ds-primary) 45%,rgb(255 255 255/.3))}
@@ -806,7 +807,6 @@ div.mf-ht{cursor:default}
 .mf-qc.is-wide{height:auto;aspect-ratio:3/1}
 .mf-qc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .mf-qc-list .mf-qc.is-wide{height:auto;aspect-ratio:16/9}}
-.mf-wk-sub{margin:-12px 0 0;font:400 14px/1.6 var(--ds-font);color:var(--w-muted)}
 .mf-wk3 :is(.mf-qc,.mf-wk-back,.mf-wk-all):focus-visible{outline:2px solid #ff7e00;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.mf-qc-img{transition:none}}
 /* Home per owner design file (2026-12-04): streak flame in the header, level card with star + ring */
@@ -838,10 +838,12 @@ div.mf-ht{cursor:default}
 .mf-hc .mf-wk-list{display:flex;flex-direction:row;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
 .mf-hc .mf-wk-list::-webkit-scrollbar{display:none}
 .mf-hc .mf-wk{flex:none;width:min(64vw,240px);aspect-ratio:4/5;scroll-snap-align:start}
-.mf-hc .mf-wk-copy{left:12px;right:60px;bottom:14px}
+.mf-hc .mf-wk-copy{left:12px;right:60px;bottom:14px;gap:6px}
 .mf-hc .mf-wk-title{left:12px;right:60px;bottom:14px;font:600 16px/1.3 var(--ds-head)}
+.mf-hc .mf-wk-copy .mf-wk-title{max-height:2.6em}
 :lang(my) .mf-hc .mf-wk-title{font-size:15px;line-height:1.7}
-.mf-hc .mf-wk-sub{font-size:12px}
+:lang(my) .mf-hc .mf-wk-copy .mf-wk-title{max-height:3.4em}
+.mf-hc .mf-wk-sub{font-size:12px;line-height:22px}
 .mf-hc .mf-wk-play{right:12px;bottom:12px}
 @media(min-width:900px){.mf-hc .mf-wk{width:240px}}
 /* Locked = needs a package (owner 2026-12-05): one look everywhere — gold crown, greyed media, tap opens the plans page */

@@ -173,4 +173,7 @@ test('auto cardio groups are Intense without stored videos; Today cards keep the
   expect(home).toContain('FlameIcon');
   expect(home).toContain('ds.forYou');
   expect(home).toContain('todayCards.length');
+  const css = readFileSync(new URL('../src/app/mf-v3.css', import.meta.url), 'utf8');
+  expect(css).toContain('.mf-wk-copy{');
+  expect(css).not.toMatch(/\.mf-wk-sub\{margin:-12px/);
 });
