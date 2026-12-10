@@ -39,7 +39,7 @@ const QUIT = ['later', 'looking', 'too_hard', 'too_easy', 'unclear', 'pain', 'ot
 // design v3 player clock ("00:10")
 const mmss = (n: number) => { const v = Math.max(0, Math.floor(n)); return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
 export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listView: () => void }) {
-  const { data, refresh, notify, go } = useApp(); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
+  const { data, refresh, notify, go: goApp, workoutOrigin } = useApp(); const go = (v: 'home') => goApp(workoutOrigin ?? v); const { t, locale } = useLanguage(); const tt = useTrainingLanguage(); const u = tt.ux; const copy = useIntakeLanguage();
   const [begun, setBegun] = useState(false); const readyTotal = 10;
   // Owner review 2026-12-04: no "Tap to begin" + Next on entry; the Get ready countdown starts by itself (Start on the intro was the tap).
   useEffect(() => { music.prime(); setBegun(true); }, []);
@@ -251,20 +251,19 @@ export function GuidedPlayer({ sessionId, listView }: { sessionId: string; listV
       return <div className={`minimal-stage pw-stage ${ready?'pw-ready':''}`}>
       <div className="player-media">{media(cur.exercise)}{!mediaReady&&<span role="status">{mediaState.error?tt.adaptive.audioError:t.loading}</span>}</div>
       <div className="pw-panel">
-        <div className="pw-row"><span className="pw-chip">{ready?u.getReady:isStretch(cur.exercise)?[stretchUi[locale==='my-MM'?'my':'en'].badge,side].filter(Boolean).join(' · '):side || u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))}</span><span className="pw-pos">{Math.max(1,currentExercise+1)} / {progressRows.length} {u.exercises}</span></div>
+        <div className="pw-row"><span className="pw-chip">{ready?u.readyToGo:isStretch(cur.exercise)?[stretchUi[locale==='my-MM'?'my':'en'].badge,side].filter(Boolean).join(' · '):side || u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))}</span><span className="pw-pos">{Math.max(1,currentExercise+1)} / {progressRows.length} {u.exercises}</span></div>
         <h2 className="pw-name">{nm(cur.exercise)}{ready&&side?` · ${side}`:''}</h2>
+        {ready&&<small className="pw-dose">{(cur.timed?tt.doseSeconds:tt.doseReps).replace('{sets}',String(cur.sets)).replace('{target}',String(cur.target))}</small>}
         <strong key={`${phase}:${clock}`} className="pw-t" role="timer" aria-live="off">{mmss(clock)}</strong>
         {!ready&&!cur.timed&&<p className="pw-gym"><small>{gymRemaining>0?copy.estimatedSet:copy.finishSet}</small><button type="button" className="text-button gym-target" onClick={()=>{setEditLoad(true);setPaused(true);}}>{reps} {u.reps}{perSide?` · ${tt.perSide}`:''} · {kg} {unit}</button></p>}
-        <div className="pw-prog" role="progressbar" aria-label={ready?u.getReady:u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{width:`${pct}%`}}/><b style={{left:`${pct}%`}}/></div>
-        <div className="pw-ctl">
-          <button type="button" className="pw-side" disabled aria-label={wv.prev}><SkipBack size={16}/>{wv.prev}</button>
-          {ready
-            ? <button type="button" className="pw-play" aria-label={u.startNow} disabled={busy} onClick={()=>{setPaused(false);setCount(0);}}><Play size={20}/></button>
-            : <button type="button" className="pw-play" aria-label={paused?u.resumeTimer:u.pause} disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={20}/>:<Pause size={20}/>}</button>}
-          {ready
-            ? <button type="button" className="pw-side" aria-label={u.startNow} disabled={busy} onClick={()=>{setPaused(false);setCount(0);}}><SkipForward size={16}/>{u.next}</button>
-            : <button type="button" className="pw-side" aria-label={cur.timed?u.next:u.doneSet} disabled={!begun||busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><SkipForward size={16}/>{busy?'…':cur.timed?u.next:u.doneSet}</button>}
-        </div>
+        <div className="pw-prog" role="progressbar" aria-label={ready?u.readyToGo:u.setOf.replace('{a}',String(cur.setIndex+1)).replace('{b}',String(cur.sets))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{width:`${pct}%`}}/><b style={{left:`${pct}%`}}/></div>
+        {ready
+          ? <div className="pw-ctl pw-ctl-ready"><button type="button" className="pw-start" disabled={busy} onClick={()=>{setPaused(false);setCount(0);}}>{u.start}</button></div>
+          : <div className="pw-ctl">
+            <button type="button" className="pw-side" disabled aria-label={wv.prev}><SkipBack size={16}/>{wv.prev}</button>
+            <button type="button" className="pw-play" aria-label={paused?u.resumeTimer:u.pause} disabled={!begun} onClick={()=>{setPaused(v=>!v);setRunning(true);}}>{paused?<Play size={20}/>:<Pause size={20}/>}</button>
+            <button type="button" className="pw-side" aria-label={cur.timed?u.next:u.doneSet} disabled={!begun||busy||paused||(!cur.timed&&!validLoad)} onClick={()=>void nextBlock()}><SkipForward size={16}/>{busy?'…':cur.timed?u.next:u.doneSet}</button>
+          </div>}
       </div>
     </div>; })()}
     {editLoad&&<Modal title={tt.weight} close={()=>{setEditLoad(false);setPaused(false);}}><label>{u.reps}<input type="number" min={1} max={100} value={reps} onChange={e=>setReps(Number(e.target.value))}/></label><label>{tt.weight} ({unit})<input type="number" min={0} max={400} step={0.5} value={kg} onChange={e=>setKg(Number(e.target.value))}/></label><label>{tt.rirLabel}<select value={rir??''} onChange={e=>setRir(e.target.value===''?null:Number(e.target.value))}><option value="">{tt.adaptive.unknown}</option>{[0,1,2,3,4,5].map(n=><option key={n} value={n}>{n}</option>)}</select></label><button className="button primary" disabled={!Number.isFinite(reps)||reps<1||reps>100||!Number.isFinite(kg)||kg<0||kg>400} onClick={()=>{setEditLoad(false);setPaused(false);}}>{u.doneSet}</button></Modal>}

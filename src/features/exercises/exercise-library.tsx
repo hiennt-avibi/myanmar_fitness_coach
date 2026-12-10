@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronDown, ChevronRight, Lock, Search } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useApp } from '@/shared/app-context';
@@ -14,6 +14,10 @@ import { libraryUi, type LibraryArea } from '@/locales/library-ui';
 import { guardPlace, openPlans, useBilling } from '../billing/use-billing';
 import { useLocationPref } from './exercise-guidance';
 import { MuscleMap } from './muscle-map';
+import { ExerciseVideoSheet } from '../plan/exercise-video-sheet';
+
+/** The Workouts magnifier opens search directly (DEV-WRK-04); Close then returns to Workouts. */
+export const SEARCH_FROM_WORKOUTS = 'mingalar-lib-search';
 
 // Exercise library (reference demo 8766: workoutsLib, searchEx, libEmpty): Home/Gym, muscle chips, count + level filter,
 // rows with a thumbnail and "Level · Muscle · Equipment", first six rows then "See all". Real catalog and place rules only.
@@ -42,7 +46,9 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
   const [place, setPlace] = useLocationPref();
   const [area, setArea] = useState<LibraryArea>('all'), [levelFilter, setLevelFilter] = useState<LevelFilter>('mine');
   const [draft, setDraft] = useState<LevelFilter>('mine'), [sheet, setSheet] = useState(false), [expanded, setExpanded] = useState(false);
-  const [searching, setSearching] = useState(false), [query, setQuery] = useState('');
+  const [fromWorkouts] = useState(() => { try { return sessionStorage.getItem(SEARCH_FROM_WORKOUTS) === '1'; } catch { return false; } });
+  useEffect(() => { try { sessionStorage.removeItem(SEARCH_FROM_WORKOUTS); } catch { /* optional */ } }, []);
+  const [searching, setSearching] = useState(fromWorkouts), [query, setQuery] = useState(''), [video, setVideo] = useState<Exercise | null>(null);
   const mine = (LEVELS.includes(data.profile?.experience as Level) ? data.profile?.experience : 'beginner') as Level;
   const equipmentLabel = (k: string) => t.equipmentLabels[k as keyof typeof t.equipmentLabels] ?? k;
   const pool = useMemo(() => exercises.filter(e => availableAt(e, place) && hasCollectionVideo(e)), [exercises, place]);
@@ -56,9 +62,9 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
       + (rank(e.difficulty) > rank(mine) ? ` · ${u.aboveLevel}` : '');
   };
   const open = (e: Exercise) => { if (libraryLocked && isPremiumMove(e)) { openPlans('full_library'); return; } openExercise(e.id); };
-  const row = (e: Exercise) => {
+  const row = (e: Exercise, inSearch = false) => {
     const locked = libraryLocked && isPremiumMove(e), image = thumbOf(e);
-    return <li key={e.id}><button type="button" className={`mf-lib-row ${locked ? 'locked' : ''}`} onClick={() => open(e)} data-exercise={e.canonicalId ?? e.id}>
+    return <li key={e.id}><button type="button" className={`mf-lib-row ${locked ? 'locked' : ''}`} onClick={() => inSearch ? (libraryLocked && isPremiumMove(e) ? openPlans('full_library') : setVideo(e)) : open(e)} data-exercise={e.canonicalId ?? e.id}>
       <span className="mf-lib-thumb" aria-hidden="true">{image ? <img src={image} alt="" loading="lazy" decoding="async"/> : <MuscleMap primary={e.primaryMuscles ?? []} secondary={e.secondaryMuscles ?? []} compact/>}</span>
       <span className="mf-lib-tx"><strong>{localExercise(e, locale).name}</strong><small>{meta(e)}</small></span>
       {locked ? <Lock size={16} aria-label="Premium"/> : <ChevronRight size={18} aria-hidden="true"/>}
@@ -76,15 +82,16 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
     return <section className="ds-workouts mf-wk3 mf-lib mf-lib-search">
       <form className="mf-lib-find" role="search" onSubmit={e => e.preventDefault()}>
         <label className="mf-lib-input"><Search size={18} aria-hidden="true"/><input autoFocus type="search" value={query} placeholder={u.searchPh} aria-label={u.searchPh} onChange={e => setQuery(e.target.value)}/></label>
-        <button type="button" className="mf-lib-close" onClick={() => { setSearching(false); setQuery(''); }}>{u.close}</button>
+        <button type="button" className="mf-lib-close" onClick={() => { if (fromWorkouts) { go('discover'); return; } setSearching(false); setQuery(''); }}>{u.close}</button>
       </form>
       {!q ? <>
         <h2 className="mf-lib-h">{u.focusAreas}</h2>
         <div className="mf-lib-chips mf-lib-wrap">{AREAS.filter(a => a !== 'all' && areaHas.has(a)).map(a => <button key={a} type="button" className="mf-lib-chip" onClick={() => setQuery(u.areas[a])}>{u.areas[a]}</button>)}</div>
         <h2 className="mf-lib-h">{u.equipment}</h2>
         <div className="mf-lib-chips mf-lib-wrap">{equipmentChips.map(k => <button key={k} type="button" className="mf-lib-chip" onClick={() => setQuery(equipmentLabel(k))}>{equipmentLabel(k)}</button>)}</div>
-      </> : hits.length ? <ul className="mf-lib-list">{hits.map(row)}</ul>
+      </> : hits.length ? <ul className="mf-lib-list">{hits.map(e => row(e, true))}</ul>
         : <div className="mf-lib-empty" role="status"><strong>{u.noSearch}</strong><p>{u.noSearchHint}</p><button type="button" className="mf-lib-link" onClick={() => setQuery('')}>{u.clearSearch}</button></div>}
+      <ExerciseVideoSheet exercise={video} open={!!video} onClose={() => setVideo(null)}/>
     </section>;
   }
 
@@ -103,7 +110,7 @@ export function ExerciseLibrary({ exercises, loading }: { exercises: Exercise[];
       <button type="button" className="mf-lib-level" aria-haspopup="dialog" onClick={() => { setDraft(levelFilter); setSheet(true); }}>{levelLabel(levelFilter)}<ChevronDown size={16} aria-hidden="true"/></button></div>
     {loading ? <p className="mf-lib-note" role="status">{t.loading}</p>
       : list.length ? <>
-        <ul className="mf-lib-list">{shown.map(row)}</ul>
+        <ul className="mf-lib-list">{shown.map(e => row(e))}</ul>
         {!expanded && list.length > shown.length && <button type="button" className="mf-lib-link mf-lib-all" onClick={() => setExpanded(true)}>{u.seeAll.replace('{n}', String(list.length))}</button>}
       </> : <div className="mf-lib-empty" role="status"><p>{u.noResults}</p>{filtered && <button type="button" className="mf-lib-link" onClick={() => { setArea('all'); setLevelFilter('mine'); }}>{u.clearFilters}</button>}</div>}
     <Sheet open={sheet} onOpenChange={setSheet}>

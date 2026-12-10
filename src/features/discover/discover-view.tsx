@@ -63,7 +63,7 @@ export function DiscoverView() {
     if (section) return <SectionWorkouts section={section} place={place} back={() => setView({ k: 'main' })}/>;
   }
   return <section className="ds-workouts mf-wk3">
-    <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1><button type="button" className="mf-wk-search" aria-label={libraryUi[lang].searchOpen} onClick={() => go('exercises')}><Search size={22} aria-hidden="true"/></button></header>
+    <header className="mf-wk-hd"><h1>{ds.workoutsTitle}</h1><button type="button" className="mf-wk-search" aria-label={libraryUi[lang].searchOpen} onClick={() => { try { sessionStorage.setItem('mingalar-lib-search', '1'); } catch { /* optional */ } go('exercises'); }}><Search size={22} aria-hidden="true"/></button></header>
     {segmented}
     {sections.map(section => <section key={section.id} className="mf-area" aria-labelledby={`section-${section.id}`}>
       <div className="mf-lh"><h2 id={`section-${section.id}`}>{sectionLabel(section.title, lang)}</h2><button type="button" className="mf-wk-all" onClick={() => setView({ k: 'section', id: section.id })}>{wu.viewAll}</button></div>

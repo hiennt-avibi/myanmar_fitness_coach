@@ -65,8 +65,7 @@ test('music controls share the Music4 notes glyph', () => {
   const source = readFileSync(new URL('../src/features/plan/workout-music.tsx', import.meta.url), 'utf8');
   expect(source).toContain('Music4');
   expect(source).not.toContain('Music2');
-  expect(source).toContain('<Music4 size={iconOnly ? 20 : 16}/>');
-  expect(source).toContain('<Music4 size={22}/>');
+  expect(source).toContain('<Music4 size={player ? 22 : iconOnly ? 20 : 16}/>');
 });
 
 test('Workouts music chip is a compact outlined pill', () => {
