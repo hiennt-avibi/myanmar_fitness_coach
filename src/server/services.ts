@@ -156,7 +156,7 @@ export async function dashboard(userId: string) {
     return { date: key, count: sessions.filter(session => civilDay(session.endedAt ?? session.startedAt,zone) === key).length };
   });
   return { trainingModes: modes, profile: profile ? { ...profile, trainingLocation: await (await import('./training-modes')).resolveTrainingPlace(profile.trainingLocation === 'gym' ? 'gym' : 'home', userId) } : null, activeSession, measurements, stats: {
-    completed: sessions.length, planCount, exerciseCount, streak: game?.streak.current??0,
+    completed: sessions.length, planCount, exerciseCount, streak: game?.streak.current??0, weekDone: game?.completedWeek??0, weekGoal: game?.weeklyGoal??0,
     sets: sessions.reduce((sum, session) => sum + session.sets.length, 0),
     volumeKg: sessions.reduce((sum, session) => sum + session.sets.reduce((n, set) => n + set.reps * set.weightKg, 0), 0), week,
   } };

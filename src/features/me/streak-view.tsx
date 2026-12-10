@@ -9,10 +9,10 @@ import { trainingApi } from '@/shared/client';
 import { Flame as FlameArt, FLAME_LIT_AT } from '../gamification/flame';
 import { BeeMessage } from '../gamification/mascot';
 import { dailySlogan } from '../gamification/bee-tip';
+import { BADGE_IDS } from '@/shared/badges';
 import type { GameSummary } from './journey-view';
 import { useProgressText } from './journey-view';
 
-const BADGES = ['first', 'five', 'streak7', 'streak14', 'streak30', 'streak60', 'week'] as const;
 
 // Streak & badges (owner design m3): the gamification content of GameView, restyled in v3.
 export function StreakView({ game, back, reload }: { game: GameSummary | null; back: () => void; reload: () => void }) {
@@ -54,10 +54,10 @@ export function StreakView({ game, back, reload }: { game: GameSummary | null; b
       </article>
       <p className="mf-pgx-note">{p.restNote}</p>
       <div className="mf-pgx-sec">
-        <div className="mf-pgx-sechd"><h2 className="mf-pgx-h2">{g.achievements}</h2><button type="button" className="mf-pgx-link" onClick={() => go('achievements')}>{base.viewAll}</button></div>
-        <div className="mf-pgx-badges">{BADGES.map(id => { const earned = game.adminPreview || game.achievements.some(a => id === 'week' ? a.key.startsWith('week:') : a.key === id); return <article key={id} className={`mf-pgx-card mf-pgx-badge ${earned ? 'is-earned' : ''}`}>
+        <div className="mf-pgx-sechd"><h2 className="mf-pgx-h2">{g.achievements}</h2><span className="mf-pgx-meta">{fill(g.badgesEarned, { n: BADGE_IDS.filter(id => game.adminPreview || game.achievements.some(a => a.key === id)).length, total: BADGE_IDS.length })}</span><button type="button" className="mf-pgx-link" onClick={() => go('achievements')}>{base.viewAll}</button></div>
+        <div className="mf-pgx-badges">{BADGE_IDS.map(id => { const earned = game.adminPreview || game.achievements.some(a => a.key === id); return <article key={id} className={`mf-pgx-card mf-pgx-badge ${earned ? 'is-earned' : ''}`}>
           <span className="mf-pgx-badge-ic"><Award size={22} aria-hidden="true"/>{earned && <i><Check size={10} aria-hidden="true"/></i>}</span>
-          <strong>{id === 'week' ? g.weeklyBadge : g[id]}</strong><span className="mf-pgx-meta">{game.adminPreview ? g.adminPreview : earned ? g.earned : g.locked}</span>
+          <strong>{g[id]}</strong><span className="mf-pgx-meta">{game.adminPreview ? g.adminPreview : earned ? g.earned : g.locked}</span>
         </article>; })}</div>
       </div>
     </>}

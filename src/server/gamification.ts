@@ -3,6 +3,8 @@ import { prisma } from '@/shared/lib/prisma';
 import { z } from 'zod';
 import { ApiError } from './validation';
 import { isAdminUser } from './admin-auth';
+import { effectiveWaterMl } from './plan';
+import { TEN_WORKOUTS, WATER_BADGE_DAYS } from '@/shared/badges';
 import { addDay, calculateStreak, civilDay, flameTier, weekOf, weekday } from './streak';
 type Tx=Prisma.TransactionClient;
 export const timezoneSchema=z.string().max(100).refine(value=>{try{new Intl.DateTimeFormat('en',{timeZone:value});return true;}catch{return false;}});
@@ -93,19 +95,53 @@ export async function grantWorkoutCredit(tx:Tx,userId:string,sessionId:string,no
   const last=await tx.workoutCredit.findFirst({where:{userId},orderBy:{createdAt:'desc'}});
   if(last&&last.timezone!==state.timezone&&now.getTime()-last.createdAt.getTime()<20*3600000)return {awarded:false,xp:0,reason:'timezone_transition'};
   await tx.workoutCredit.create({data:{userId,sessionId,day:today,timezone:state.timezone,xp:WORKOUT_XP,createdAt:now}});
-  await tx.gameDay.upsert({where:{userId_day:{userId,day:today}},create:{userId,day:today,week:weekOf(today),timezone:state.timezone,planned:true,weeklyGoal:state.weeklyGoal,kind:'complete'},update:{kind:'complete'}});
+  // PO decision (DEV-PRG-02): only a workout on a planned training day counts toward Weekly goal and the streaks.
+  // The 20 XP credit above is unaffected. Rest/recovery/transition days (and any other non-open snapshot) are never overwritten.
+  const dayRow=await tx.gameDay.findUnique({where:{userId_day:{userId,day:today}}});
+  const onSchedule=!!dayRow&&dayRow.planned&&dayRow.kind==='open';
+  if(onSchedule)await tx.gameDay.update({where:{id:dayRow.id},data:{kind:'complete'}});
   const days=await tx.gameDay.findMany({where:{userId}}),streak=calculateStreak(days,today);
-  const total=await tx.workoutCredit.count({where:{userId}}),unlocked:string[]=[];
-  const keys=['first',...(total>=5?['five']:[]),...([7,14,30,60].filter(n=>streak.current>=n).map(n=>'streak'+n))];
   const thisWeek=days.filter(d=>d.week===weekOf(today)).sort((a,b)=>a.day.localeCompare(b.day));
-  if(thisWeek.filter(d=>d.kind==='complete').length>=(thisWeek[0]?.weeklyGoal??state.weeklyGoal))keys.push('week:'+weekOf(today));
-  for(const key of keys){
-    if(await tx.achievement.findUnique({where:{userId_key:{userId,key}}}))continue;
-    await tx.achievement.create({data:{userId,key}});unlocked.push(key);
-    if(key.startsWith('week:')&&state.shields<2)await tx.gameState.update({where:{userId},data:{shields:Math.min(2,state.shields+1)}});
-    await tx.notificationJob.upsert({where:{userId_key:{userId,key:'achievement:'+key}},create:{userId,key:'achievement:'+key,type:'milestone',day:today},update:{}});
+  const weekKey=thisWeek.filter(d=>d.kind==='complete').length>=(thisWeek[0]?.weeklyGoal??state.weeklyGoal)?'week:'+weekOf(today):null;
+  const unlocked=await awardBadges(tx,userId,state,today,streak.weekly,sessionId,weekKey);
+  return {awarded:true,xp:WORKOUT_XP,onSchedule,unlocked,streak:streak.current};
+}
+async function awardKey(tx:Tx,userId:string,key:string,today:string,shields:number){
+  if(await tx.achievement.findUnique({where:{userId_key:{userId,key}}}))return false;
+  await tx.achievement.create({data:{userId,key}});
+  if(key.startsWith('week:')&&shields<2)await tx.gameState.update({where:{userId},data:{shields:Math.min(2,shields+1)}});
+  await tx.notificationJob.upsert({where:{userId_key:{userId,key:'achievement:'+key}},create:{userId,key:'achievement:'+key,type:'milestone',day:today},update:{}});
+  return true;
+}
+// Evaluates the six badges (shared/badges.ts) from server-recorded data; 'week:*' stays an internal shield-replenish marker, not a badge.
+export async function awardBadges(tx:Tx,userId:string,state:{shields:number},today:string,weeklyStreak:number,sessionId:string|null,weekKey:string|null=null){
+  const earned:string[]=[],keys:string[]=[];
+  const total=await tx.workoutCredit.count({where:{userId}});
+  if(total>=1)keys.push('first');
+  if(total>=TEN_WORKOUTS)keys.push('ten');
+  if(weeklyStreak>=4)keys.push('week4');
+  if(weeklyStreak>=8)keys.push('week8');
+  if(sessionId&&await hasNewRecord(tx,userId,sessionId))keys.push('record');
+  if(await waterBadgeDays(tx,userId)>=WATER_BADGE_DAYS)keys.push('water7');
+  if(weekKey)keys.push(weekKey);
+  for(const key of keys)if(await awardKey(tx,userId,key,today,state.shields))earned.push(key);
+  return earned;
+}
+// New record: a completed set heavier than anything logged for that exercise in this user's earlier sessions (needs an earlier weighted set).
+export async function hasNewRecord(tx:Tx,userId:string,sessionId:string){
+  const sets=await tx.workoutSet.findMany({where:{sessionId,completed:true,weightKg:{gt:0}}});
+  for(const s of sets){
+    const prev=await tx.workoutSet.aggregate({where:{exerciseId:s.exerciseId,completed:true,weightKg:{gt:0},sessionId:{not:sessionId},session:{userId}},_max:{weightKg:true}});
+    if(prev._max.weightKg!==null&&s.weightKg>prev._max.weightKg)return true;
   }
-  return {awarded:true,xp:WORKOUT_XP,unlocked,streak:streak.current};
+  return false;
+}
+// Days on which the water goal was met (same goal rule as the Water screen).
+export async function waterBadgeDays(tx:Tx,userId:string){
+  const [logs,profile,weight,credits]=await Promise.all([tx.waterLog.findMany({where:{userId},select:{day:true,ml:true}}),tx.fitnessProfile.findUnique({where:{userId},select:{waterGoalMl:true}}),tx.bodyMeasurement.findFirst({where:{userId},orderBy:{recordedAt:'desc'},select:{weightKg:true}}),tx.workoutCredit.findMany({where:{userId},select:{day:true}})]);
+  const worked=new Set(credits.map(c=>c.day)),byDay=new Map<string,number>();
+  for(const l of logs)byDay.set(l.day,(byDay.get(l.day)??0)+l.ml);
+  return [...byDay].filter(([d,ml])=>ml>=effectiveWaterMl(profile?.waterGoalMl,weight?.weightKg??null,worked.has(d))).length;
 }
 
 // User picks training days directly (Today card). Weekly goal is clamped to the chosen days; profile days/week follows.

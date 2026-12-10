@@ -77,3 +77,33 @@ test('weekly summary contains real previous-week credit counts',async()=>{
  expect(inbox.items.find(item=>item.type==='weekly')?.summary).toEqual({week:'2026-11-09',count:1,goal:3});
  }finally{await prisma.billingPackage.update({where:{id:'pkg-day'},data:{features:day.features as never}});}
 });
+test('off-schedule workout earns 20 XP but does not count for Weekly goal, streak or rest snapshot',async()=>{
+ const id=await user('offsched'),exercise=await prisma.exercise.findFirstOrThrow();
+ const plan=await createPlan(id,{name:'My plan',goal:'A steady habit',weeks:1,days:[{name:'Day one',week:1,weekday:0,exercises:[{exerciseId:exercise.id,sets:1,reps:5,restSeconds:30,targetKg:0}]}]});
+ await prisma.$transaction(tx=>syncDays(tx,id));
+ const today=(await gameSummary(id)).today;
+ await prisma.gameDay.update({where:{userId_day:{userId:id,day:today}},data:{planned:false,kind:'rest'}});
+ const session=await startSession(id,plan.days[0].id);
+ await logSet(id,session.id,{exerciseId:exercise.id,setIndex:0,reps:5,weight:0,unit:'kg',restSeconds:30});
+ await prisma.workoutSession.update({where:{id:session.id},data:{startedAt:new Date(Date.now()-120000)}});
+ const finish=await finishSession(id,session.id,'');
+ expect(finish.reward).toMatchObject({awarded:true,xp:20,onSchedule:false});
+ const summary=await gameSummary(id);
+ expect(summary.xp).toBe(20);expect(summary.completedWeek).toBe(0);expect(summary.streak.current).toBe(0);
+ expect((await prisma.gameDay.findUniqueOrThrow({where:{userId_day:{userId:id,day:today}}})).kind).toBe('rest');
+ expect(await prisma.achievement.count({where:{userId:id,key:'first'}})).toBe(1);
+ expect(await prisma.achievement.count({where:{userId:id,key:{startsWith:'week:'}}})).toBe(0);
+});
+test('planned-day workout counts once and the six badge ids are fixed',async()=>{
+ const {BADGE_IDS}=await import('../src/shared/badges');expect(BADGE_IDS).toHaveLength(6);
+ const id=await user('onsched'),exercise=await prisma.exercise.findFirstOrThrow();
+ const plan=await createPlan(id,{name:'My plan',goal:'A steady habit',weeks:1,days:[{name:'Day one',week:1,weekday:0,exercises:[{exerciseId:exercise.id,sets:1,reps:5,restSeconds:30,targetKg:0}]}]});
+ await prisma.$transaction(tx=>syncDays(tx,id));
+ const today=(await gameSummary(id)).today;
+ await prisma.gameDay.update({where:{userId_day:{userId:id,day:today}},data:{planned:true,kind:'open'}});
+ const session=await startSession(id,plan.days[0].id);
+ await logSet(id,session.id,{exerciseId:exercise.id,setIndex:0,reps:5,weight:0,unit:'kg',restSeconds:30});
+ await prisma.workoutSession.update({where:{id:session.id},data:{startedAt:new Date(Date.now()-120000)}});
+ expect((await finishSession(id,session.id,'')).reward).toMatchObject({awarded:true,onSchedule:true});
+ const summary=await gameSummary(id);expect(summary.completedWeek).toBe(1);expect(summary.streak.current).toBe(1);
+});

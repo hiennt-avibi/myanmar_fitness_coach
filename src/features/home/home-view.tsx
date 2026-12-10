@@ -65,7 +65,7 @@ export function HomeView() {
   const cheerText = cheers[locale === 'my-MM' ? 'my' : 'en'];
   const cheerView = cheer ? <CelebrateBurst text={cheer === 'water' ? cheerText.water : cheer === 'streak' ? cheerText.streak.replace('{n}', String(data.stats.streak)) : cheerText.week} closeLabel={cheerText.close} onClose={() => setCheer(null)}/> : null;
   // numbers count up and rings draw in (DESIGN.md section 5); hooks stay above the early return
-  const waterShown = useCountUp(water?.totalMl ?? 0), streakShown = useCountUp(data.stats.streak), weekShown = useCountUp(plan?.completed ?? 0);
+  const waterShown = useCountUp(water?.totalMl ?? 0), streakShown = useCountUp(data.stats.streak), weekShown = useCountUp(data.stats.weekDone ?? 0);
   const [splash, setSplash] = useState(false);
   const cardLang = locale === 'my-MM' ? 'my' : 'en';
   const place = getLocation(data.profile?.trainingLocation, data.trainingModes);
@@ -138,8 +138,8 @@ export function HomeView() {
       </button>
       <button type="button" className="mf-ht" onClick={() => go('myplan')}>
         <span className="mf-ht-top"><span className="mf-ht-label">{ds.thisWeek}</span></span>
-        <span className="mf-ht-val"><strong>{plan ? `${Math.round(weekShown)}/${plan.total}` : '–'}</strong><small>{ds.workouts}</small></span>
-        <span className="mf-segs" role="img" aria-label={`${ds.thisWeek}: ${plan?.completed ?? 0}/${plan?.total ?? 0}`}>{Array.from({ length: Math.max(1, plan?.total ?? 5) }, (_, i) => <i key={i} className={i < (plan?.completed ?? 0) ? 'is-on' : ''}/>)}</span>
+        <span className="mf-ht-val"><strong>{data.stats.weekGoal ? `${Math.round(weekShown)}/${data.stats.weekGoal}` : '–'}</strong><small>{ds.workouts}</small></span>
+        <span className="mf-segs" role="img" aria-label={`${ds.thisWeek}: ${data.stats.weekDone ?? 0}/${data.stats.weekGoal ?? 0}`}>{Array.from({ length: Math.max(1, data.stats.weekGoal || 3) }, (_, i) => <i key={i} className={i < (data.stats.weekDone ?? 0) ? 'is-on' : ''}/>)}</span>
       </button>
     </div>
 
