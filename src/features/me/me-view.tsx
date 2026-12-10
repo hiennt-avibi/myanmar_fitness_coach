@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, CalendarCheck, ChevronRight, Crown, Languages, Palette, Settings, Sparkles, UserRound, Zap } from 'lucide-react';
+import { Bell, CalendarCheck, ChevronRight, Crown, Languages, Palette, Sparkles, UserRound, Zap } from 'lucide-react';
 import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
 import { useThemeMode } from '@/shared/theme';
@@ -36,7 +36,7 @@ export function MeView() {
     { icon: Bell, title: m.notifications, hint: unread === null ? '…' : unread ? m.unread.replace('{n}', String(unread)) : m.allRead, open: () => go('inbox') },
     { icon: Languages, title: m.language, hint: locale === 'my-MM' ? 'မြန်မာ' : 'English', open: () => setPref('language') },
     { icon: Palette, title: m.theme, hint: m.themes[theme], open: () => setPref('theme') },
-    { icon: Settings, title: m.settings, hint: '', open: () => openMeScreen(go, 'settings') },
+    // Settings row removed from Me at the owner's request (2026-12-11); the screen stays in code (me-screens 'settings').
   ];
   // owner design "Me" / "Me · Premium" (mingalar-fit-screens 2026-12-04): one profile card with the package badge,
   // workouts and the credit balance; Free adds an "Upgrade to Premium" banner; flat rows; a full-width Sign out.
