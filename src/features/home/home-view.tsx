@@ -157,7 +157,7 @@ export function HomeView() {
         <span className="mf-wk-chips">{section.kcal != null && <span><FlameIcon size={16} aria-hidden="true"/>{section.kcal} kcal</span>}{isLocked && <PremiumTag/>}</span>
         <span className="mf-wk-copy">
           <strong className="mf-wk-title">{sectionLabel(section.title, cardLang)}</strong>
-          {section.seriesCount > 0 && <span className="mf-wk-sub"><span>{ds.seriesWorkout.replace('{n}', String(section.seriesCount))}</span><span className={`mf-wk-lv ${section.intensity === 'intense' ? 'is-intense' : 'is-moderate'}`}>{section.intensity === 'intense' ? ds.intense : ds.moderate}</span></span>}
+          {section.seriesCount > 0 && <span className="mf-wk-sub"><span className="mf-wk-series-full">{ds.seriesWorkout.replace('{n}', String(section.seriesCount))}</span><span className="mf-wk-series-short">{ds.seriesShort.replace('{n}', String(section.seriesCount))}</span><span className={`mf-wk-lv ${section.intensity === 'intense' ? 'is-intense' : 'is-moderate'}`}>{section.intensity === 'intense' ? ds.intense : ds.moderate}</span></span>}
         </span>
         <b className="mf-wk-play" aria-hidden="true">{isLocked ? <Lock size={18}/> : <Play size={18}/>}</b>
       </button>;
