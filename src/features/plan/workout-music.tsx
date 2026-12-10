@@ -98,9 +98,9 @@ export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean } = {}) {
     music.playPreview(id); setPreview(id);
   }
   return <>
-    <button type="button" className={iconOnly ? 'mf-ps-music has-title' : 'music-chip'} onClick={openList} aria-haspopup="dialog" aria-label={`${v.music}: ${label}`}>
+    <button type="button" className={iconOnly ? 'mf-ps-music' : 'music-chip'} onClick={openList} aria-haspopup="dialog" aria-label={`${v.music}: ${label}`}>
       {current ? <Music2 size={iconOnly ? 20 : 18}/> : <VolumeX size={iconOnly ? 20 : 18}/>}
-      {iconOnly ? <span>{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
+      {iconOnly ? <span className="sr-only">{label}</span> : <span><small>{v.music}</small><strong>{label}</strong></span>}
     </button>
     {open && <Modal title={v.musicTitle} close={dismiss} align="center">
       <div className="music-sheet">
