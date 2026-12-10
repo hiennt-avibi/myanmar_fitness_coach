@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Bell, Check } from 'lucide-react';
+import { Bell, Check, Lock } from 'lucide-react';
+import { openPlans } from '../billing/use-billing';
 import { useApp } from '@/shared/app-context';
 import { useLanguage } from '@/shared/language';
 import { useGameLanguage } from '@/shared/game-language';
@@ -88,7 +89,8 @@ export function InboxView() {
     <div className="me2-card me2-toggles">
       <Switch label={m.remWorkout} checked={pref.enabled && pref.reminders} disabled={busy} onChange={v => void save(flip(pref, 'reminders', v))}/>
       <Switch label={m.remWater} checked={pref.enabled && pref.water} disabled={busy} onChange={v => void save(flip(pref, 'water', v))}/>
-      <Switch label={m.remWeekly} checked={pref.enabled && pref.summaries} disabled={busy} onChange={v => void save(flip(pref, 'summaries', v))}/>
+      <Switch label={m.remWeekly} checked={pref.enabled && pref.summaries && !inbox.weeklyReportLocked} disabled={busy} badge={inbox.weeklyReportLocked ? <Lock size={14} aria-label="Premium"/> : undefined}
+        onChange={v => { if (inbox.weeklyReportLocked) { if (v) openPlans('progress_review'); return; } void save(flip(pref, 'summaries', v)); }}/>
       <Switch label={m.quiet.replace('{from}', toTime(quietOn ? pref.quietStart : QUIET.start)).replace('{to}', toTime(quietOn ? pref.quietEnd : QUIET.end))} checked={quietOn} disabled={busy}
         onChange={v => void save({ ...pref, quietStart: v ? QUIET.start : 0, quietEnd: v ? QUIET.end : 0 })}/>
       {!inbox.pushAvailable && <p className="me2-note" role="note">{m.pushOff}</p>}
