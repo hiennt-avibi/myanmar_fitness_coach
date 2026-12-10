@@ -82,7 +82,7 @@ export function MusicControl({onOpenChange}:{onOpenChange?:(open:boolean)=>void}
 }
 
 /** Compact chip that opens the track list; shown next to every Start button. `iconOnly`: round icon button (Personal tab). */
-export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean } = {}) {
+export function MusicPicker({ iconOnly = false }: { iconOnly?: boolean }) {
   const { locale } = useLanguage(); const v = workoutVoice[locale === 'my-MM' ? 'my' : 'en'];
   const [open, setOpen] = useState(false), [choice, setChoice] = useState(musicChoice), [draft, setDraft] = useState(musicChoice), [preview, setPreview] = useState<string | null>(null);
   useEffect(() => { const sync = () => setChoice(musicChoice()); sync(); music.preload(); listeners.add(sync); return () => { listeners.delete(sync); }; }, []);
