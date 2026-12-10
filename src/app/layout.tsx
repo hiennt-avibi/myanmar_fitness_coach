@@ -40,6 +40,7 @@ import './mf-me2.css';
 import './ui-sync-8766.css';
 import './ui-sync-light-a.css';
 import './ui-sync-light-b.css';
+import './ui-sync-onboarding.css';
 import './ui-mobile-gutter.css';
 export const metadata = { title: 'My Fitness · Myanmar Fitness Coach', description: 'Your workouts, plans and progress in one place.', manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: 'My Fitness' } };
 export const viewport = { themeColor: '#0d0d0e', viewportFit: 'cover', width: 'device-width', initialScale: 1 };

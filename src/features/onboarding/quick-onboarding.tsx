@@ -24,7 +24,7 @@ type BodyTab = 'year' | 'height' | 'weight';
 type Step = typeof STEPS[number];
 type Goal = 'lose' | 'muscle' | 'strength' | 'fit';
 const EMPTY_HEALTH = { heart: false, chestPain: false, dizziness: false, joint: false, medication: false, pregnancy: false, other: false };
-const GYM_EQUIPMENT = ['machine', 'cable', 'dumbbell', 'barbell', 'bench', 'band'];
+const GYM_EQUIPMENT = ['dumbbell', 'barbell', 'machine', 'cable', 'bench', 'band'];
 const DEFAULT_DAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 5], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
 
 export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
@@ -124,7 +124,10 @@ export function QuickOnboarding({ doneView = 'home' }: { doneView?: View }) {
       {step === 'goal' && pills(['lose', 'muscle', 'strength', 'fit'] as const, goal, setGoal, v => q.goals[v], 'col')}
       {step === 'level' && pills(['beginner', 'intermediate', 'advanced'] as const, level, setLevel, v => q.levels[v])}
       {/* design v3 (owner photos 2026-12-04): Home / Gym as two photo cards, like the sex step */}
-      {step === 'place' && <><div className={`ob3-sex ob3-place ${places.length === 1 ? 'one' : ''}`}>{places.map(v => <button type="button" key={v} className={`ob3-person ${place === v ? 'on' : ''} ${v === 'gym' && gymLocked ? 'locked' : ''}`} aria-pressed={place === v} onClick={() => guardPlace(gymLocked, setPlace)(v)}>{v === 'gym' && gymLocked && <span className="mf-crown-badge ob3-crown"><Crown size={12} aria-hidden="true"/>Premium</span>}<img src={`/images/onboarding/place-${v}.webp`} alt="" draggable={false}/><span>{q.places[v]}</span>{place === v && <Check size={18} aria-hidden="true"/>}</button>)}</div>{place === 'gym' && <><h2 className="ob3-sub">{ds.onbEquipment}</h2><div className="ob-pills">{GYM_EQUIPMENT.map(k => { const on = gear.includes(k); return <button type="button" key={k} className={`ob-pill ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setGear(x => on ? x.filter(y => y !== k) : [...x, k])}>{t.equipmentLabels[k as keyof typeof t.equipmentLabels]}</button>; })}</div></>}</>}
+      {/* design ob8 (demo): Home / Gym chips + one preview photo; gym adds a multi-select equipment block (UI only, trainingLocation stays home|gym) */}
+      {step === 'place' && <div className="ob8"><div className="ob8-chips" role="group" aria-label={ds.onbPlace}>{places.map(v => <button type="button" key={v} className={`ob8-chip ${place === v ? 'on' : ''} ${v === 'gym' && gymLocked ? 'locked' : ''}`} aria-pressed={place === v} onClick={() => guardPlace(gymLocked, setPlace)(v)}>{v === 'gym' && gymLocked && <span className="mf-crown-badge"><Crown size={12} aria-hidden="true"/>Premium</span>}{q.places[v]}</button>)}</div>
+        <div className="ob8-ph" aria-hidden="true"><img key={place === 'gym' ? 'gym' : 'home'} src={`/images/onboarding/place-${place === 'gym' ? 'gym' : 'home'}.webp`} alt="" draggable={false}/></div>
+        {place === 'gym' && <div className="ob8-eq"><h2 className="ob8-eq-t">{ds.onbEquipment}</h2><div className="ob8-chips" role="group" aria-label={ds.onbEquipment}>{GYM_EQUIPMENT.map(k => { const on = gear.includes(k); return <button type="button" key={k} className={`ob8-chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setGear(x => on ? x.filter(y => y !== k) : [...x, k])}>{ds.gearChips[k as keyof typeof ds.gearChips]}</button>; })}</div></div>}</div>}
       {step === 'schedule' && <><p className="ob3-label">{ds.daysPerWeek}</p>{pills([2, 3, 4, 5, 6], days, setDays, String, 'round')}
         <p className="ob3-label">{ds.timePerWorkout}</p>{pills([10, 20, 30, 45], minutes, setMinutes, v => `${v} ${tt.ux.min}`)}</>}
       {step === 'weekdays' && <><div className="ob-pills">{ds.weekdaysShort.map((w, d) => { const on = weekdays.includes(d); return <button type="button" key={w} className={`ob-pill ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && !!days && weekdays.length >= days} onClick={() => setWeekdays(x => on ? x.filter(y => y !== d) : [...x, d].sort((a, b) => a - b))}>{w}</button>; })}</div>

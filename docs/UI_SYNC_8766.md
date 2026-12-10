@@ -134,3 +134,19 @@ Legend: Matches / Fixed / Intentional / Open (with reason).
 | Onboarding summary (`ob18`) and creating (`obMake`) | Fixed | Rows 70 px, label 14/600, value and Edit muted. Creating state not captured in the app (flash too short to measure) |
 
 Not part of this pass / known global differences seen while measuring: page background token is #f4f5f7 in the app and #f6f7f9 in the demo (global token `--ds-bg`, left to avoid conflicts); app page gutter is 18 px vs 16 px in the demo on Me-area pages.
+
+## Update 4 (onboarding: where to train, switch on-state; measured 390x844)
+
+Files: `src/app/ui-sync-onboarding.css` (new), `features/onboarding/quick-onboarding.tsx` (place step markup), `locales/ds-ui.ts` (`gearChips`).
+
+- `ob8`/`ob8g` "Where will you train?": the two photo cards are replaced by chips + one preview photo as in the demo. Measured demo vs app: chips 41.1 px high, 15/400, 18 px side padding, 999 radius, 6 % glass with a 20 % border, 10 px gap; selected = gradient orange with inset highlight and 2/10 glow (demo gradient is #ff8a3d dark / #c2410c light, app keeps #ff7e00 in both); title-to-chips 48 px (app was 16 px, now 48 on this step only); preview 358.4x340, radius 20, 28 px below the chips, 0.35 s fade-in, cover/centre; disabled Next is the orange CTA at 45 % opacity (app default is a white pill, changed on this step only). Gym adds "What equipment is there?" (14/400, 70 % white, 24 px above, 10 px below) and six multi-select chips in the demo order Dumbbells, Barbell, Machines, Cables, Bench, Bands (UI-only, equipment still saved as before).
+- Intentionally kept: no "Both" chip (`trainingLocation` stays home|gym); Be Vietnam Pro; bright orange; Premium crown on the Gym chip when locked; the equipment block sits under the photo (the demo clone defines it in `EQ8` but never renders it, so its position is not specified).
+- Switches (`Switch` / `.me2-sw`, used by onboarding doctor clearance, Profile & body, Settings, Notifications): ON is now brand orange #ff7e00 in light and dark and also outside `.me2` (cause: the on-colour used `--me2-accent`, which only exists inside `.me2`, so onboarding showed no orange). Geometry unified for both themes to the demo values: 44x24 track, 18 px thumb, 3 px inset, 20 px travel, label 14/500; off = #d9dce2 (light), 15 % white (dark and onboarding).
+- Other onboarding pills: unified in Update 4b below. The demo clone's `ob12` shows only the doctor note (no switch); the app keeps the switch because it gates Next.
+
+Update 4b (same chip on every onboarding step, measured at 390x844 on demo and app, real flow):
+- Shared chip: 41.1 px high, 15/400, 999 radius, 6 % glass, 20 % border, 10 px gap; selected = orange gradient with inset highlight and glow, text #1c1f24, weight 400 (demo #c2410c light / #ff8a3d dark; app keeps #ff7e00). Applied to sex (`ob4`), goal (`ob5`, full-width column), level (`ob6`), days of week (`ob19`), health (`ob12`; None of these stays exclusive, doctor switch and note kept, note 14 px).
+- Spacing: title bottom to first chip/label is 48 px on goal, level, schedule, days and health (was 16). Sex: figures 24 px under the title (400 px high, clamped on short screens), chips 12 px below, "Prefer not to say" 16 px below at 44 px; equal to the demo offsets. The tick icon in sex chips is hidden (demo has none).
+- `ob10` stays segmented (demo is segmented): pills 49.6 px high, 4 px padding and gap, 8 % glass, 14 % border; 40 px items (66.6 wide days, 84.2 minutes), selected gradient at weight 500; labels 14/400 at 70 % white; equal to the demo within 0.1 px.
+- Locked Next on every step: orange at 0.45 opacity (was a white pill).
+- Not changed: "n of N days picked" hint (demo clone puts the count in the title), health background (demo shows a body diagram), doctor switch (demo ob12 has none). Not measured: Myanmar, 320/1440 px, dark theme (onboarding surface is dark in both themes; only light driven).
