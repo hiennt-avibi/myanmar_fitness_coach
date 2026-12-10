@@ -56,8 +56,8 @@ See the final report of the task. Heavy tests and the production build were not 
 Product decisions: keep the app for four points: no "Both" place, keep CMS Workouts groups, keep Be Vietnam Pro + approved orange, keep the Settings row on Me.
 
 Additional changes:
-- Onboarding: gym equipment chips (UI only, optional, passed to the existing  intake field); risky health answers now show the doctor note and the existing clearance switch, and Next stays disabled until it is on ( was already accepted by the intake API).
-- Water & meals: amounts shown in ml () like the demo and Today.
+- Onboarding: gym equipment chips (UI only, optional, passed to the existing equipment intake field); risky health answers now show the doctor note and the existing clearance switch, and Next stays disabled until it is on (healthClearance was already accepted by the intake API).
+- Water & meals: amounts shown in ml (e.g. 1,450 of 2,050 ml) like the demo and Today.
 - My programmes: "Build a workout" button opens the existing free workout builder (demo's separate Build screen is not rebuilt).
 - Profile & body: health check labels now match the demo and onboarding.
 
