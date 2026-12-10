@@ -6,7 +6,7 @@ import {llmBannerPick,bannerPickCached} from './banner-llm';
 import {featureOpen,libraryFilter,refundCredits,requireFeature,reserveCredits,stretchAccess} from './billing';
 import {FREE_FOCUS,FREE_MOVES} from '@/shared/billing';
 import {progressionFor} from './progression';
-import {trimToMinutes,minutesFor,applyIntensity,intensify,fitMinutes,FIT_SLACK} from '@/shared/plan';
+import {trimToMinutes,minutesFor,applyIntensity,fitMinutes,FIT_SLACK} from '@/shared/plan';
 import { z } from 'zod';
 import { prisma } from '@/shared/lib/prisma';
 import { ApiError } from './validation';
@@ -18,7 +18,7 @@ import { readBodyPreferences, focusMuscles } from '@/shared/body-preferences';
 import { startingStep } from '@/shared/training-profile';
 import type { Level } from '@/shared/dose';
 import { stretchItem, stretchPool } from '@/shared/stretch';
-import { workoutMinutesSchema } from '@/shared/workout-length';
+import { exerciseCountFor, workoutMinutesSchema } from '@/shared/workout-length';
 import { GROUP_FOCUS, publishedGroupSlug } from './catalog-groups';
 import { collectionLocked } from './home-collections';
 import { loadPublishedHomeWorkout } from './home-sections';
@@ -184,9 +184,12 @@ export async function previewQuickWorkout(userId: string, raw: unknown) {
   // length: more rounds, then extra moves of the same focus (a second pick without today's moves), never harder for
   // health-screened or 65+ users
   if(day?.items.length&&!input.exerciseId){const it=input.intensity==='hard'&&lowImpact?'medium':input.intensity??'medium';
-    const short=()=>secondsFor(intensify(day!.items,it))<input.minutes*60-FIT_SLACK;
-    const extras=short()?(buildWeek({program:'personal',daysPerWeek:1,library:full,location:input.location,step,bmi:bmiOf(measurement?.weightKg,profile.heightCm),week:profile.planWeek,sessionMinutes:input.minutes,lowImpact,priorityMuscles:focusMuscles(body),factors,splitOverride:split,seed:daySeed+7,recentExerciseIds:[...avoid,...day.items.map(i=>i.id),...day.items.map(i=>i.id)]})[0]?.items??[]).filter(x=>!day!.items.some(i=>i.id===x.id)):[];
-    day.items=applyIntensity(day.items,it,input.minutes,step,extras);day.minutes=minutesFor(day.items);}
+    const want=exerciseCountFor(input.minutes);
+    const extras=day.items.length<want?(buildWeek({program:'personal',daysPerWeek:1,library:full,location:input.location,step,bmi:bmiOf(measurement?.weightKg,profile.heightCm),week:profile.planWeek,sessionMinutes:input.minutes,lowImpact,priorityMuscles:focusMuscles(body),factors,splitOverride:split,seed:daySeed+7,recentExerciseIds:[...avoid,...day.items.map(i=>i.id),...day.items.map(i=>i.id)]})[0]?.items??[]).filter(x=>!day!.items.some(i=>i.id===x.id)):[];
+    const seen=new Set(day.items.map(i=>i.id));
+    for(const extra of extras){if(day.items.length>=want)break;if(seen.has(extra.id))continue;seen.add(extra.id);day.items.push(extra);}
+    if(day.items.length>want)day.items=day.items.slice(0,want);
+    day.items=applyIntensity(day.items,it,input.minutes,step,[]);day.minutes=minutesFor(day.items);}
   // Free package (when the CMS limits full_workout): the first FREE_MOVES moves (one per named group comes first), refitted
   // to the chosen length; the client shows a locked "See more" row for the rest
   let moreLocked=0;

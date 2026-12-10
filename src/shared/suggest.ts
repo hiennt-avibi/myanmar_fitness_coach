@@ -1,7 +1,8 @@
 import { availableAt, hasCollectionVideo } from './exercise-place';
 import { doseFor, type Level } from './dose';
-import { CARDIO_IDS, groupOf, groupsOf, type PlanItem } from './plan';
+import { CARDIO_IDS, fitMinutes, groupOf, groupsOf, minutesFor, secondsFor, startStep, type PlanItem } from './plan';
 import type { Exercise } from './types';
+import { exerciseCountFor } from './workout-length';
 
 // "Other choices" outside the personal plan: a few video moves for a focus (banner / quick / exercise detail),
 // with the standard starting dose for the user's level. The plan itself keeps its stricter rules; these
@@ -33,7 +34,7 @@ export function suggestedItem(e: Exercise, level: Level): PlanItem {
 export const itemSeconds = (i: PlanItem) => i.sets * (i.perSide && i.unit === 'seconds' ? 2 : 1) * ((i.unit === 'seconds' ? i.target : i.target * 3) + i.rest);
 
 export function suggestWorkout(library: Exercise[], o: { focus: string; minutes: number; location: 'home' | 'gym'; level: Level; anchor?: Exercise; anyPlace?: boolean }) {
-  const count = o.minutes >= 30 ? 6 : o.minutes >= 20 ? 5 : 4;
+  const count = exerciseCountFor(o.minutes);
   const parts = focusParts(o.focus);
   const groupOnly = o.focus.startsWith('group:') ? o.focus : '';
   const usable = library.filter(e => {
@@ -68,17 +69,9 @@ export function suggestWorkout(library: Exercise[], o: { focus: string; minutes:
     picks = [...inFocus, ...mixed, ...pool];
   }
   const ordered = [...new Map(picks.map(e => [e.id, e])).values()];
-  const items = ordered.slice(0, count).map(e => suggestedItem(e, o.level));
-  // Fill the chosen time: add a set to each move in turn (max 6), then add more moves (max 8).
-  const target = o.minutes * 60 * 0.92, total = () => items.reduce((n, i) => n + itemSeconds(i), 0);
-  for (let guard = 0; total() < target && guard < 60; guard++) {
-    // the player counts each side as a set and the server allows 8 per move: two-sided timed moves stop at 4
-    const cap = (i: PlanItem) => (i.perSide && i.unit === 'seconds' ? 4 : 6);
-    const grow = items.filter(i => i.sets < cap(i)).sort((a, b) => a.sets - b.sets)[0];
-    if (grow) grow.sets++;
-    else if (items.length < Math.min(8, ordered.length)) items.push(suggestedItem(ordered[items.length], o.level));
-    else break;
-  }
-  const seconds = total();
-  return { day: 1, week: 1, split: 'full' as const, items, minutes: Math.max(1, Math.round(seconds / 60)), seconds, suggested: true };
+  const picked = ordered.slice(0, count).map(e => suggestedItem(e, o.level));
+  // Keep the rule's move count; stretch sets/rest so the session lands near the chosen minutes.
+  const items = fitMinutes(picked, o.minutes, startStep(o.level));
+  const seconds = secondsFor(items);
+  return { day: 1, week: 1, split: 'full' as const, items, minutes: minutesFor(items) || Math.max(1, Math.round(seconds / 60)), seconds, suggested: true };
 }
