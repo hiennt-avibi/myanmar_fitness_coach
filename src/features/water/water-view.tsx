@@ -75,17 +75,17 @@ export function WaterView() {
     <section className="wm-card">
       <h2 className="wm-label">{c.water}</h2>
       {!w ? <div className="sk sk-hero"/> : <>
-        <div className="wm-top"><div><p className="wm-big"><strong>{new Intl.NumberFormat('en-US').format(w.totalMl)}</strong> <span>{c.of.replace('{n}', new Intl.NumberFormat('en-US').format(w.targetMl))}</span></p><p className="wm-sub">{pct >= 100 ? u.waterDone : c.pctGoal.replace('{p}', String(pct))}</p>
-          <button type="button" className="wm-chip" onClick={openGoal}>{c.editGoal}</button></div><Glass pct={pct} adds={w.entries.length}/></div>
+        <div className="wm-top"><div><p className="wm-big"><strong>{new Intl.NumberFormat('en-US').format(w.totalMl)}</strong> <span>{c.of.replace('{n}', new Intl.NumberFormat('en-US').format(w.targetMl))}</span></p>{pct >= 100 && <p className="wm-sub">{u.waterDone}</p>}</div><Glass pct={pct} adds={w.entries.length}/></div>
         {goalOpen && <Modal title={c.editGoal} close={() => setGoalOpen(false)}>
           <div className="wm-goal"><label>{c.goalHint}<input type="number" min={1000} max={6000} step={250} value={goalDraft} onChange={ev => setGoalDraft(Number(ev.target.value))}/></label>
             <p className="wm-note">{c.recommended.replace('{n}', fmt(w.autoMl))}</p>
             <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(goalDraft)}>{c.saveGoal}</button>
             <button type="button" className="wm-chip" disabled={busy} onClick={() => void saveGoal(null)}>{c.useRecommended}</button>
             {goalError && <p className="error-text" role="alert">{goalError}</p>}</div></Modal>}
-        <p className="wm-note">{c.rule}{c.ruleWorkout}.</p>
+        <p className="wm-note">{c.rule}{c.ruleWorkout}. <button type="button" className="wm-link" onClick={openGoal}>{c.editGoal}</button></p>
         <div className="wm-chips">{[150, 250, 500].map(ml => <button key={ml} type="button" className="wm-chip" disabled={busy} onClick={() => void add(ml)}>+{ml} ml</button>)}
-          <button type="button" className="wm-chip" disabled={busy || !w.entries.length} onClick={() => void undo()}><Undo2 size={15} aria-hidden="true"/>{u.undo}{w.entries.length ? ` (${w.entries[0].ml} ml)` : ''}</button></div>
+          </div>
+        <button type="button" className="wm-undo" disabled={busy || !w.entries.length} onClick={() => void undo()}><Undo2 size={16} aria-hidden="true"/>{u.undo}{w.entries.length ? ` (${w.entries[0].ml} ml)` : ''}</button>
       </>}
     </section>
     <section className="wm-card">
@@ -94,13 +94,14 @@ export function WaterView() {
       {!e || !today ? <div className="sk sk-row"/> : <>
         <div className="wm-stats"><p><strong>{fmt(today.intake)}</strong><small>{c.ofKcal.replace('{n}', e.targetIntake ? fmt(e.targetIntake) : '—')}</small></p>
           <p><strong>{today.protein}<span> g</span></strong><small>{c.ofProtein.replace('{n}', e.protein ? String(e.protein[0]) : '—')}</small></p></div>
+        {e.foodsToday.length === 0 && <p className="wm-empty">{c.noMeals}</p>}
         {e.foodsToday.length > 0 && <ul className="wm-foods">{e.foodsToday.map(f => <li key={f.id}><span><b>{f.description}</b><small>{tt.meals[f.meal as keyof typeof tt.meals] ?? f.meal} · {f.kcal} kcal · {Math.round(f.proteinG)} g</small></span><button type="button" className="wm-rm" disabled={busy} onClick={() => void removeFood(f.id)}>{tt.remove2}</button></li>)}</ul>}
-        <QuickFoodLog onSaved={loadEnergy}/>
+        <QuickFoodLog onSaved={loadEnergy} label={c.logMeal} note={c.aiNote}/>
         <p className="wm-qh">{c.quick}</p>
         <div className="wm-chips" aria-label={c.quick}>{FOOD_PRESETS.slice(0, 6).map(p => <button key={p.key} type="button" className="wm-chip" disabled={busy} onClick={() => void addFood(p)}>{tt.foods[p.key]}</button>)}</div>
-        <NutritionView tipsOnly/>
       </>}
     </section>
+    {e && today && <div className="wm-tips"><NutritionView tipsOnly/></div>}
     <MealPhoto onSaved={loadEnergy}/>
   </section>;
 }

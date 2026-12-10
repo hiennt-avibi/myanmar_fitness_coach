@@ -165,3 +165,26 @@
 .ob3[data-step=schedule] .ob-pills .ob-pill,.ob3[data-step=schedule] .ob-pills.round .ob-pill{flex:1 1 0;width:auto;min-width:0;min-height:40px;padding:0 4px;border:0;background:transparent;text-align:center;-webkit-backdrop-filter:none;backdrop-filter:none}
 .ob3[data-step=schedule] .ob-pills .ob-pill.on{background:#ff7e00;color:#1c1f24}
 .ob3[data-step=schedule] .ob3-label{margin:16px 0 0;font:400 14px/1.6 var(--ds-font);color:rgb(255 255 255/.7)}
+
+/* Water & meals, second pass against demo `water` (390x844): Undo is a ghost button on its own row; goal % line gone,
+   Edit goal is a text link after the rule; meals get the empty line, "Log a meal" label with Estimate inside the
+   input pill and the AI note; Eating tips sits below the card. Both themes, light colours first. */
+.water-view .wm-undo{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:7px 24px 7px 16px;border:0;border-radius:999px;background:transparent;color:var(--ink,#1c1f24);font:400 15px/1.2 var(--ds-font);cursor:pointer}
+.water-view .wm-undo:disabled{color:#7d8ba2;cursor:default}
+.water-view .wm-link{display:inline;padding:0;border:0;background:none;color:var(--mf-cta,#ff7e00);font:inherit;font-weight:500;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.water-view .wm-empty{margin:4px 0 0;font:400 14px/1.6 var(--ds-font);color:#666d7a}
+.water-view .wm-log label{display:flex;flex-direction:column;gap:8px;font:500 14px/1.6 var(--ds-font);color:var(--ink,#1c1f24)}
+.water-view .wm-log .quick-row{position:relative;display:block}
+.water-view .wm-log .quick-row input{width:100%;height:44px;padding:0 112px 0 16px;border:.8px solid #d9dce2;border-radius:999px;background:#fff;font:400 16px/24px var(--ds-font);color:#1c1f24;box-sizing:border-box}
+.water-view .wm-log .quick-row .button{position:absolute;top:6px;right:6px;height:32px;min-height:32px;padding:0 10px;gap:6px;border:0;border-radius:999px;background:#e8edf5;color:#7d8ba2;font:600 13px/1 var(--ds-font)}
+.water-view .wm-log .quick-row .button:not(:disabled){background:var(--mf-cta,#ff7e00);color:#fff}
+.water-view .wm-log .quick-row .button svg{width:14px;height:14px}
+.water-view .wm-ainote{margin:8px 0 0;font:400 13px/1.6 var(--ds-font);color:#666d7a}
+.water-view .wm-tips{padding:0 4px}
+[data-theme=dark] .water-view .wm-log .quick-row input{background:transparent;border-color:rgb(255 255 255/.18);color:#fff}
+[data-theme=dark] .water-view .wm-empty,[data-theme=dark] .water-view .wm-ainote{color:rgb(255 255 255/.6)}
+[data-theme=dark] .water-view .wm-log label,[data-theme=dark] .water-view .wm-undo{color:#fff}
+[data-theme=dark] .water-view .wm-log .quick-row .button{background:rgb(255 255 255/.1);color:rgb(255 255 255/.5)}
+/* Short chip labels never break ("+150 ml" wrapped on phones with a larger system font). */
+.water-view .wm-chip,.water-view .wm-undo,.water-view .wm-log .quick-row .button{white-space:nowrap}
+.water-view .wm-card:first-of-type .wm-chips .wm-chip{padding-left:6px;padding-right:6px;min-width:0}
